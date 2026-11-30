@@ -183,7 +183,7 @@ export function sortPositions(rows: PositionData[]): PositionData[] {
   return [...rows].sort(compareRows);
 }
 
-function totalOf(rows: PositionData[]): number | null {
+export function totalOf(rows: PositionData[]): number | null {
   const priced = rows.flatMap((r) => (r.valueUsd === null ? [] : [r.valueUsd]));
   return priced.length === 0 ? null : priced.reduce((sum, usd) => sum + usd, 0);
 }

@@ -6,6 +6,7 @@ import {
   getUniswapPositions,
   sortPositions,
   toPositionData,
+  totalOf,
   uniswapWarnings,
 } from '../../../src/tools/get-uniswap-positions.js';
 import { testContext } from '../../helpers/context.js';
@@ -86,6 +87,24 @@ describe('sortPositions', () => {
     const before = rows.map((r) => r.tokenId);
     expect(sortPositions(rows).map((r) => r.tokenId)).toEqual(['4', '2', '3', '1']);
     expect(rows.map((r) => r.tokenId)).toEqual(before);
+  });
+});
+
+describe('totalOf', () => {
+  const row = (tokenId: bigint, map: Map<Address, Price | null>) =>
+    toPositionData(position({ tokenId }), map);
+
+  it('sums only the priced rows of a mixed list', () => {
+    expect(totalOf([row(1n, BOTH), row(2n, ONLY_T0), row(3n, BOTH)])).toBeCloseTo(46);
+  });
+
+  it('is null when no row is priced', () => {
+    expect(totalOf([row(1n, ONLY_T0), row(2n, new Map())])).toBeNull();
+    expect(totalOf([])).toBeNull();
+  });
+
+  it('sums every row when all are priced', () => {
+    expect(totalOf([row(1n, BOTH), row(2n, BOTH)])).toBeCloseTo(46);
   });
 });
 

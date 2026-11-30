@@ -85,15 +85,14 @@ describe('get_uniswap_positions on ethereum', () => {
     }
   });
 
-  it('sorts by valueUsd descending with unpriced positions last and sums priced values', async () => {
+  it('unpriced positions (token0 has no feed) are null, ordered by tokenId descending, total null', async () => {
     const out = await getUniswapPositions(ctx, { chain: 'ethereum', address });
-    const values = out.data.positions.map((p) => p.valueUsd);
-    const priced = values.flatMap((v) => (v === null ? [] : [v]));
-    expect(priced).toEqual([...priced].sort((a, b) => b - a));
-    expect(values.slice(priced.length).every((v) => v === null)).toBe(true);
-    expect(out.data.totalValueUsd).toBe(
-      priced.length === 0 ? null : priced.reduce((sum, v) => sum + v, 0),
+    expect(out.data.positions.map((p) => p.valueUsd)).toEqual(open.map(() => null));
+    expect(out.data.positions.map((p) => p.unclaimedFeesUsd)).toEqual(open.map(() => null));
+    expect(out.data.positions.map((p) => p.tokenId)).toEqual(
+      open.map((p) => p.tokenId).sort((x, y) => Number(BigInt(y) - BigInt(x))),
     );
+    expect(out.data.totalValueUsd).toBeNull();
   });
 
   it('includeClosed also returns the closed NFT', async () => {
@@ -123,5 +122,35 @@ describe('get_uniswap_positions on ethereum', () => {
       totalValueUsd: null,
     });
     expect(out.warnings).toEqual([]);
+  });
+});
+
+describe.each(['base', 'arbitrum'] as const)('get_uniswap_positions priced path on %s', (chain) => {
+  let endpoint: Awaited<ReturnType<typeof chainEndpoint>> | undefined;
+  let ctx: AppContext;
+
+  beforeAll(async () => {
+    endpoint = await chainEndpoint(chain, `uniswap-positions-tool.${chain}`);
+  }, 120_000);
+
+  beforeEach(() => {
+    if (!endpoint) throw new Error(`No chain endpoint for ${chain}`);
+    ctx = testContext({ [chain]: endpoint.rpcUrl });
+  });
+
+  afterAll(async () => {
+    await endpoint?.stop();
+  });
+
+  // Both tokens of the reference position have a Chainlink feed (wrapped native + USDC).
+  it('prices both tokens: valueUsd and unclaimedFeesUsd are numbers and the total is their sum', async () => {
+    const out = await getUniswapPositions(ctx, { chain, address: UNISWAP_WALLETS.owner[chain] });
+    expect(out.blockNumber).toBe(PINNED[chain].toString());
+    expect(out.data.positions).toHaveLength(1);
+    const [row] = out.data.positions;
+    expect(typeof row?.valueUsd).toBe('number');
+    expect(row?.valueUsd).toBeGreaterThanOrEqual(0);
+    expect(typeof row?.unclaimedFeesUsd).toBe('number');
+    expect(out.data.totalValueUsd).toBe(row?.valueUsd);
   });
 });
