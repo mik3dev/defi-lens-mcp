@@ -25,6 +25,9 @@ export interface FakeContract {
   respond?: (callData: Hex) => Hex | undefined;
 }
 
+/** Answer to a direct eth_call: return data, or a JSON-RPC error such as an execution revert. */
+export type DirectReply = Hex | { error: { code: number; message: string; data?: Hex } };
+
 export interface FakeChain extends Endpoint {
   /** Block number of every eth_call received, in order. */
   callBlocks: bigint[];
@@ -95,8 +98,11 @@ export async function startFakeChain(opts: {
   ethBalances?: Record<Address, bigint>;
   /** Behaviour of every address absent from `contracts` (default: no code). */
   fallback?: FakeContract;
-  /** Answers eth_calls that do not go to Multicall3; absent = such a call is an RPC error. */
-  direct?: (call: { from: Address | undefined; to: Address; data: Hex }) => Hex;
+  /**
+   * Answers eth_calls that do not go to Multicall3; absent = such a call is an RPC error. Throwing
+   * makes the server answer HTTP 500.
+   */
+  direct?: (call: { from: Address | undefined; to: Address; data: Hex }) => DirectReply;
 }): Promise<FakeChain> {
   const callBlocks: bigint[] = [];
   const callTargets: Address[] = [];
@@ -129,7 +135,8 @@ export async function startFakeChain(opts: {
     if (!isAddressEqual(to, MULTICALL3)) {
       if (!opts.direct) return { error: { code: -32601, message: 'fake: direct eth_call' } };
       directCalls.push({ from, to, data });
-      return { result: opts.direct({ from, to, data }) };
+      const reply = opts.direct({ from, to, data });
+      return typeof reply === 'string' ? { result: reply } : reply;
     }
     const decoded = decodeFunctionData({ abi: multicall3Abi, data });
     const calls = decoded.args[0] as readonly { target: Address; callData: Hex }[];

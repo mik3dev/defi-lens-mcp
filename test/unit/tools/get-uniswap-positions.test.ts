@@ -68,11 +68,20 @@ describe('toPositionData', () => {
     expect(toPositionData(position(), new Map()).valueUsd).toBeNull();
   });
 
+  it('fees that could not be simulated are null, unclaimedFeesUsd too; amounts and valueUsd stay', () => {
+    const data = toPositionData(position({ fees0: null, fees1: null }), BOTH);
+    expect(data.unclaimedFees0).toBeNull();
+    expect(data.unclaimedFees1).toBeNull();
+    expect(data.unclaimedFeesUsd).toBeNull();
+    expect(data.amount0.raw).toBe((2n * 10n ** 18n).toString());
+    expect(data.valueUsd).toBeCloseTo(23);
+  });
+
   it('serialises tokenId as a string and amounts as raw strings', () => {
     const data = toPositionData(position({ tokenId: 2n ** 70n }), BOTH);
     expect(data.tokenId).toBe((2n ** 70n).toString());
     expect(data.amount0.raw).toBe((2n * 10n ** 18n).toString());
-    expect(data.unclaimedFees1.raw).toBe((2n * 10n ** 17n).toString());
+    expect(data.unclaimedFees1?.raw).toBe((2n * 10n ** 17n).toString());
   });
 });
 
@@ -110,26 +119,49 @@ describe('totalOf', () => {
 
 describe('uniswapWarnings', () => {
   const result = { totalNfts: 3, matched: 3, skippedUnreadable: 0 };
+  const rows = (count: number, overrides: Partial<UniPosition> = {}) =>
+    Array.from({ length: count }, (_, i) =>
+      toPositionData(position({ tokenId: BigInt(i + 1), ...overrides }), BOTH),
+    );
+  const warn = (opts: Partial<Parameters<typeof uniswapWarnings>[0]> = {}) =>
+    uniswapWarnings({
+      result,
+      rows: rows(3),
+      includeClosed: false,
+      prices: new Map(),
+      symbols: new Map(),
+      ...opts,
+    });
 
   it('has none when everything is shown', () => {
-    expect(uniswapWarnings(result, 3, new Map(), new Map())).toEqual([]);
+    expect(warn()).toEqual([]);
   });
 
-  it('flags the maxPositions cut', () => {
-    expect(uniswapWarnings(result, 2, new Map(), new Map())).toEqual([
-      'Showing 2 of 3 open positions.',
+  it('flags the maxPositions cut of open positions', () => {
+    expect(warn({ rows: rows(2) })).toEqual(['Showing 2 of 3 open positions.']);
+  });
+
+  it('flags each position whose unclaimed fees could not be simulated', () => {
+    const unsimulated = [
+      toPositionData(position({ tokenId: 9n, fees0: null, fees1: null }), BOTH),
+      ...rows(1),
+      toPositionData(position({ tokenId: 4n, fees0: null, fees1: null }), BOTH),
+    ];
+    expect(warn({ rows: unsimulated })).toEqual([
+      'Unclaimed fees of position 9 could not be simulated.',
+      'Unclaimed fees of position 4 could not be simulated.',
     ]);
   });
 
   it('flags the scan cap, skipped positions and stale prices', () => {
     const stale = new Map<Address, Price | null>([[T0, { usd: 1, stale: true }]]);
     const symbols = new Map([[T0, 'AAA']]);
-    const warnings = uniswapWarnings(
-      { totalNfts: 250, matched: 5, skippedUnreadable: 2 },
-      5,
-      stale,
+    const warnings = warn({
+      result: { totalNfts: 250, matched: 5, skippedUnreadable: 2 },
+      rows: rows(5),
+      prices: stale,
       symbols,
-    );
+    });
     expect(warnings).toEqual([
       'Scanned the newest 200 of 250 position NFTs.',
       'Skipped 2 positions whose tokens could not be read.',

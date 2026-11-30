@@ -1,10 +1,6 @@
 import {
   type Address,
-  decodeAbiParameters,
-  decodeFunctionResult,
-  encodeFunctionData,
   getAddress,
-  type Hex,
   isAddress,
   isAddressEqual,
   type PublicClient,
@@ -13,18 +9,17 @@ import {
 import { type ChainId, getClient } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import type { PinnedBlock } from '../../lib/blocks.js';
-import { AppError, toAppError } from '../../lib/errors.js';
+import { AppError } from '../../lib/errors.js';
 import { isBigint, isNumber, isString, type Outcome, success } from '../../lib/multicall.js';
 import { readTokens, type TokenInfo } from '../erc20/tokens.js';
 import { positionManagerAbi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
+import { type Fees, simulateCollects } from './collects.js';
 import { getAmountsForLiquidity, getSqrtRatioAtTick, isInRange } from './math.js';
 import { isSlot0 } from './pool.js';
 
 /** Most NFTs scanned per call, newest first; older ones are left unscanned and reported as truncation. */
 export const POSITION_SCAN_CAP = 200;
-
-const MAX_UINT128 = 2n ** 128n - 1n;
 
 export interface UniPosition {
   tokenId: bigint;
@@ -41,9 +36,12 @@ export interface UniPosition {
   inRange: boolean;
   amount0: bigint;
   amount1: bigint;
-  /** Unclaimed fees, as a simulated `collect` returns them (accrued fees plus tokens owed). */
-  fees0: bigint;
-  fees1: bigint;
+  /**
+   * Unclaimed fees, as a simulated `collect` returns them (accrued fees plus tokens owed); null when
+   * the position's collect reverted and could not be simulated.
+   */
+  fees0: bigint | null;
+  fees1: bigint | null;
 }
 
 export interface PositionsResult {
@@ -239,67 +237,11 @@ async function readPools(
   );
 }
 
-/**
- * Unclaimed fees: one eth_call from the owner to the position manager's own `multicall`, which keeps
- * msg.sender (Multicall3 would not) and so passes collect's authorization check. The state change
- * is only simulated.
- */
-async function simulateCollects(
-  client: PublicClient,
-  chain: ChainId,
-  owner: Address,
-  tokenIds: readonly bigint[],
-  block: PinnedBlock,
-): Promise<[bigint, bigint][]> {
-  const calls = tokenIds.map((tokenId) =>
-    encodeFunctionData({
-      abi: positionManagerAbi,
-      functionName: 'collect',
-      args: [{ tokenId, recipient: owner, amount0Max: MAX_UINT128, amount1Max: MAX_UINT128 }],
-    }),
-  );
-  const data = encodeFunctionData({
-    abi: positionManagerAbi,
-    functionName: 'multicall',
-    args: [calls],
-  });
-  try {
-    const { data: returned } = await client.call({
-      account: owner,
-      to: UNISWAP_V3[chain].positionManager,
-      data,
-      blockNumber: block.number,
-    });
-    if (!returned) throw unreadable(chain, 'unclaimed fees');
-    const results = decodeFunctionResult({
-      abi: positionManagerAbi,
-      functionName: 'multicall',
-      data: returned,
-    });
-    if (results.length !== tokenIds.length) throw unreadable(chain, 'unclaimed fees');
-    return results.map((r: Hex) => {
-      const [a0, a1] = decodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], r);
-      return [a0, a1];
-    });
-  } catch (e) {
-    if (e instanceof AppError) throw e;
-    const cause = toAppError(e);
-    throw new AppError(
-      'UPSTREAM_ERROR',
-      `Uniswap v3 unclaimed fees on ${chain} could not be read`,
-      {
-        retryable: cause.retryable,
-        cause: e,
-      },
-    );
-  }
-}
-
 function assemble(
   raw: RawPosition,
   tokens: readonly [TokenInfo, TokenInfo],
   pool: PoolSnapshot,
-  fees: readonly [bigint, bigint],
+  fees: Fees,
 ): UniPosition {
   const { amount0, amount1 } = getAmountsForLiquidity(
     pool.sqrtPriceX96,
@@ -321,8 +263,8 @@ function assemble(
     inRange: isInRange(pool.tick, raw.tickLower, raw.tickUpper),
     amount0,
     amount1,
-    fees0: fees[0],
-    fees1: fees[1],
+    fees0: fees?.[0] ?? null,
+    fees1: fees?.[1] ?? null,
   };
 }
 
@@ -394,7 +336,7 @@ export async function readPositions(
     ),
   ]);
   const positions = readable.map(({ raw, tokens }, i) =>
-    assemble(raw, tokens, pools.get(poolKey(raw)) as PoolSnapshot, fees[i] as [bigint, bigint]),
+    assemble(raw, tokens, pools.get(poolKey(raw)) as PoolSnapshot, fees[i] ?? null),
   );
   return { ...base, positions, skippedUnreadable };
 }

@@ -72,6 +72,7 @@ async function setup(
 function wallet(
   positions: Record<string, FakePosition>,
   feesOf?: (id: bigint) => readonly [bigint, bigint],
+  revertsOf?: (id: bigint) => boolean,
 ) {
   const count = Object.keys(positions).length;
   return {
@@ -79,6 +80,7 @@ function wallet(
     tokenIdAt: (i: bigint) => i + 1n,
     positionOf: (id: bigint) => positions[id.toString()] as FakePosition,
     ...(feesOf ? { feesOf } : {}),
+    ...(revertsOf ? { revertsOf } : {}),
   };
 }
 
@@ -194,6 +196,21 @@ describe('readPositions values', () => {
     expect(chain?.directCalls[0]?.from?.toLowerCase()).toBe(OWNER.toLowerCase());
     expect(chain?.directCalls[0]?.data).toBe(collectMulticall(OWNER, [2n, 1n]));
     expect(chain?.callBlocks.every((b) => b === BLOCK.number)).toBe(true);
+  });
+
+  it('a position whose collect reverts has null fees; the others and all amounts are kept', async () => {
+    const fees = (id: bigint): readonly [bigint, bigint] => [id * 100n, id * 7n];
+    const { ctx } = await setup(
+      wallet({ '1': OPEN, '2': OPEN, '3': OPEN }, fees, (id) => id === 2n),
+    );
+    const { positions } = await read(ctx);
+    expect(positions.map((p) => [p.tokenId, p.fees0, p.fees1])).toEqual([
+      [3n, 300n, 21n],
+      [2n, null, null],
+      [1n, 100n, 7n],
+    ]);
+    expect(positions[1]?.amount0).toBe(positions[0]?.amount0);
+    expect(positions[1]?.amount0).toBeGreaterThan(0n);
   });
 
   it('drops positions whose token metadata is unreadable and counts them', async () => {

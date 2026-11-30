@@ -78,8 +78,8 @@ describe('get_uniswap_positions on ethereum', () => {
       expect(row?.inRange).toBe(want.inRange);
       expect(row?.amount0.raw).toBe(want.amount0);
       expect(row?.amount1.raw).toBe(want.amount1);
-      expect(row?.unclaimedFees0.raw).toBe(want.fees0);
-      expect(row?.unclaimedFees1.raw).toBe(want.fees1);
+      expect(row?.unclaimedFees0?.raw).toBe(want.fees0);
+      expect(row?.unclaimedFees1?.raw).toBe(want.fees1);
       expect(Number(row?.priceLower)).toBeLessThan(Number(row?.priceUpper));
       expect(Number(row?.priceCurrent)).toBeGreaterThan(0);
     }

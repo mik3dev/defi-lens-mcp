@@ -31,7 +31,7 @@ const TOOL_NAME = 'get_uniswap_positions';
 const DEFAULT_MAX_POSITIONS = 50;
 const MAX_POSITIONS_LIMIT = 100;
 
-const DESCRIPTION = [
+export const DESCRIPTION = [
   "An address's Uniswap v3 liquidity positions at the latest block (Uniswap v3 only; v2 and v4 are",
   'not covered): for each position the pool, token pair, fee tier, tick range, whether it is in',
   'range, the range and current prices, the token amounts it currently holds, and the unclaimed fees.',
@@ -83,8 +83,8 @@ const positionDataSchema = z.object({
   priceCurrent: z.string(),
   amount0: amountSchema,
   amount1: amountSchema,
-  unclaimedFees0: amountSchema,
-  unclaimedFees1: amountSchema,
+  unclaimedFees0: amountSchema.nullable(),
+  unclaimedFees1: amountSchema.nullable(),
   valueUsd: z.number().nullable(),
   unclaimedFeesUsd: z.number().nullable(),
 });
@@ -111,8 +111,8 @@ export interface PositionData {
   priceCurrent: string;
   amount0: Amount;
   amount1: Amount;
-  unclaimedFees0: Amount;
-  unclaimedFees1: Amount;
+  unclaimedFees0: Amount | null;
+  unclaimedFees1: Amount | null;
   valueUsd: number | null;
   unclaimedFeesUsd: number | null;
 }
@@ -142,10 +142,16 @@ function pairUsd(p: UniPosition, raw0: bigint, raw1: bigint, prices: Prices): nu
   return usd0 === null || usd1 === null ? null : usd0 + usd1;
 }
 
+/** Both fee amounts, or null when the collect could not be simulated. */
+function feesOf(p: UniPosition): readonly [bigint, bigint] | null {
+  return p.fees0 === null || p.fees1 === null ? null : [p.fees0, p.fees1];
+}
+
 /** Pure mapping from a position read to the tool's data. */
 export function toPositionData(p: UniPosition, prices: Prices): PositionData {
   const { decimals: d0 } = p.token0;
   const { decimals: d1 } = p.token1;
+  const fees = feesOf(p);
   return {
     tokenId: p.tokenId.toString(),
     pool: p.pool,
@@ -161,10 +167,10 @@ export function toPositionData(p: UniPosition, prices: Prices): PositionData {
     priceCurrent: sqrtPriceX96ToPrices(p.sqrtPriceX96, d0, d1).price0In1,
     amount0: toAmount(p.amount0, d0),
     amount1: toAmount(p.amount1, d1),
-    unclaimedFees0: toAmount(p.fees0, d0),
-    unclaimedFees1: toAmount(p.fees1, d1),
+    unclaimedFees0: fees && toAmount(fees[0], d0),
+    unclaimedFees1: fees && toAmount(fees[1], d1),
     valueUsd: pairUsd(p, p.amount0, p.amount1, prices),
-    unclaimedFeesUsd: pairUsd(p, p.fees0, p.fees1, prices),
+    unclaimedFeesUsd: fees && pairUsd(p, fees[0], fees[1], prices),
   };
 }
 
@@ -188,14 +194,21 @@ export function totalOf(rows: PositionData[]): number | null {
   return priced.length === 0 ? null : priced.reduce((sum, usd) => sum + usd, 0);
 }
 
-export function uniswapWarnings(
-  result: Pick<PositionsResult, 'totalNfts' | 'matched' | 'skippedUnreadable'>,
-  returned: number,
-  prices: Prices,
-  symbols: Map<Address, string>,
-): string[] {
+export interface WarningInput {
+  result: Pick<PositionsResult, 'totalNfts' | 'matched' | 'skippedUnreadable'>;
+  /** Returned rows, in output order. */
+  rows: readonly PositionData[];
+  includeClosed: boolean;
+  prices: Prices;
+  symbols: Map<Address, string>;
+}
+
+export function uniswapWarnings(input: WarningInput): string[] {
+  const { result, rows } = input;
   const cut =
-    result.matched > returned ? [`Showing ${returned} of ${result.matched} open positions.`] : [];
+    result.matched > rows.length
+      ? [`Showing ${rows.length} of ${result.matched} open positions.`]
+      : [];
   const scan =
     result.totalNfts > POSITION_SCAN_CAP
       ? [`Scanned the newest ${POSITION_SCAN_CAP} of ${result.totalNfts} position NFTs.`]
@@ -204,7 +217,10 @@ export function uniswapWarnings(
     result.skippedUnreadable > 0
       ? [`Skipped ${result.skippedUnreadable} positions whose tokens could not be read.`]
       : [];
-  return [...cut, ...scan, ...skipped, ...staleWarnings(prices, symbols)];
+  const fees = rows
+    .filter((r) => r.unclaimedFees0 === null)
+    .map((r) => `Unclaimed fees of position ${r.tokenId} could not be simulated.`);
+  return [...cut, ...scan, ...skipped, ...fees, ...staleWarnings(input.prices, input.symbols)];
 }
 
 export async function getUniswapPositions(
@@ -213,8 +229,9 @@ export async function getUniswapPositions(
 ): Promise<ToolOutput<UniswapPositionsData>> {
   const sel = parseInput(input);
   const block = await pinBlock(ctx, sel.chain);
+  const includeClosed = sel.includeClosed ?? false;
   const result = await readPositions(ctx, sel.chain, sel.address, block, {
-    includeClosed: sel.includeClosed ?? false,
+    includeClosed,
     maxPositions: sel.maxPositions ?? DEFAULT_MAX_POSITIONS,
   });
   const tokens = result.positions.flatMap((p) => [p.token0, p.token1]);
@@ -222,7 +239,7 @@ export async function getUniswapPositions(
   const prices = await getUsdPrices(ctx, sel.chain, addresses, block);
   const positions = sortPositions(result.positions.map((p) => toPositionData(p, prices)));
   const symbols = new Map(tokens.map((t) => [t.address, t.symbol]));
-  const warnings = uniswapWarnings(result, positions.length, prices, symbols);
+  const warnings = uniswapWarnings({ result, rows: positions, includeClosed, prices, symbols });
   const data = {
     address: sel.address,
     totalNfts: result.totalNfts,
