@@ -83,13 +83,11 @@ describe('getAmountsForLiquidity', () => {
     expect(r.amount1).toBeGreaterThan(0n);
   });
 
-  it('holds both tokens in range, near-equal for a symmetric range at tick 0', () => {
+  it('holds both tokens in range, equal for a symmetric range at tick 0', () => {
     const mid = getAmountsForLiquidity(getSqrtRatioAtTick(0), lo, hi, L);
     expect(mid.amount0).toBeGreaterThan(0n);
     expect(mid.amount1).toBeGreaterThan(0n);
-    // getSqrtRatioAtTick rounds up and amounts round down, so the sides may differ by 1 wei.
-    const diff = mid.amount0 - mid.amount1;
-    expect(diff < 0n ? -diff : diff).toBeLessThanOrEqual(1n);
+    expect(mid.amount0).toBe(mid.amount1);
   });
 
   it('returns zero amounts for zero liquidity', () => {
