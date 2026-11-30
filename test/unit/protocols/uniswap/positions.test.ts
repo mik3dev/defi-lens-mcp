@@ -1,7 +1,14 @@
-import { type Address, getAddress } from 'viem';
+import {
+  type Address,
+  decodeFunctionData,
+  encodeFunctionResult,
+  getAddress,
+  zeroAddress,
+} from 'viem';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AppContext } from '../../../../src/context.js';
 import type { PinnedBlock } from '../../../../src/lib/blocks.js';
+import { uniswapV3FactoryAbi } from '../../../../src/protocols/uniswap/abis.js';
 import { UNISWAP_V3 } from '../../../../src/protocols/uniswap/addresses.js';
 import {
   getAmountsForLiquidity,
@@ -28,6 +35,7 @@ import {
 const BLOCK: PinnedBlock = { number: 21_000_000n, timestamp: 1_700_000_000n };
 const OWNER: Address = '0x2222222222222222222222222222222222222222';
 const NO_CODE: Address = '0x000000000000000000000000000000000000dEaD';
+const POOL_3000: Address = '0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8';
 const PM = UNISWAP_V3.ethereum.positionManager;
 const TICK = 198_079;
 const SQRT_PRICE = getSqrtRatioAtTick(TICK);
@@ -103,6 +111,17 @@ describe('readPositions scan', () => {
     expect(result.positions.map((p) => p.tokenId)).toEqual(
       Array.from({ length: 10 }, (_, i) => 5_999n - BigInt(i)),
     );
+  });
+
+  it('reports truncation from the scan cap alone when every scanned position is returned', async () => {
+    const { ctx } = await setup({
+      balance: 300n,
+      tokenIdAt: (i) => i + 1n,
+      positionOf: () => OPEN,
+    });
+    const result = await read(ctx, { includeClosed: false, maxPositions: POSITION_SCAN_CAP });
+    expect(result).toMatchObject({ totalNfts: 300, scanned: 200, matched: 200, truncated: true });
+    expect(result.positions).toHaveLength(200);
   });
 
   it('drops closed positions unless includeClosed', async () => {
@@ -211,6 +230,40 @@ describe('readPositions values', () => {
     ]);
     expect(positions[1]?.amount0).toBe(positions[0]?.amount0);
     expect(positions[1]?.amount0).toBeGreaterThan(0n);
+  });
+
+  it('gives each position the price and pool of its own (token0, token1, fee)', async () => {
+    const tick2 = TICK - 3_000;
+    const pools: Record<number, Address> = { 500: POOL, 3000: POOL_3000 };
+    const factory: FakeContract = {
+      respond: (data) => {
+        const { args } = decodeFunctionData({ abi: uniswapV3FactoryAbi, data });
+        const result = pools[Number(args[2])] ?? zeroAddress;
+        return encodeFunctionResult({ abi: uniswapV3FactoryAbi, functionName: 'getPool', result });
+      },
+    };
+    const wide = { tickLower: tick2 - 5_000, tickUpper: TICK + 5_000, liquidity: 10n ** 12n };
+    const { ctx } = await setup(wallet({ '1': wide, '2': { ...wide, fee: 3000 } }), {
+      [FACTORY]: factory,
+      [POOL_3000]: fakePool({ sqrtPriceX96: getSqrtRatioAtTick(tick2), tick: tick2, fee: 3000 }),
+    });
+    const { positions } = await read(ctx);
+    const amountsAt = (tick: number) =>
+      getAmountsForLiquidity(
+        getSqrtRatioAtTick(tick),
+        getSqrtRatioAtTick(wide.tickLower),
+        getSqrtRatioAtTick(wide.tickUpper),
+        wide.liquidity,
+      );
+    expect(positions.map((p) => [p.tokenId, p.pool, p.feeTier, p.currentTick])).toEqual([
+      [2n, getAddress(POOL_3000), 3000, tick2],
+      [1n, getAddress(POOL), 500, TICK],
+    ]);
+    expect(positions[0]).toMatchObject({
+      sqrtPriceX96: getSqrtRatioAtTick(tick2),
+      ...amountsAt(tick2),
+    });
+    expect(positions[1]).toMatchObject({ sqrtPriceX96: SQRT_PRICE, ...amountsAt(TICK) });
   });
 
   it('drops positions whose token metadata is unreadable and counts them', async () => {
