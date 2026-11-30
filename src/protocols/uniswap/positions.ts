@@ -302,7 +302,8 @@ const emptyResult = (): PositionsResult => ({
  * The owner's Uniswap v3 positions on `chain` at `block`, newest NFT first. Scans at most
  * POSITION_SCAN_CAP NFTs; unless `includeClosed`, positions with no liquidity and nothing owed are
  * dropped, and at most `maxPositions` are returned. A position whose token metadata is unreadable is
- * dropped and counted; any unreadable chain read fails the call with UPSTREAM_ERROR.
+ * dropped and counted; a position whose own collect reverts gets null fees; any other unreadable
+ * chain read fails the call with UPSTREAM_ERROR (UPSTREAM_TIMEOUT on a timeout).
  */
 export async function readPositions(
   ctx: AppContext,
