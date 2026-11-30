@@ -1,0 +1,50 @@
+# Checks 1-2: tool values against the cast references (cast-references.txt) and against prices
+# computed independently with Python Decimal (60-digit precision):
+#   priceLower/priceUpper = 1.0001^tick * 10^(decimals0 - decimals1)
+#   priceCurrent          = sqrtPriceX96^2 / 2^192 * 10^(decimals0 - decimals1)   (sqrtPriceX96 from slot0)
+#   inRange               = tickLower <= slot0.tick < tickUpper
+# 'ref' prices are shown to 15 significant digits; relDiff = |tool - ref| / ref. The tool prints 12
+# significant digits, truncated.
+
+ethereum:1413256 block 26528764
+  amounts  ref 586437760341628787953890 0 tool 586437760341628787953890 0 EQ
+  fees     ref 0 0 tool 0 0 EQ owed ['0', '0']
+  ticks    ref -274534 -274454 -274563 inRange False tool -274534 -274454 -274563 False EQ
+  price lower   ref 1.19601320259205 tool 1.19601320259 relDiff 1.72E-12
+  price upper   ref 1.20561920068388 tool 1.20561920068 relDiff 3.22E-12
+  price current ref 1.19257816091157 tool 1.19257816091 relDiff 1.32E-12
+ethereum:1413251 block 26528764
+  amounts  ref 0 650646749999 tool 0 650646749999 EQ
+  fees     ref 0 0 tool 0 0 EQ owed ['0', '0']
+  ticks    ref -274706 -274626 -274563 inRange False tool -274706 -274626 -274563 False EQ
+  price lower   ref 1.17561869078271 tool 1.17561869078 relDiff 2.30E-12
+  price upper   ref 1.18506088663465 tool 1.18506088663 relDiff 3.92E-12
+  price current ref 1.19257816091157 tool 1.19257816091 relDiff 1.32E-12
+ethereum:1404174 block 26528764
+  amounts  ref 55519060364701158941253 92552537570 tool 55519060364701158941253 92552537570 EQ
+  fees     ref 20128468094332663077 22091577 tool 20128468094332663077 22091577 EQ owed ['0', '0']
+  ticks    ref -274858 -274352 -274563 inRange True tool -274858 -274352 -274563 True EQ
+  price lower   ref 1.15788528860342 tool 1.1578852886 relDiff 2.96E-12
+  price upper   ref 1.21797882549405 tool 1.21797882549 relDiff 3.32E-12
+  price current ref 1.19257816091157 tool 1.19257816091 relDiff 1.32E-12
+ethereum:1350585 block 26528765
+  amounts  ref 38983830874707465076 5352501327 tool 38983830874707465076 5352501327 EQ
+  fees     ref 795733785046068 1383000 tool 795733785046068 1383000 EQ owed ['38333592333359', '88193']
+  ticks    ref -202745 -195456 -202259 inRange True tool -202745 -195456 -202259 True EQ
+  price lower   ref 1567.96640194839 tool 1567.96640194 relDiff 5.35E-12
+  price upper   ref 3249.96118046921 tool 3249.96118046 relDiff 2.83E-12
+  price current ref 1646.18087831426 tool 1646.18087831 relDiff 2.59E-12
+ethereum:1350591 block 26528765
+  amounts  ref 39145642 28550716281595552485 tool 39145642 28550716281595552485 EQ
+  fees     ref 462 76497982196650 tool 462 76497982196650 EQ owed ['0', '0']
+  ticks    ref 262850 267680 266126 inRange True tool 262850 267680 266126 True EQ
+  price lower   ref 25.9931985006302 tool 25.9931985006 relDiff 1.16E-12
+  price upper   ref 42.1321353410610 tool 42.132135341 relDiff 1.45E-12
+  price current ref 36.0703817639932 tool 36.0703817639 relDiff 2.58E-12
+arbitrum:5786617 block 528872706
+  amounts  ref 163148723511647304815 0 tool 163148723511647304815 0 EQ
+  fees     ref 328796960564242766 545189643 tool 328796960564242766 545189643 EQ owed ['255844454971860', '2021111']
+  ticks    ref -202150 -200860 -202275 inRange False tool -202150 -200860 -202275 False EQ
+  price lower   ref 1664.08682507453 tool 1664.08682507 relDiff 2.72E-12
+  price upper   ref 1893.20293625730 tool 1893.20293625 relDiff 3.86E-12
+  price current ref 1643.51477794548 tool 1643.51477794 relDiff 3.33E-12

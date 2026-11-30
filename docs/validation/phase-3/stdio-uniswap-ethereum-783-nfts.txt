@@ -1,0 +1,159 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=ethereum --tool-arg address=0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 4.20 s, finished 14:44:24 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26528771\",\"blockTimestamp\":\"2026-11-30T14:44:11.000Z\",\"data\":{\"address\":\"0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71\",\"totalNfts\":783,\"positions\":[{\"tokenId\":\"1413248\",\"pool\":\"0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xAf1157149ff040DAd186a0142a796d901bEF1cf1\",\"symbol\":\"USDi\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-657,\"tickUpper\":-647,\"currentTick\":-652,\"inRange\":true,\"priceLower\":\"0.936414821593\",\"priceUpper\":\"0.937351657914\",\"priceCurrent\":\"0.936902432638\",\"amount0\":{\"raw\":\"4731043302\",\"formatted\":\"4731.043302\",\"decimals\":6},\"amount1\":{\"raw\":\"4813636606\",\"formatted\":\"4813.636606\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null},{\"tokenId\":\"1413247\",\"pool\":\"0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xAf1157149ff040DAd186a0142a796d901bEF1cf1\",\"symbol\":\"USDi\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-648,\"tickUpper\":-638,\"currentTick\":-652,\"inRange\":false,\"priceLower\":\"0.937257932121\",\"priceUpper\":\"0.938195611931\",\"priceCurrent\":\"0.936902432638\",\"amount0\":{\"raw\":\"29999999999\",\"formatted\":\"29999.999999\",\"decimals\":6},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null},{\"tokenId\":\"1413246\",\"pool\":\"0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xAf1157149ff040DAd186a0142a796d901bEF1cf1\",\"symbol\":\"USDi\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-667,\"tickUpper\":-657,\"currentTick\":-652,\"inRange\":false,\"priceLower\":\"0.935478921594\",\"priceUpper\":\"0.936414821593\",\"priceCurrent\":\"0.936902432638\",\"amount0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"amount1\":{\"raw\":\"29999999999\",\"formatted\":\"29999.999999\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null}],\"totalValueUsd\":null},\"warnings\":[\"Scanned the 200 most recently indexed of 783 position NFTs.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26528771",
+    "blockTimestamp": "2026-11-30T14:44:11.000Z",
+    "data": {
+      "address": "0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71",
+      "totalNfts": 783,
+      "positions": [
+        {
+          "tokenId": "1413248",
+          "pool": "0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xAf1157149ff040DAd186a0142a796d901bEF1cf1",
+            "symbol": "USDi",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -657,
+          "tickUpper": -647,
+          "currentTick": -652,
+          "inRange": true,
+          "priceLower": "0.936414821593",
+          "priceUpper": "0.937351657914",
+          "priceCurrent": "0.936902432638",
+          "amount0": {
+            "raw": "4731043302",
+            "formatted": "4731.043302",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "4813636606",
+            "formatted": "4813.636606",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        },
+        {
+          "tokenId": "1413247",
+          "pool": "0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xAf1157149ff040DAd186a0142a796d901bEF1cf1",
+            "symbol": "USDi",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -648,
+          "tickUpper": -638,
+          "currentTick": -652,
+          "inRange": false,
+          "priceLower": "0.937257932121",
+          "priceUpper": "0.938195611931",
+          "priceCurrent": "0.936902432638",
+          "amount0": {
+            "raw": "29999999999",
+            "formatted": "29999.999999",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        },
+        {
+          "tokenId": "1413246",
+          "pool": "0xDB53E383e9b28E4C088E3d98b5fa8e2bC6b4e35A",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xAf1157149ff040DAd186a0142a796d901bEF1cf1",
+            "symbol": "USDi",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -667,
+          "tickUpper": -657,
+          "currentTick": -652,
+          "inRange": false,
+          "priceLower": "0.935478921594",
+          "priceUpper": "0.936414821593",
+          "priceCurrent": "0.936902432638",
+          "amount0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "29999999999",
+            "formatted": "29999.999999",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        }
+      ],
+      "totalValueUsd": null
+    },
+    "warnings": [
+      "Scanned the 200 most recently indexed of 783 position NFTs."
+    ]
+  }
+}

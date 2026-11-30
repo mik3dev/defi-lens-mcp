@@ -1,0 +1,26 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=ethereum --tool-arg address=0xDFf10261D03De342Db79D67A25510cda86822974
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.38 s, finished 14:43:10 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26528765\",\"blockTimestamp\":\"2026-11-30T14:42:59.000Z\",\"data\":{\"address\":\"0xDFf10261D03De342Db79D67A25510cda86822974\",\"totalNfts\":276,\"positions\":[],\"totalValueUsd\":null},\"warnings\":[\"Scanned the 200 most recently indexed of 276 position NFTs.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26528765",
+    "blockTimestamp": "2026-11-30T14:42:59.000Z",
+    "data": {
+      "address": "0xDFf10261D03De342Db79D67A25510cda86822974",
+      "totalNfts": 276,
+      "positions": [],
+      "totalValueUsd": null
+    },
+    "warnings": [
+      "Scanned the 200 most recently indexed of 276 position NFTs."
+    ]
+  }
+}

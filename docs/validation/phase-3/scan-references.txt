@@ -1,0 +1,21 @@
+# Check 4: wallets with more than 200 position NFTs
+#
+# Found from the position manager's IncreaseLiquidity events in 10-block windows before block 26528740
+# (cast logs), ownerOf(tokenId), then balanceOf(owner):
+#   0xDFf10261D03De342Db79D67A25510cda86822974  EOA (no code), 276 NFTs (event at block 26528724, token 1409057)
+#   0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71  EIP-7702 delegated account (23-byte code), 783 NFTs (events at 26528654-26528672)
+#
+# Independent count of open positions in the scanned window (the 200 highest owner indices), one
+# tokenOfOwnerByIndex and one positions(tokenId) cast call per index at the stated block; open = liquidity
+# or tokensOwed non-zero:
+owner 0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71 block 26528771 balanceOf 783 scanned indices 782..583 (200) open 3
+  open: index 782 tokenId 1413248 liquidity 19108228554346 tokensOwed 0 0
+  open: index 781 tokenId 1413247 liquidity 58104676846528 tokensOwed 0 0
+  open: index 780 tokenId 1413246 liquidity 62022231591770 tokensOwed 0 0
+owner 0xDFf10261D03De342Db79D67A25510cda86822974 block 26528771 balanceOf 276 scanned indices 275..76 (200) open 0
+#
+# Server log lines (stderr of node dist/index.js, raw stdio JSON-RPC, same calls repeated at a later block):
+# 783-NFT wallet, default arguments, block 26528802: 3 positions, warning 'Scanned the 200 most recently indexed of 783 position NFTs.'
+{"tool":"get_uniswap_positions","chain":"ethereum","durationMs":"2137","upstreamRequests":"29","outcome":"ok","level":"info","msg":"tool call","time":"2026-11-30T14:50:34.160Z"}
+# 276-NFT wallet, includeClosed true, maxPositions 100, block 26528804: 100 positions, warnings 'Showing 100 of 200 positions.', 'Scanned the 200 most recently indexed of 276 position NFTs.'
+{"tool":"get_uniswap_positions","chain":"ethereum","durationMs":"2266","upstreamRequests":"32","outcome":"ok","level":"info","msg":"tool call","time":"2026-11-30T14:50:56.420Z"}

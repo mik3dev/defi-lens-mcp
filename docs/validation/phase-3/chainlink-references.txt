@@ -1,0 +1,37 @@
+# USD cross-check of the priced positions (checks 1 and 3): Chainlink feeds the server uses, read with cast at the response block.
+# valueUsd = amount0 * price0 + amount1 * price1; unclaimedFeesUsd the same with the collect amounts.
+
+$ cast call --block 26528765 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 "latestRoundData()(uint80,int256,uint256,uint256,uint80)" --rpc-url "$ETH_RPC_URL"
+129127208515966897887 [1.291e20]
+164600305169 [1.646e11]
+1796049049 [1.796e9]
+1796049083 [1.796e9]
+129127208515966897887 [1.291e20]
+$ cast call --block 26528765 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 "decimals()(uint8)" --rpc-url "$ETH_RPC_URL"
+8
+$ cast call --block 26528765 0x3E7d1eAB13ad0104d2750B8863b489D65364e32D "latestRoundData()(uint80,int256,uint256,uint256,uint80)" --rpc-url "$ETH_RPC_URL"
+73786976294838206541 [7.378e19]
+99905069 [9.99e7]
+1795964352 [1.795e9]
+1795964375 [1.795e9]
+73786976294838206541 [7.378e19]
+$ cast call --block 26528765 0x3E7d1eAB13ad0104d2750B8863b489D65364e32D "decimals()(uint8)" --rpc-url "$ETH_RPC_URL"
+8
+$ cast call --block 528872706 0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612 "latestRoundData()(uint80,int256,uint256,uint256,uint80)" --rpc-url "$ETH_RPC_URL"
+36893488147419278368 [3.689e19]
+164287000000 [1.642e11]
+1796049765 [1.796e9]
+1796049777 [1.796e9]
+36893488147419278368 [3.689e19]
+$ cast call --block 528872706 0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612 "decimals()(uint8)" --rpc-url "$ETH_RPC_URL"
+8
+$ cast call --block 528872706 0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3 "latestRoundData()(uint80,int256,uint256,uint256,uint80)" --rpc-url "$ETH_RPC_URL"
+55340232221128687404 [5.534e19]
+99986000 [9.998e7]
+1796049610 [1.796e9]
+1796049622 [1.796e9]
+55340232221128687404 [5.534e19]
+$ cast call --block 528872706 0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3 "decimals()(uint8)" --rpc-url "$ETH_RPC_URL"
+8
+# ethereum:1350585: prices 1646.00305169 / 0.99905069; valueUsd ref 69514.924730 tool 69514.92473030058; unclaimedFeesUsd ref 2.691467 tool 2.6914673427886626
+# arbitrum:5786617: prices 1642.87 / 0.99986; valueUsd ref 268032.143396 tool 268032.14339558; unclaimedFeesUsd ref 1085.283979 tool 1085.2839790521575

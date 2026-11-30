@@ -1,0 +1,69 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=arbitrum --tool-arg address=0xA41e19CE5268B7D44F5c179c36B3756cE0988807
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.86 s, finished 14:43:07 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"arbitrum\",\"blockNumber\":\"528872706\",\"blockTimestamp\":\"2026-11-30T14:43:05.000Z\",\"data\":{\"address\":\"0xA41e19CE5268B7D44F5c179c36B3756cE0988807\",\"totalNfts\":6,\"positions\":[{\"tokenId\":\"5786617\",\"pool\":\"0xC6962004f452bE9203591991D15f6b388e09E8D0\",\"token0\":{\"address\":\"0x82aF49447D8a07e3bd95BD0d56f35241523fBab1\",\"symbol\":\"WETH\",\"decimals\":18},\"token1\":{\"address\":\"0xaf88d065e77c8cC2239327C5EDb3A432268e5831\",\"symbol\":\"USDC\",\"decimals\":6},\"feeTier\":500,\"tickLower\":-202150,\"tickUpper\":-200860,\"currentTick\":-202275,\"inRange\":false,\"priceLower\":\"1664.08682507\",\"priceUpper\":\"1893.20293625\",\"priceCurrent\":\"1643.51477794\",\"amount0\":{\"raw\":\"163148723511647304815\",\"formatted\":\"163.148723511647304815\",\"decimals\":18},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"328796960564242766\",\"formatted\":\"0.328796960564242766\",\"decimals\":18},\"unclaimedFees1\":{\"raw\":\"545189643\",\"formatted\":\"545.189643\",\"decimals\":6},\"valueUsd\":268032.14339558,\"unclaimedFeesUsd\":1085.2839790521575}],\"totalValueUsd\":268032.14339558},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "arbitrum",
+    "blockNumber": "528872706",
+    "blockTimestamp": "2026-11-30T14:43:05.000Z",
+    "data": {
+      "address": "0xA41e19CE5268B7D44F5c179c36B3756cE0988807",
+      "totalNfts": 6,
+      "positions": [
+        {
+          "tokenId": "5786617",
+          "pool": "0xC6962004f452bE9203591991D15f6b388e09E8D0",
+          "token0": {
+            "address": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "token1": {
+            "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "feeTier": 500,
+          "tickLower": -202150,
+          "tickUpper": -200860,
+          "currentTick": -202275,
+          "inRange": false,
+          "priceLower": "1664.08682507",
+          "priceUpper": "1893.20293625",
+          "priceCurrent": "1643.51477794",
+          "amount0": {
+            "raw": "163148723511647304815",
+            "formatted": "163.148723511647304815",
+            "decimals": 18
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "328796960564242766",
+            "formatted": "0.328796960564242766",
+            "decimals": 18
+          },
+          "unclaimedFees1": {
+            "raw": "545189643",
+            "formatted": "545.189643",
+            "decimals": 6
+          },
+          "valueUsd": 268032.14339558,
+          "unclaimedFeesUsd": 1085.2839790521575
+        }
+      ],
+      "totalValueUsd": 268032.14339558
+    },
+    "warnings": []
+  }
+}

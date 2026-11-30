@@ -1,0 +1,9 @@
+# Check 5: wallet with only closed positions, 0xcA9B664DA69e4871bd01cb5EaB7E02b1E9B34448 (EOA, cast code = 0x)
+# Found from the position manager's Collect events in 10-block windows before block 26528750: first EOA
+# owner with at most 6 NFTs, all closed (event at block 26528725, token 1411815).
+# positions(tokenId) for every NFT at block 26528766 (both tool calls answered at this block):
+block 26528766 nfts 3
+0 1411474 t0 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 t1 0xdAC17F958D2ee523a2206206994597C13D831ec7 fee 500 ticks -20 40 L 0 owed 0 0
+1 1411808 t0 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 t1 0xdAC17F958D2ee523a2206206994597C13D831ec7 fee 100 ticks 8 15 L 0 owed 0 0
+2 1411815 t0 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 t1 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 fee 500 ticks 200670 203030 L 0 owed 0 0
+# collect(max amounts) simulated --from the owner at block 26528766, per NFT: 1411815 -> 0 0; 1411808 -> 0 0; 1411474 -> 0 0
