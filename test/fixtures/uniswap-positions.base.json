@@ -1,0 +1,74 @@
+{
+  "block": "62611111",
+  "positionManager": "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1",
+  "owner": "0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894",
+  "totalNfts": 3,
+  "commands": [
+    "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"balanceOf(address)(uint256)\" 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 --rpc-url \"$ETH_RPC_URL\""
+  ],
+  "positions": [
+    {
+      "index": 0,
+      "tokenId": "6649486",
+      "token0": "0x4200000000000000000000000000000000000006",
+      "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "fee": 3000,
+      "tickLower": -202560,
+      "tickUpper": -200340,
+      "liquidity": "0",
+      "tokensOwed0": "0",
+      "tokensOwed1": "0",
+      "open": false,
+      "commands": [
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"tokenOfOwnerByIndex(address,uint256)(uint256)\" 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 0 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"positions(uint256)(uint96,address,address,address,uint24,int24,int24,uint128,uint256,uint256,uint128,uint128)\" 6649486 --rpc-url \"$ETH_RPC_URL\""
+      ]
+    },
+    {
+      "index": 1,
+      "tokenId": "6690927",
+      "token0": "0x4200000000000000000000000000000000000006",
+      "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "fee": 3000,
+      "tickLower": -202560,
+      "tickUpper": -201360,
+      "liquidity": "0",
+      "tokensOwed0": "0",
+      "tokensOwed1": "0",
+      "open": false,
+      "commands": [
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"tokenOfOwnerByIndex(address,uint256)(uint256)\" 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 1 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"positions(uint256)(uint96,address,address,address,uint24,int24,int24,uint128,uint256,uint256,uint128,uint128)\" 6690927 --rpc-url \"$ETH_RPC_URL\""
+      ]
+    },
+    {
+      "index": 2,
+      "tokenId": "6691004",
+      "token0": "0x4200000000000000000000000000000000000006",
+      "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "fee": 3000,
+      "tickLower": -202560,
+      "tickUpper": -201360,
+      "liquidity": "208715513383898",
+      "tokensOwed0": "121481",
+      "tokensOwed1": "0",
+      "open": true,
+      "pool": "0x6c561B446416E1A00E8E93E221854d6eA4171372",
+      "sqrtPriceX96": "3256308201385962495658118",
+      "currentTick": -202000,
+      "inRange": true,
+      "amount0": "159911648324241607",
+      "amount1": "236865827",
+      "fees0": "7155654804",
+      "fees1": "16",
+      "commands": [
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"tokenOfOwnerByIndex(address,uint256)(uint256)\" 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 2 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"positions(uint256)(uint96,address,address,address,uint24,int24,int24,uint128,uint256,uint256,uint128,uint128)\" 6691004 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x33128a8fC17869897dcE68Ed026d694621f6FDfD \"getPool(address,address,uint24)(address)\" 0x4200000000000000000000000000000000000006 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 3000 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x6c561B446416E1A00E8E93E221854d6eA4171372 \"slot0()(uint160,int24,uint16,uint16,uint16,uint8,bool)\" --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"decreaseLiquidity((uint256,uint128,uint256,uint256,uint256))(uint256,uint256)\" \"(6691004,208715513383898,0,0,115792089237316195423570985008687907853269984665640564039457584007913129639935)\" --from 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 62611111 0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1 \"collect((uint256,address,uint128,uint128))(uint256,uint256)\" \"(6691004,0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894,340282366920938463463374607431768211455,340282366920938463463374607431768211455)\" --from 0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894 --rpc-url \"$ETH_RPC_URL\""
+      ]
+    }
+  ]
+}

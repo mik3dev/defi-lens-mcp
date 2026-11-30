@@ -1,0 +1,40 @@
+{
+  "block": "98004500",
+  "positionManager": "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+  "owner": "0x042ECee4d4CD87242f089f8fa18fDCb345645951",
+  "totalNfts": 1,
+  "commands": [
+    "cast call --block 98004500 0xC36442b4a4522E871399CD717aBDD847Ab11FE88 \"balanceOf(address)(uint256)\" 0x042ECee4d4CD87242f089f8fa18fDCb345645951 --rpc-url \"$ETH_RPC_URL\""
+  ],
+  "positions": [
+    {
+      "index": 0,
+      "tokenId": "3007967",
+      "token0": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+      "token1": "0xb112DD04b47eb3345D8cbfD4741E0eb57dF2840B",
+      "fee": 10000,
+      "tickLower": -887200,
+      "tickUpper": 887200,
+      "liquidity": "89245647545829668709687",
+      "tokensOwed0": "0",
+      "tokensOwed1": "0",
+      "open": true,
+      "pool": "0x3992Bae864b8518b268e078818049ac835001c37",
+      "sqrtPriceX96": "2352052376691549049399224779726",
+      "currentTick": 67817,
+      "inRange": true,
+      "amount0": "3006212249999999999999",
+      "amount1": "2649442202849932887018931",
+      "fees0": "62749999999999999",
+      "fees1": "0",
+      "commands": [
+        "cast call --block 98004500 0xC36442b4a4522E871399CD717aBDD847Ab11FE88 \"tokenOfOwnerByIndex(address,uint256)(uint256)\" 0x042ECee4d4CD87242f089f8fa18fDCb345645951 0 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 98004500 0xC36442b4a4522E871399CD717aBDD847Ab11FE88 \"positions(uint256)(uint96,address,address,address,uint24,int24,int24,uint128,uint256,uint256,uint128,uint128)\" 3007967 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 98004500 0x1F98431c8aD98523631AE4a59f267346ea31F984 \"getPool(address,address,uint24)(address)\" 0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270 0xb112DD04b47eb3345D8cbfD4741E0eb57dF2840B 10000 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 98004500 0x3992Bae864b8518b268e078818049ac835001c37 \"slot0()(uint160,int24,uint16,uint16,uint16,uint8,bool)\" --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 98004500 0xC36442b4a4522E871399CD717aBDD847Ab11FE88 \"decreaseLiquidity((uint256,uint128,uint256,uint256,uint256))(uint256,uint256)\" \"(3007967,89245647545829668709687,0,0,115792089237316195423570985008687907853269984665640564039457584007913129639935)\" --from 0x042ECee4d4CD87242f089f8fa18fDCb345645951 --rpc-url \"$ETH_RPC_URL\"",
+        "cast call --block 98004500 0xC36442b4a4522E871399CD717aBDD847Ab11FE88 \"collect((uint256,address,uint128,uint128))(uint256,uint256)\" \"(3007967,0x042ECee4d4CD87242f089f8fa18fDCb345645951,340282366920938463463374607431768211455,340282366920938463463374607431768211455)\" --from 0x042ECee4d4CD87242f089f8fa18fDCb345645951 --rpc-url \"$ETH_RPC_URL\""
+      ]
+    }
+  ]
+}
