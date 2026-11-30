@@ -75,6 +75,7 @@ Part of the [development plan](../development-plan.md). Spec: [design.md](../des
     opts: { includeClosed: boolean; maxPositions: number }):
     Promise<{ positions: UniPosition[]; totalNfts: number; scanned: number; truncated: boolean }>;
   ```
+  Amended at the phase gate: `UniPosition` also carries `sqrtPriceX96: bigint` (the pool's `slot0.sqrtPriceX96`, so the tool computes the exact current price), and `fees0`/`fees1` are `bigint | null` (null when the position's collect could not be simulated, step 5). The result also carries `matched: number` (scanned positions that passed the closed filter, before the `maxPositions` cut) and `skippedUnreadable: number` (kept positions dropped because token0 or token1 is not a readable ERC-20; they no longer fail the call). The collect simulation lives in its own file, `src/protocols/uniswap/collects.ts`.
 
 **Algorithm (decisions the tests do not determine):**
 1. `positionManager.balanceOf(owner)` → `totalNfts`.
@@ -82,6 +83,7 @@ Part of the [development plan](../development-plan.md). Spec: [design.md](../des
 3. Unless `includeClosed`, drop positions with zero liquidity and zero `tokensOwed`. Keep the first `maxPositions`. `truncated` is true when NFTs were left unscanned or kept positions exceeded `maxPositions`.
 4. Pools: `factory.getPool` for the distinct `(token0, token1, fee)` triples, then `slot0` for each, in two multicalls.
 5. Unclaimed fees: **one** `eth_call` with `from = owner` to the position manager's own `multicall(bytes[])`, carrying a `collect({ tokenId, recipient: owner, amount0Max: 2^128-1, amount1Max: 2^128-1 })` per kept position. The position manager's `multicall` preserves `msg.sender`, which Multicall3 would not.
+   Amended at the phase gate: the collects go in chunks of at most 25 (`COLLECT_CHUNK_SIZE`) per `eth_call` to the position manager's `multicall`, still `from = owner` at the pinned block; for 25 positions or fewer this is the single call above. When a chunk's call fails with an execution revert, each position of that chunk is simulated with its own `collect` `eth_call` from the owner. A position whose own collect reverts gets `fees0 = fees1 = null`; its amounts are unaffected. Transport failures (HTTP error, timeout, network) are not treated as reverts and fail the call through `toAppError`, keeping `UPSTREAM_TIMEOUT` and the retryable flag. Reason: one position whose collect reverts (a paused or blacklisting token, or an NFT sent to the wallet to poison it) must not fail the whole tool.
 6. Amounts with `getAmountsForLiquidity` at the pool's current `sqrtPriceX96`.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -120,9 +122,12 @@ Part of the [development plan](../development-plan.md). Spec: [design.md](../des
 - Input: `{ chain, address, includeClosed?: boolean (default false), maxPositions?: integer 1–100 (default 50) }`.
 - Output `data`: `{ address, totalNfts, positions: PositionData[], totalValueUsd: number | null }` where `PositionData` is
   `{ tokenId: string, pool, token0, token1, feeTier, tickLower, tickUpper, currentTick, inRange, priceLower, priceUpper, priceCurrent, amount0: Amount, amount1: Amount, unclaimedFees0: Amount, unclaimedFees1: Amount, valueUsd: number | null, unclaimedFeesUsd: number | null }`. Prices are token1 per token0, decimal-adjusted. `valueUsd` and `unclaimedFeesUsd` are `null` unless both tokens are priced.
+  Amended at the phase gate: `unclaimedFees0` and `unclaimedFees1` are `Amount | null`, null when the position's collect could not be simulated, and `unclaimedFeesUsd` is then null too. `valueUsd` is USD(amount0 + amount1) and excludes unclaimed fees. `priceCurrent` comes from the pool's `sqrtPriceX96`. `totalValueUsd` sums the `valueUsd` of the priced returned positions and is `null` when none is priced, as in `get_token_balances`.
 - Positions sorted by `valueUsd` descending, unpriced last by `tokenId` descending.
 - Warnings, exact text: `Showing <n> of <m> open positions.` · `Scanned the newest 200 of <totalNfts> position NFTs.` · stale-price warnings.
+  Amended at the phase gate, the warnings as the code emits them, in this order: `Showing <n> of <m> open positions.` (`Showing <n> of <m> positions.` when `includeClosed` is true; `n` = returned, `m` = `matched`) · `Scanned the 200 most recently indexed of <totalNfts> position NFTs.` (`tokenOfOwnerByIndex` order is not creation order after transfers, so "newest" was inaccurate) · `Skipped <k> positions whose tokens could not be read.` · `Unclaimed fees of position <tokenId> could not be simulated.` (one per such position, in output order) · stale-price warnings.
 - Description states: Uniswap v3 only; only positions held directly by the address (positions staked in other contracts are not found); out-of-range positions earn no fees.
+  Amended at the phase gate: the description also states that when more positions match than `maxPositions`, the most recently indexed `maxPositions` are returned, not the most valuable; that valueUsd and totalValueUsd exclude unclaimed fees; that unclaimed fees include tokens owed and may be null; the feeTier unit; and the total-USD rule.
 
 - [ ] **Step 1: Write the failing tests.**
   ```ts
