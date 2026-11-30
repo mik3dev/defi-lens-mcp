@@ -19,6 +19,7 @@ import { readTokens, type TokenInfo } from '../erc20/tokens.js';
 import { positionManagerAbi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
 import { getAmountsForLiquidity, getSqrtRatioAtTick, isInRange } from './math.js';
+import { isSlot0 } from './pool.js';
 
 /** Most NFTs scanned per call, newest first; older ones are left unscanned and reported as truncation. */
 export const POSITION_SCAN_CAP = 200;
@@ -96,9 +97,6 @@ const isPositionRow = (v: unknown): v is readonly unknown[] =>
   isBigint(v[7]) &&
   isBigint(v[10]) &&
   isBigint(v[11]);
-
-const isSlot0 = (v: unknown): v is readonly [bigint, number, ...unknown[]] =>
-  Array.isArray(v) && isBigint(v[0]) && isNumber(v[1]);
 
 function unreadable(chain: ChainId, what: string): AppError {
   return new AppError('UPSTREAM_ERROR', `Uniswap v3 ${what} on ${chain} could not be read`);
@@ -349,14 +347,14 @@ async function withTokens(
   });
 }
 
-const EMPTY: PositionsResult = {
+const emptyResult = (): PositionsResult => ({
   positions: [],
   totalNfts: 0,
   scanned: 0,
   matched: 0,
   skippedUnreadable: 0,
   truncated: false,
-};
+});
 
 /**
  * The owner's Uniswap v3 positions on `chain` at `block`, newest NFT first. Scans at most
@@ -373,7 +371,7 @@ export async function readPositions(
 ): Promise<PositionsResult> {
   const client = getClient(ctx, chain);
   const totalNfts = await readBalance(client, chain, owner, block);
-  if (totalNfts === 0) return EMPTY;
+  if (totalNfts === 0) return emptyResult();
   const scanned = Math.min(totalNfts, POSITION_SCAN_CAP);
   const tokenIds = await readTokenIds(client, chain, owner, totalNfts, scanned, block);
   const all = await readRawPositions(client, chain, tokenIds, block);

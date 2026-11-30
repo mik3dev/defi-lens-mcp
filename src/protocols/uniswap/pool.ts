@@ -52,7 +52,8 @@ interface PoolDynamics {
 const IMMUTABLE_FUNCTIONS = ['token0', 'token1', 'fee', 'tickSpacing', 'factory'] as const;
 type PoolFunction = 'slot0' | 'liquidity' | (typeof IMMUTABLE_FUNCTIONS)[number];
 
-const isSlot0 = (v: unknown): v is readonly [bigint, number, ...unknown[]] =>
+/** slot0(): [sqrtPriceX96, tick, ...]. */
+export const isSlot0 = (v: unknown): v is readonly [bigint, number, ...unknown[]] =>
   Array.isArray(v) && isBigint(v[0]) && isNumber(v[1]);
 
 const immutablesKey = (chain: ChainId, pool: Address) =>

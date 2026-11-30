@@ -146,6 +146,9 @@ describe('readPositions scan', () => {
     });
     expect(chain?.callTargets).toEqual([PM]);
     expect(chain?.directCalls).toEqual([]);
+    const again = await read(ctx);
+    expect(again).not.toBe(result);
+    expect(again.positions).not.toBe(result.positions);
   });
 
   it('skips the collect simulation when every NFT is closed', async () => {
