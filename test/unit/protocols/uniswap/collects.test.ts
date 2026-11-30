@@ -3,6 +3,9 @@ import {
   CallExecutionError,
   ContractFunctionRevertedError,
   ExecutionRevertedError,
+  encodeAbiParameters,
+  encodeFunctionResult,
+  type Hex,
   HttpRequestError,
   type PublicClient,
   RpcRequestError,
@@ -81,6 +84,16 @@ const revertError = () =>
     }),
     {},
   );
+
+/** Return data of a position manager multicall with `count` zero-fee results. */
+const collectMulticallResult = (count: number): Hex =>
+  encodeFunctionResult({
+    abi: positionManagerAbi,
+    functionName: 'multicall',
+    result: Array.from({ length: count }, () =>
+      encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], [0n, 0n]),
+    ),
+  });
 
 const timeoutError = () => new CallExecutionError(new TimeoutError({ body: {}, url: URL }), {});
 
@@ -180,6 +193,18 @@ describe('simulateCollects', () => {
       retryable: false,
     });
     expect(chain.directCalls).toHaveLength(1);
+  });
+
+  it.each([
+    ['empty return data', '0x'],
+    ['a result count that does not match', collectMulticallResult(2)],
+  ] as const)('fails with UPSTREAM_ERROR on %s', async (_, reply) => {
+    chain = await startFakeChain({ blockNumber: BLOCK.number, contracts: {}, direct: () => reply });
+    const client = getClient(testContext({ ethereum: chain.rpcUrl }), 'ethereum');
+    await expect(simulate(client, [1n])).rejects.toMatchObject({
+      code: 'UPSTREAM_ERROR',
+      message: 'Uniswap v3 unclaimed fees on ethereum could not be read',
+    });
   });
 
   it('passes a timeout through as a retryable UPSTREAM_TIMEOUT', async () => {
