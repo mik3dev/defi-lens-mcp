@@ -149,7 +149,7 @@ describe.each(['base', 'arbitrum'] as const)('get_uniswap_positions priced path 
     expect(out.data.positions).toHaveLength(1);
     const [row] = out.data.positions;
     expect(typeof row?.valueUsd).toBe('number');
-    expect(row?.valueUsd).toBeGreaterThanOrEqual(0);
+    expect(row?.valueUsd).toBeGreaterThan(0);
     expect(typeof row?.unclaimedFeesUsd).toBe('number');
     expect(out.data.totalValueUsd).toBe(row?.valueUsd);
   });
