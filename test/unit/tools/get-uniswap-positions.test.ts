@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Price } from '../../../src/protocols/chainlink/prices.js';
 import type { UniPosition } from '../../../src/protocols/uniswap/positions.js';
 import {
+  DESCRIPTION,
   getUniswapPositions,
   sortPositions,
   toPositionData,
@@ -141,6 +142,10 @@ describe('uniswapWarnings', () => {
     expect(warn({ rows: rows(2) })).toEqual(['Showing 2 of 3 open positions.']);
   });
 
+  it('flags the maxPositions cut without "open" when closed positions are included', () => {
+    expect(warn({ rows: rows(2), includeClosed: true })).toEqual(['Showing 2 of 3 positions.']);
+  });
+
   it('flags each position whose unclaimed fees could not be simulated', () => {
     const unsimulated = [
       toPositionData(position({ tokenId: 9n, fees0: null, fees1: null }), BOTH),
@@ -163,10 +168,29 @@ describe('uniswapWarnings', () => {
       symbols,
     });
     expect(warnings).toEqual([
-      'Scanned the newest 200 of 250 position NFTs.',
+      'Scanned the 200 most recently indexed of 250 position NFTs.',
       'Skipped 2 positions whose tokens could not be read.',
       'price feed stale: AAA',
     ]);
+  });
+});
+
+describe('description', () => {
+  it('says the maxPositions cut keeps the most recently indexed positions, not the most valuable', () => {
+    expect(DESCRIPTION).toMatch(/most recently indexed `maxPositions` are returned/);
+    expect(DESCRIPTION).toMatch(/not the most valuable/);
+    expect(DESCRIPTION).toMatch(/raise `maxPositions` to see more/);
+    expect(DESCRIPTION).toMatch(/most recently indexed \(roughly newest\) 200 position NFTs/);
+  });
+
+  it('documents fee tier units, fee semantics and what a null USD value means', () => {
+    expect(DESCRIPTION).toMatch(/hundredths of a basis point \(500 = 0\.05%\)/);
+    expect(DESCRIPTION).toMatch(/valueUsd and totalValueUsd exclude unclaimed fees/);
+    expect(DESCRIPTION).toMatch(/tokens owed from liquidity already withdrawn/);
+    expect(DESCRIPTION).toMatch(/null when it could not be simulated/);
+    expect(DESCRIPTION).toMatch(/may imitate well-known tokens/);
+    expect(DESCRIPTION).toMatch(/a null value does not by itself mean a token is fake/);
+    expect(DESCRIPTION).not.toMatch(/likely an imitation/);
   });
 });
 
