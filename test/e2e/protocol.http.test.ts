@@ -70,6 +70,7 @@ describe('http protocol', () => {
         'get_aave_positions',
         'get_pool_state',
         'get_token_balances',
+        'get_uniswap_positions',
       ]);
       expect(tool?.outputSchema).toBeDefined();
       expect(tool?.annotations?.readOnlyHint).toBe(true);

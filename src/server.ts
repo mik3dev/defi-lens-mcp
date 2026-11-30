@@ -3,6 +3,7 @@ import type { AppContext } from './context.js';
 import { register as registerGetAavePositions } from './tools/get-aave-positions.js';
 import { register as registerGetPoolState } from './tools/get-pool-state.js';
 import { register as registerGetTokenBalances } from './tools/get-token-balances.js';
+import { register as registerGetUniswapPositions } from './tools/get-uniswap-positions.js';
 
 export const SERVER_NAME = 'defi-lens-mcp';
 
@@ -12,5 +13,6 @@ export function buildServer(ctx: AppContext, version: string): McpServer {
   registerGetAavePositions(server, ctx);
   registerGetPoolState(server, ctx);
   registerGetTokenBalances(server, ctx);
+  registerGetUniswapPositions(server, ctx);
   return server;
 }

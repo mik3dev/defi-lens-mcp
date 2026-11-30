@@ -34,6 +34,7 @@ describe('stdio protocol (offline)', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
       'get_aave_positions',
       'get_pool_state',
       'get_token_balances',
+      'get_uniswap_positions',
     ]);
     expect(tool?.description?.length).toBeGreaterThan(0);
     expect(tool?.inputSchema.type).toBe('object');
