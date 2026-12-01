@@ -395,7 +395,7 @@ export async function getSwapQuote(
   const unquoted =
     failed > 0
       ? [
-          `${failed} of ${paths.length} candidate routes could not be quoted; a better route may exist.`,
+          `${failed} of ${paths.length} candidate routes could not be quoted for this amount and were skipped.`,
         ]
       : [];
   return ok(chain, block, data, warningsOf(best, prices, sel, unquoted));

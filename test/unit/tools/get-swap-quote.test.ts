@@ -247,7 +247,7 @@ describe('getSwapQuote against a fake chain', () => {
     const { data, warnings } = await getSwapQuote(ctx, input());
     expect(data.routesEvaluated).toBe(3);
     expect(warnings).toEqual([
-      '2 of 3 candidate routes could not be quoted; a better route may exist.',
+      '2 of 3 candidate routes could not be quoted for this amount and were skipped.',
     ]);
   });
 
