@@ -1,0 +1,44 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_large_movements --tool-arg chain=arbitrum --tool-arg mode=token --tool-arg token=0xaf88d065e77c8cC2239327C5EDb3A432268e5831 --tool-arg minUsd=100000
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown); LOGS_MAX_BLOCK_RANGE and LOGS_MAX_REQUESTS unset (defaults 10 and 30)
+# wall clock (Inspector CLI start to exit, incl. server start): 9.11 s, finished 19:02:33 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"arbitrum\",\"blockNumber\":\"529236925\",\"blockTimestamp\":\"2026-12-01T19:02:26.000Z\",\"data\":{\"mode\":\"token\",\"source\":\"chain\",\"subject\":{\"token\":{\"address\":\"0xaf88d065e77c8cC2239327C5EDb3A432268e5831\",\"symbol\":\"USDC\",\"decimals\":6}},\"threshold\":{\"minUsd\":100000},\"movements\":[],\"scan\":{\"requestedFromBlock\":\"529222526\",\"fromBlock\":\"529236626\",\"toBlock\":\"529236925\",\"requests\":30,\"logsScanned\":1342,\"truncated\":true},\"priceNote\":\"USD values use prices at block 529236925 for the whole window.\"},\"warnings\":[\"Scanned blocks 529236626–529236925 of the requested 529222526–529236925: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "arbitrum",
+    "blockNumber": "529236925",
+    "blockTimestamp": "2026-12-01T19:02:26.000Z",
+    "data": {
+      "mode": "token",
+      "source": "chain",
+      "subject": {
+        "token": {
+          "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "symbol": "USDC",
+          "decimals": 6
+        }
+      },
+      "threshold": {
+        "minUsd": 100000
+      },
+      "movements": [],
+      "scan": {
+        "requestedFromBlock": "529222526",
+        "fromBlock": "529236626",
+        "toBlock": "529236925",
+        "requests": 30,
+        "logsScanned": 1342,
+        "truncated": true
+      },
+      "priceNote": "USD values use prices at block 529236925 for the whole window."
+    },
+    "warnings": [
+      "Scanned blocks 529236626–529236925 of the requested 529222526–529236925: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS."
+    ]
+  }
+}

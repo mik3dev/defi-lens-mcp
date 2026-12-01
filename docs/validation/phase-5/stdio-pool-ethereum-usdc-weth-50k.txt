@@ -1,0 +1,51 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_large_movements --tool-arg chain=ethereum --tool-arg mode=pool --tool-arg pool=0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 --tool-arg minUsd=50000 --tool-arg lookbackMinutes=30 --tool-arg limit=100
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown); LOGS_MAX_BLOCK_RANGE and LOGS_MAX_REQUESTS unset (defaults 10 and 30)
+# wall clock (Inspector CLI start to exit, incl. server start): 6.47 s, finished 18:56:34 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26537195\",\"blockTimestamp\":\"2026-12-01T18:56:23.000Z\",\"data\":{\"mode\":\"pool\",\"source\":\"chain\",\"subject\":{\"pool\":{\"address\":\"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":500}},\"threshold\":{\"minUsd\":50000},\"movements\":[],\"scan\":{\"requestedFromBlock\":\"26537046\",\"fromBlock\":\"26537046\",\"toBlock\":\"26537195\",\"requests\":15,\"logsScanned\":145,\"truncated\":false},\"priceNote\":\"USD values use prices at block 26537195 for the whole window.\"},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26537195",
+    "blockTimestamp": "2026-12-01T18:56:23.000Z",
+    "data": {
+      "mode": "pool",
+      "source": "chain",
+      "subject": {
+        "pool": {
+          "address": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "feeTier": 500
+        }
+      },
+      "threshold": {
+        "minUsd": 50000
+      },
+      "movements": [],
+      "scan": {
+        "requestedFromBlock": "26537046",
+        "fromBlock": "26537046",
+        "toBlock": "26537195",
+        "requests": 15,
+        "logsScanned": 145,
+        "truncated": false
+      },
+      "priceNote": "USD values use prices at block 26537195 for the whole window."
+    },
+    "warnings": []
+  }
+}

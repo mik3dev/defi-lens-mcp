@@ -1,0 +1,644 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_large_movements --tool-arg chain=ethereum --tool-arg mode=pool --tool-arg pool=0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 --tool-arg minUsd=10000 --tool-arg lookbackMinutes=30 --tool-arg limit=100
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown); LOGS_MAX_BLOCK_RANGE and LOGS_MAX_REQUESTS unset (defaults 10 and 30)
+# wall clock (Inspector CLI start to exit, incl. server start): 7.37 s, finished 18:56:51 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26537196\",\"blockTimestamp\":\"2026-12-01T18:56:35.000Z\",\"data\":{\"mode\":\"pool\",\"source\":\"chain\",\"subject\":{\"pool\":{\"address\":\"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":500}},\"threshold\":{\"minUsd\":10000},\"movements\":[{\"kind\":\"swap\",\"txHash\":\"0x3079951b8938c3cd799248ef6d1b4dda2640eb6ce9b74158bb8258576f76e587\",\"blockNumber\":\"26537077\",\"timestamp\":\"2026-12-01T18:32:47.000Z\",\"from\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"to\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"24360774275\",\"formatted\":\"24360.774275\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"14478338168481265501\",\"formatted\":\"14.478338168481265501\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":24353.4660427175},{\"kind\":\"swap\",\"txHash\":\"0xf13022e090a925cf30387431a866b9f8ae768159da90786421b200855b7e52a3\",\"blockNumber\":\"26537066\",\"timestamp\":\"2026-12-01T18:30:35.000Z\",\"from\":\"0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85\",\"to\":\"0x951658cdFd3DDc47cbECc2F06a56d880205E3F8A\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"24205851641\",\"formatted\":\"24205.851641\",\"decimals\":6},\"direction\":\"bought\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"14415600000000000000\",\"formatted\":\"14.4156\",\"decimals\":18},\"direction\":\"sold\"}],\"usd\":24314.504208},{\"kind\":\"swap\",\"txHash\":\"0xd5e718a906fa62332010fb288dea656880900af3fa34fda61db79a4c304ad8ed\",\"blockNumber\":\"26537094\",\"timestamp\":\"2026-12-01T18:36:11.000Z\",\"from\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"to\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"22130645463\",\"formatted\":\"22130.645463\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"13119371024442306320\",\"formatted\":\"13.11937102444230632\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":22124.0062693611},{\"kind\":\"swap\",\"txHash\":\"0x5390682debe178ff3029346fae27b7f4abfd1c8c5c729ac6449ae0bec81d45ce\",\"blockNumber\":\"26537150\",\"timestamp\":\"2026-12-01T18:47:23.000Z\",\"from\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"to\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"20087724235\",\"formatted\":\"20087.724235\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"11875699902844842392\",\"formatted\":\"11.875699902844842392\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":20081.697917729503},{\"kind\":\"swap\",\"txHash\":\"0xfafd877b4dba56f8a504c33df126d5451d593821d1bd60f95389a573e9919da9\",\"blockNumber\":\"26537066\",\"timestamp\":\"2026-12-01T18:30:35.000Z\",\"from\":\"0x5eC72D014D76BEd6da4900B0f5B94703c8952811\",\"to\":\"0x5eC72D014D76BEd6da4900B0f5B94703c8952811\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"18156808654\",\"formatted\":\"18156.808654\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"10803514474232751699\",\"formatted\":\"10.803514474232751699\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":18151.3616114038},{\"kind\":\"swap\",\"txHash\":\"0xac7e1b1951c8a916d1a1b8babe7e4df384a140ce333eb6f42312e36283dc6c34\",\"blockNumber\":\"26537165\",\"timestamp\":\"2026-12-01T18:50:23.000Z\",\"from\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"to\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"16690851603\",\"formatted\":\"16690.851603\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"9860765993053934585\",\"formatted\":\"9.860765993053934585\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":16685.844347519098},{\"kind\":\"swap\",\"txHash\":\"0xdd9f5c625555f44bcac3ad4d60474efca92f2954282bbc1a0113fb178cb3fadc\",\"blockNumber\":\"26537132\",\"timestamp\":\"2026-12-01T18:43:47.000Z\",\"from\":\"0x855722975F1d6EB1dfAcaCA84240f44917dE4cBF\",\"to\":\"0x855722975F1d6EB1dfAcaCA84240f44917dE4cBF\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"13444920064\",\"formatted\":\"13444.920064\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"7958923031244936128\",\"formatted\":\"7.958923031244936128\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":13440.8865879808},{\"kind\":\"swap\",\"txHash\":\"0x7d9d5c77cc06dc3ab8d1f64a9eadc944019c7f0ee7ce0df5380ca2f0a28ae01a\",\"blockNumber\":\"26537051\",\"timestamp\":\"2026-12-01T18:27:23.000Z\",\"from\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"to\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"12708966037\",\"formatted\":\"12708.966037\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"7561229462024748767\",\"formatted\":\"7.561229462024748767\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":12705.1533471889},{\"kind\":\"swap\",\"txHash\":\"0x8299a1e87ed5a5ee742b7ebf8dea6cd5b65730af3bf0b32f335c35d6a263fe68\",\"blockNumber\":\"26537172\",\"timestamp\":\"2026-12-01T18:51:47.000Z\",\"from\":\"0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85\",\"to\":\"0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"12000185604\",\"formatted\":\"12000.185604\",\"decimals\":6},\"direction\":\"bought\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"7096224808401931432\",\"formatted\":\"7.096224808401931432\",\"decimals\":18},\"direction\":\"sold\"}],\"usd\":11969.060459835371},{\"kind\":\"swap\",\"txHash\":\"0x5a66cd81680bef1c8b8aef60dfacab3c0448f39cfdb2f0709916884b7c11280c\",\"blockNumber\":\"26537119\",\"timestamp\":\"2026-12-01T18:41:11.000Z\",\"from\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"to\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"11189473363\",\"formatted\":\"11189.473363\",\"decimals\":6},\"direction\":\"bought\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6633808344309560771\",\"formatted\":\"6.633808344309560771\",\"decimals\":18},\"direction\":\"sold\"}],\"usd\":11189.11185818005},{\"kind\":\"swap\",\"txHash\":\"0x88c304d18ce6835ae1445f98dcdf25299e03141c1690a3db3c929096c552875d\",\"blockNumber\":\"26537109\",\"timestamp\":\"2026-12-01T18:39:11.000Z\",\"from\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"to\":\"0x0EFeF17D2a24A41bFd2b491208dbC93B39339364\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10972144139\",\"formatted\":\"10972.144139\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6499681950679784842\",\"formatted\":\"6.499681950679784842\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":10968.8524957583},{\"kind\":\"swap\",\"txHash\":\"0xa275f6179f726baf13f68d5e4a6b1089e93b209947b64521cd7d4aab9913b931\",\"blockNumber\":\"26537087\",\"timestamp\":\"2026-12-01T18:34:47.000Z\",\"from\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"to\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10966363549\",\"formatted\":\"10966.363549\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6507448676064841175\",\"formatted\":\"6.507448676064841175\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":10963.0736399353},{\"kind\":\"swap\",\"txHash\":\"0x29238644bf839f29bbb158080cfd475d0a026d3450e08a70a22202f473dd27c6\",\"blockNumber\":\"26537167\",\"timestamp\":\"2026-12-01T18:50:47.000Z\",\"from\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"to\":\"0xE41698520E4817B55C1841859a36847d50F0c82F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10950283916\",\"formatted\":\"10950.283916\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6465251236503416734\",\"formatted\":\"6.465251236503416734\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":10946.998830825201},{\"kind\":\"swap\",\"txHash\":\"0x77f325fbec3f9e1801b0e583b29056a994ba0acb2266a5c9092e66b9472352b6\",\"blockNumber\":\"26537086\",\"timestamp\":\"2026-12-01T18:34:35.000Z\",\"from\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"to\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10845712235\",\"formatted\":\"10845.712235\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6438455057021954127\",\"formatted\":\"6.438455057021954127\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":10842.458521329501},{\"kind\":\"swap\",\"txHash\":\"0x44f4bb24482f9b85142ae3e0d4e1c1ff12718f1912365a3a82c663a821082fd8\",\"blockNumber\":\"26537065\",\"timestamp\":\"2026-12-01T18:30:23.000Z\",\"from\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"to\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10771652152\",\"formatted\":\"10771.652152\",\"decimals\":6},\"direction\":\"sold\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6406999251824556075\",\"formatted\":\"6.406999251824556075\",\"decimals\":18},\"direction\":\"bought\"}],\"usd\":10768.420656354401},{\"kind\":\"swap\",\"txHash\":\"0xf54075561fb51f780cb863bc3f5c6552bd8f58924d978e68b55187ae07870a81\",\"blockNumber\":\"26537172\",\"timestamp\":\"2026-12-01T18:51:47.000Z\",\"from\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"to\":\"0x51C72848c68a965f66FA7a88855F9f7784502a7F\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10634390194\",\"formatted\":\"10634.390194\",\"decimals\":6},\"direction\":\"bought\"},{\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"amount\":{\"raw\":\"6286002660365238272\",\"formatted\":\"6.286002660365238272\",\"decimals\":18},\"direction\":\"sold\"}],\"usd\":10602.47496718484}],\"scan\":{\"requestedFromBlock\":\"26537047\",\"fromBlock\":\"26537047\",\"toBlock\":\"26537196\",\"requests\":15,\"logsScanned\":147,\"truncated\":false},\"priceNote\":\"USD values use prices at block 26537196 for the whole window.\"},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26537196",
+    "blockTimestamp": "2026-12-01T18:56:35.000Z",
+    "data": {
+      "mode": "pool",
+      "source": "chain",
+      "subject": {
+        "pool": {
+          "address": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "feeTier": 500
+        }
+      },
+      "threshold": {
+        "minUsd": 10000
+      },
+      "movements": [
+        {
+          "kind": "swap",
+          "txHash": "0x3079951b8938c3cd799248ef6d1b4dda2640eb6ce9b74158bb8258576f76e587",
+          "blockNumber": "26537077",
+          "timestamp": "2026-12-01T18:32:47.000Z",
+          "from": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "24360774275",
+                "formatted": "24360.774275",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "14478338168481265501",
+                "formatted": "14.478338168481265501",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 24353.4660427175
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xf13022e090a925cf30387431a866b9f8ae768159da90786421b200855b7e52a3",
+          "blockNumber": "26537066",
+          "timestamp": "2026-12-01T18:30:35.000Z",
+          "from": "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85",
+          "to": "0x951658cdFd3DDc47cbECc2F06a56d880205E3F8A",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "24205851641",
+                "formatted": "24205.851641",
+                "decimals": 6
+              },
+              "direction": "bought"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "14415600000000000000",
+                "formatted": "14.4156",
+                "decimals": 18
+              },
+              "direction": "sold"
+            }
+          ],
+          "usd": 24314.504208
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xd5e718a906fa62332010fb288dea656880900af3fa34fda61db79a4c304ad8ed",
+          "blockNumber": "26537094",
+          "timestamp": "2026-12-01T18:36:11.000Z",
+          "from": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "22130645463",
+                "formatted": "22130.645463",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "13119371024442306320",
+                "formatted": "13.11937102444230632",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 22124.0062693611
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x5390682debe178ff3029346fae27b7f4abfd1c8c5c729ac6449ae0bec81d45ce",
+          "blockNumber": "26537150",
+          "timestamp": "2026-12-01T18:47:23.000Z",
+          "from": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "to": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "20087724235",
+                "formatted": "20087.724235",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "11875699902844842392",
+                "formatted": "11.875699902844842392",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 20081.697917729503
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xfafd877b4dba56f8a504c33df126d5451d593821d1bd60f95389a573e9919da9",
+          "blockNumber": "26537066",
+          "timestamp": "2026-12-01T18:30:35.000Z",
+          "from": "0x5eC72D014D76BEd6da4900B0f5B94703c8952811",
+          "to": "0x5eC72D014D76BEd6da4900B0f5B94703c8952811",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "18156808654",
+                "formatted": "18156.808654",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "10803514474232751699",
+                "formatted": "10.803514474232751699",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 18151.3616114038
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xac7e1b1951c8a916d1a1b8babe7e4df384a140ce333eb6f42312e36283dc6c34",
+          "blockNumber": "26537165",
+          "timestamp": "2026-12-01T18:50:23.000Z",
+          "from": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "to": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "16690851603",
+                "formatted": "16690.851603",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "9860765993053934585",
+                "formatted": "9.860765993053934585",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 16685.844347519098
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xdd9f5c625555f44bcac3ad4d60474efca92f2954282bbc1a0113fb178cb3fadc",
+          "blockNumber": "26537132",
+          "timestamp": "2026-12-01T18:43:47.000Z",
+          "from": "0x855722975F1d6EB1dfAcaCA84240f44917dE4cBF",
+          "to": "0x855722975F1d6EB1dfAcaCA84240f44917dE4cBF",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "13444920064",
+                "formatted": "13444.920064",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "7958923031244936128",
+                "formatted": "7.958923031244936128",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 13440.8865879808
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x7d9d5c77cc06dc3ab8d1f64a9eadc944019c7f0ee7ce0df5380ca2f0a28ae01a",
+          "blockNumber": "26537051",
+          "timestamp": "2026-12-01T18:27:23.000Z",
+          "from": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "to": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "12708966037",
+                "formatted": "12708.966037",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "7561229462024748767",
+                "formatted": "7.561229462024748767",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 12705.1533471889
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x8299a1e87ed5a5ee742b7ebf8dea6cd5b65730af3bf0b32f335c35d6a263fe68",
+          "blockNumber": "26537172",
+          "timestamp": "2026-12-01T18:51:47.000Z",
+          "from": "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85",
+          "to": "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "12000185604",
+                "formatted": "12000.185604",
+                "decimals": 6
+              },
+              "direction": "bought"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "7096224808401931432",
+                "formatted": "7.096224808401931432",
+                "decimals": 18
+              },
+              "direction": "sold"
+            }
+          ],
+          "usd": 11969.060459835371
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x5a66cd81680bef1c8b8aef60dfacab3c0448f39cfdb2f0709916884b7c11280c",
+          "blockNumber": "26537119",
+          "timestamp": "2026-12-01T18:41:11.000Z",
+          "from": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "to": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "11189473363",
+                "formatted": "11189.473363",
+                "decimals": 6
+              },
+              "direction": "bought"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6633808344309560771",
+                "formatted": "6.633808344309560771",
+                "decimals": 18
+              },
+              "direction": "sold"
+            }
+          ],
+          "usd": 11189.11185818005
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x88c304d18ce6835ae1445f98dcdf25299e03141c1690a3db3c929096c552875d",
+          "blockNumber": "26537109",
+          "timestamp": "2026-12-01T18:39:11.000Z",
+          "from": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "to": "0x0EFeF17D2a24A41bFd2b491208dbC93B39339364",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10972144139",
+                "formatted": "10972.144139",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6499681950679784842",
+                "formatted": "6.499681950679784842",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 10968.8524957583
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xa275f6179f726baf13f68d5e4a6b1089e93b209947b64521cd7d4aab9913b931",
+          "blockNumber": "26537087",
+          "timestamp": "2026-12-01T18:34:47.000Z",
+          "from": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "to": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10966363549",
+                "formatted": "10966.363549",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6507448676064841175",
+                "formatted": "6.507448676064841175",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 10963.0736399353
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x29238644bf839f29bbb158080cfd475d0a026d3450e08a70a22202f473dd27c6",
+          "blockNumber": "26537167",
+          "timestamp": "2026-12-01T18:50:47.000Z",
+          "from": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "to": "0xE41698520E4817B55C1841859a36847d50F0c82F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10950283916",
+                "formatted": "10950.283916",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6465251236503416734",
+                "formatted": "6.465251236503416734",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 10946.998830825201
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x77f325fbec3f9e1801b0e583b29056a994ba0acb2266a5c9092e66b9472352b6",
+          "blockNumber": "26537086",
+          "timestamp": "2026-12-01T18:34:35.000Z",
+          "from": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10845712235",
+                "formatted": "10845.712235",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6438455057021954127",
+                "formatted": "6.438455057021954127",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 10842.458521329501
+        },
+        {
+          "kind": "swap",
+          "txHash": "0x44f4bb24482f9b85142ae3e0d4e1c1ff12718f1912365a3a82c663a821082fd8",
+          "blockNumber": "26537065",
+          "timestamp": "2026-12-01T18:30:23.000Z",
+          "from": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10771652152",
+                "formatted": "10771.652152",
+                "decimals": 6
+              },
+              "direction": "sold"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6406999251824556075",
+                "formatted": "6.406999251824556075",
+                "decimals": 18
+              },
+              "direction": "bought"
+            }
+          ],
+          "usd": 10768.420656354401
+        },
+        {
+          "kind": "swap",
+          "txHash": "0xf54075561fb51f780cb863bc3f5c6552bd8f58924d978e68b55187ae07870a81",
+          "blockNumber": "26537172",
+          "timestamp": "2026-12-01T18:51:47.000Z",
+          "from": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "10634390194",
+                "formatted": "10634.390194",
+                "decimals": 6
+              },
+              "direction": "bought"
+            },
+            {
+              "token": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "amount": {
+                "raw": "6286002660365238272",
+                "formatted": "6.286002660365238272",
+                "decimals": 18
+              },
+              "direction": "sold"
+            }
+          ],
+          "usd": 10602.47496718484
+        }
+      ],
+      "scan": {
+        "requestedFromBlock": "26537047",
+        "fromBlock": "26537047",
+        "toBlock": "26537196",
+        "requests": 15,
+        "logsScanned": 147,
+        "truncated": false
+      },
+      "priceNote": "USD values use prices at block 26537196 for the whole window."
+    },
+    "warnings": []
+  }
+}
