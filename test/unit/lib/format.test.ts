@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRatio, toAmount, usdValue } from '../../../src/lib/format.js';
+import { formatRatio, parseAmount, toAmount, usdValue } from '../../../src/lib/format.js';
 
 describe('toAmount', () => {
   it('formats with trimmed zeros', () => {
@@ -56,5 +56,39 @@ describe('usdValue', () => {
   });
   it('accepts a zero price', () => {
     expect(usdValue(1_000000n, 6, 0)).toBe(0);
+  });
+});
+
+describe('parseAmount', () => {
+  it('parses decimal strings into raw units', () => {
+    expect(parseAmount('1.5', 6, 'amountIn')).toBe(1500000n);
+    expect(parseAmount('1', 18, 'amountIn')).toBe(10n ** 18n);
+    expect(parseAmount('0.000001', 6, 'amountIn')).toBe(1n);
+    expect(parseAmount('007', 0, 'amountIn')).toBe(7n);
+    expect(parseAmount('1.50', 6, 'amountIn')).toBe(1500000n);
+  });
+
+  it.each(['0', '0.0', '-1', '+1', '1e18', '', ' ', ' 1', '1 ', 'abc', '1.', '.5', '1,5', '0x10'])(
+    'rejects %j with INVALID_INPUT',
+    (bad) => {
+      expect(() => parseAmount(bad, 6, 'amountIn')).toThrowError(
+        expect.objectContaining({ code: 'INVALID_INPUT' }),
+      );
+    },
+  );
+
+  it('names the field and explains each failure', () => {
+    expect(() => parseAmount('1.1234567', 6, 'amountIn')).toThrow(
+      /amountIn.*more than 6 decimal places/,
+    );
+    expect(() => parseAmount('0.5', 0, 'amountIn')).toThrow(/more than 0 decimal places/);
+    expect(() => parseAmount(`1${'0'.repeat(40)}`, 18, 'amountIn')).toThrow(/too large/);
+    expect(() => parseAmount('0', 6, 'amountIn')).toThrow(/greater than zero/);
+    expect(() => parseAmount('1.5e3', 6, 'amountIn')).toThrow(/plain decimal/);
+  });
+
+  it('accepts 2^128 - 1 and rejects 2^128', () => {
+    expect(parseAmount(String(2n ** 128n - 1n), 0, 'a')).toBe(2n ** 128n - 1n);
+    expect(() => parseAmount(String(2n ** 128n), 0, 'a')).toThrow(/too large/);
   });
 });

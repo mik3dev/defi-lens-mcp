@@ -1,3 +1,5 @@
+import { AppError } from './errors.js';
+
 export interface Amount {
   raw: string;
   formatted: string;
@@ -57,4 +59,32 @@ export function formatRatio(
 export function usdValue(raw: bigint, decimals: number, price: number | null): number | null {
   if (price === null || !Number.isFinite(price) || price < 0) return null;
   return Number(toAmount(raw, decimals).formatted) * price;
+}
+
+const MAX_RAW_AMOUNT = 2n ** 128n; // QuoterV2 amounts are uint128-bounded in practice
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
+
+/**
+ * Raw units of a plain decimal string (digits with an optional fractional part; no sign, exponent,
+ * separator, hex or whitespace). Throws INVALID_INPUT for malformed, zero, over-precise (more than
+ * `decimals` decimal places) and too large (raw >= 2^128) values.
+ */
+export function parseAmount(value: string, decimals: number, field: string): bigint {
+  if (!PLAIN_DECIMAL.test(value)) {
+    throw new AppError(
+      'INVALID_INPUT',
+      `${field} must be a plain decimal number such as "1.5" (no sign, exponent, separator or spaces)`,
+    );
+  }
+  const [whole = '', fraction = ''] = value.split('.');
+  if (fraction.length > decimals) {
+    throw new AppError(
+      'INVALID_INPUT',
+      `${field} has more than ${decimals} decimal places, which this token does not support`,
+    );
+  }
+  const raw = BigInt(whole + fraction.padEnd(decimals, '0'));
+  if (raw === 0n) throw new AppError('INVALID_INPUT', `${field} must be greater than zero`);
+  if (raw >= MAX_RAW_AMOUNT) throw new AppError('INVALID_INPUT', `${field} is too large`);
+  return raw;
 }

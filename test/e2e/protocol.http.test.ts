@@ -69,6 +69,7 @@ describe('http protocol', () => {
       expect(tools.map((t) => t.name)).toEqual([
         'get_aave_positions',
         'get_pool_state',
+        'get_swap_quote',
         'get_token_balances',
         'get_uniswap_positions',
       ]);

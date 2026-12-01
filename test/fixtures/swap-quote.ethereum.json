@@ -1,0 +1,354 @@
+{
+  "block": "26499763",
+  "note": "Independent per-path QuoterV2 quotes (cast call at the pinned block). Every path enumerated for the pair (direct + via each hub, 4 fee tiers) was tried; paths whose cast call reverted (no such pool) are not listed. The best amountOut is the max over the listed quotes.",
+  "wethUsdc": {
+    "tokenIn": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "tokenOut": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "amountIn": "1000000000000000000",
+    "pathsTried": 52,
+    "quotes": [
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1702338758",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1701552603",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1701338904",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1700616505",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1700231204",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1699509302",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1699386135",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1699063998",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1698540921",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1698456837",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1697957862",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1696123354",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1696039398",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1695524529",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1694080081",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1691574299",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1690856382",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1690638483",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1689313504",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1677705173",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1676294601",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1675373421",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1672933174",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1659304659",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1657913912",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1654599222",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1646559928",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1645489812",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec70001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1637134297",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1591184877",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1575732861",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c5990001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1558732067",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "114140353",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "114140353",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "100081544",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000064dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "100081544",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "100081544",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb8dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "100081544",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2002710dac17f958d2ee523a2206206994597c13d831ec7002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "67501015",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "67497905",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "57681463",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1391652",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1391652",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1391652",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "1391647",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "840927",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f000064a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "840888",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f0001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "837049",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f000bb8a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "816172",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f46b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "816172",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb86b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "816172",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027106b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "amountOut": "607652",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000646b175474e89094c44da98b954eedeac495271d0f002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      }
+    ]
+  },
+  "twoHop": {
+    "tokenIn": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+    "tokenOut": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+    "why": "COMP -> WBTC: no direct COMP/WBTC pool exists at any fee tier (all 4 direct casts revert), so every route goes through a hub (USDC, WETH, ...). 10 COMP in.",
+    "amountIn": "10000000000000000000",
+    "pathsTried": 68,
+    "quotes": [
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480001f42260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "290058",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480001f42260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "289769",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "288706",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "288662",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "287842",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480027102260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "286785",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480027102260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "285183",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "283327",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20000642260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "283283",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f42260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "282479",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "279901",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20027102260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000642260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "15395",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888002710a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000642260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      },
+      {
+        "path": "0xc00e94cb662c3520282e6f5717214004a7f26888000bb86b175474e89094c44da98b954eedeac495271d0f000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "amountOut": "8135",
+        "command": "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc00e94cb662c3520282e6f5717214004a7f26888000bb86b175474e89094c44da98b954eedeac495271d0f000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599 10000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+      }
+    ]
+  },
+  "noLiquidity": {
+    "tokenIn": "0xe3818504c1B32bF1557b16C238B2E01Fd3149C17",
+    "tokenOut": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "why": "PLR (Pillar, 18 decimals, readable ERC-20) has no Uniswap v3 pool with WETH or any hub: all 68 enumerated paths revert in cast. 1 PLR in.",
+    "amountIn": "1000000000000000000",
+    "pathsTried": 68,
+    "quotes": []
+  }
+}
