@@ -194,6 +194,7 @@ describe('get_large_movements registration', () => {
       'only tokens with a Chainlink USD feed',
       'top-level',
       'called the pool',
+      'measured over the last 1000 blocks',
     ]) {
       expect(tool?.description).toContain(phrase);
     }
@@ -297,7 +298,11 @@ describe('getLargeMovements against a fake chain', () => {
 
   const POOL_FOO_BAR = computePoolAddress('ethereum', FOO, BAR, 3000);
 
-  async function start(logs: FakeLog[] = [], extra: Record<Address, FakeContract> = {}) {
+  async function start(
+    logs: FakeLog[] = [],
+    extra: Record<Address, FakeContract> = {},
+    methods: Record<string, (params: unknown[]) => RecordedReply> = {},
+  ) {
     chain = await startFakeChain({
       blockNumber: LATEST,
       timestamp: BLOCK_TIME,
@@ -321,6 +326,7 @@ describe('getLargeMovements against a fake chain', () => {
               .filter((l) => BigInt(l.blockNumber) >= from && BigInt(l.blockNumber) <= to),
           };
         },
+        ...methods,
       },
     });
     return chain;
@@ -400,6 +406,23 @@ describe('getLargeMovements against a fake chain', () => {
       `USD values use prices at block ${LATEST} for the whole window.`,
     );
     expect(out.warnings).toEqual([]);
+  });
+
+  it('converts the lookback with the measured block time, not the configured one', async () => {
+    // Blocks 2 s apart (ethereum is configured at 12 s): 60 minutes = 1 800 blocks.
+    const timestampOf = (n: bigint) => BLOCK_TIME - (LATEST - n) * 2n;
+    const getBlock = (params: unknown[]): RecordedReply => {
+      const n = params[0] === 'latest' ? LATEST : BigInt(params[0] as Hex);
+      return { result: { number: toHex(n), timestamp: toHex(timestampOf(n)) } };
+    };
+    const ctx = ctxFor(await start([], {}, { eth_getBlockByNumber: getBlock }));
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'token',
+      token: FOO,
+      minAmount: '1',
+    });
+    expect(out.data.scan.requestedFromBlock).toBe((LATEST - 1799n).toString());
   });
 
   it('reports a truncated scan and the scan-budget warning with the block numbers', async () => {

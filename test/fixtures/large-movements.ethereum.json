@@ -1,19 +1,27 @@
 {
   "block": "26499763",
-  "note": "Independent filters of the same logs / indexer transfers the tool reads at the pinned block. The lookback window is inclusive: 2 minutes at 12 s is 10 blocks, 26499754-26499763, which one cast logs command (and one tool request) covers within the free tier's 10-block eth_getLogs limit. ETH_RPC_URL is set from the env in a subshell, never in argv; for alchemy_getAssetTransfers it is the Alchemy URL built from ALCHEMY_API_KEY.",
+  "note": "Independent filters of the same logs / indexer transfers the tool reads at the pinned block. The lookback window is inclusive and uses the measured block time (blockTime below): 2 minutes is 9 blocks, 26499755-26499763, which one cast logs command (and one tool request) covers within the free tier's 10-block eth_getLogs limit. ETH_RPC_URL is set from the env in a subshell, never in argv; for alchemy_getAssetTransfers it is the Alchemy URL built from ALCHEMY_API_KEY.",
+  "blockTime": {
+    "sampleBlock": "26498763",
+    "sampleTimestamp": "1795688759",
+    "pinnedTimestamp": "1795700795",
+    "secondsPerBlock": 12.036,
+    "commands": ["cast block 26499763 --field timestamp", "cast block 26498763 --field timestamp"],
+    "note": "The tool converts lookbackMinutes with the average block time over the 1000 blocks before the pinned block: (1795700795 - 1795688759) / 1000 = 12.036 s. 2 minutes = floor(120 / 12.036) = 9 blocks; 60 minutes = floor(3600 / 12.036) = 299 blocks."
+  },
   "token": {
     "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
     "symbol": "DAI",
     "lookbackMinutes": 2,
-    "requestedFromBlock": "26499754",
+    "requestedFromBlock": "26499755",
     "toBlock": "26499763",
     "logsInRange": 17,
     "minAmount": "5000",
     "minUsd": 5000,
     "commands": [
-      "cast logs --from-block 26499754 --to-block 26499763 --address 0x6B175474E89094C44Da98b954EedeAC495271d0F 'Transfer(address indexed,address indexed,uint256)' --json"
+      "cast logs --from-block 26499755 --to-block 26499763 --address 0x6B175474E89094C44Da98b954EedeAC495271d0F 'Transfer(address indexed,address indexed,uint256)' --json"
     ],
-    "filter": "value >= 5000 * 10^18 (DAI has 18 decimals). 17 logs in the window; the largest value below the threshold is 1000 DAI, so minUsd 5000 (DAI near 1 USD) selects the same set.",
+    "filter": "value >= 5000 * 10^18 (DAI has 18 decimals). 17 logs in the window (none in 26499754, now outside it); the largest value below the threshold is 1000 DAI, so minUsd 5000 (DAI near 1 USD) selects the same set.",
     "expected": [
       {
         "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
@@ -51,13 +59,13 @@
     "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
     "name": "USDC/WETH 0.05% (token0 USDC, token1 WETH)",
     "lookbackMinutes": 2,
-    "requestedFromBlock": "26499754",
+    "requestedFromBlock": "26499755",
     "toBlock": "26499763",
     "logsInRange": 13,
     "minAmount": "5000",
     "minUsd": 5000,
     "commands": [
-      "cast logs --from-block 26499754 --to-block 26499763 --address 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 'Swap(address indexed,address indexed,int256,int256,uint160,uint128,int24)' --json"
+      "cast logs --from-block 26499755 --to-block 26499763 --address 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 'Swap(address indexed,address indexed,int256,int256,uint160,uint128,int24)' --json"
     ],
     "filter": "|amount0| >= 5000 * 10^6 (token0 USDC, 6 decimals). 13 logs in the window; the largest |amount0| below the threshold is 3808.26 USDC, so minUsd 5000 (the sold leg valued at the pinned block) selects the same set. A positive amount is what the pool received, so the trader sold that token: amount0 > 0 means legs[0] (USDC) is sold.",
     "expected": [
@@ -90,15 +98,15 @@
   "wallet": {
     "address": "0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168",
     "lookbackMinutes": 60,
-    "requestedFromBlock": "26499464",
+    "requestedFromBlock": "26499465",
     "toBlock": "26499763",
     "transfersInRange": 14,
     "minUsd": 3000,
     "commands": [
-      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945988\",\"toBlock\":\"0x1945ab3\",\"fromAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'",
-      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945988\",\"toBlock\":\"0x1945ab3\",\"toAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'"
+      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945989\",\"toBlock\":\"0x1945ab3\",\"fromAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'",
+      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945989\",\"toBlock\":\"0x1945ab3\",\"toAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'"
     ],
-    "filter": "USD value >= 3000 with DAI and USDC near 1 USD. 7 transfers each way, all DAI or USDC (priced), no native transfer, one page per direction; the largest value below the threshold is 2808.36 USDC.",
+    "filter": "USD value >= 3000 with DAI and USDC near 1 USD. 299 blocks (60 minutes at the measured 12.036 s). 7 transfers each way, all DAI or USDC (priced), no native transfer, one page per direction; the largest value below the threshold is 2808.36 USDC.",
     "expected": [
       {
         "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",

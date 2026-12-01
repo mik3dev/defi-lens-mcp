@@ -1,7 +1,7 @@
 import type { Address } from 'viem';
-import { CHAINS, type ChainId } from '../chains.js';
+import type { ChainId } from '../chains.js';
 import type { AppContext } from '../context.js';
-import type { PinnedBlock } from '../lib/blocks.js';
+import { averageBlockTime, type PinnedBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
 import { type Amount, parseAmount, toAmount, usdValue } from '../lib/format.js';
 import { getUsdPrices, hasUsdFeed, type Price } from '../protocols/chainlink/prices.js';
@@ -65,9 +65,13 @@ function noFeed(symbols: string[]): AppError {
   return invalid(`No USD price feed for ${symbols.join(' or ')}: use minAmount`);
 }
 
-/** Lookback window ending at the pinned block. */
-function scanRange(q: MovementQuery, block: PinnedBlock): { fromBlock: bigint; toBlock: bigint } {
-  const blockTime = CHAINS[q.chain].blockTimeSeconds;
+/** Lookback window ending at the pinned block, in blocks of the chain's measured block time. */
+async function scanRange(
+  ctx: AppContext,
+  q: MovementQuery,
+  block: PinnedBlock,
+): Promise<{ fromBlock: bigint; toBlock: bigint }> {
+  const blockTime = await averageBlockTime(ctx, q.chain, block);
   return {
     fromBlock: lookbackToFromBlock(block.number, q.lookbackMinutes, blockTime),
     toBlock: block.number,
@@ -121,7 +125,7 @@ export async function tokenMode(
   if ('minUsd' in q.threshold && !price) throw noFeed([token.symbol]);
   const { threshold, thresholdData } = resolveThreshold(q.threshold, token);
   const fetch = fetchTransferLogs(ctx, chain, token.address);
-  const { logs, report } = await scanLogs(fetch, scanRange(q, block), budgetOf(ctx));
+  const { logs, report } = await scanLogs(fetch, await scanRange(ctx, q, block), budgetOf(ctx));
   return {
     source: 'chain',
     subject: { token },
@@ -151,7 +155,7 @@ export async function poolMode(
   }
   const { threshold, thresholdData } = resolveThreshold(q.threshold, token0);
   const fetch = fetchSwapLogs(ctx, chain, state.pool);
-  const { logs, report } = await scanLogs(fetch, scanRange(q, block), budgetOf(ctx));
+  const { logs, report } = await scanLogs(fetch, await scanRange(ctx, q, block), budgetOf(ctx));
   return {
     source: 'chain',
     subject: { pool: { address: state.pool, token0, token1, feeTier: state.feeTier } },
@@ -231,7 +235,7 @@ export async function walletMode(
 ): Promise<ModeResult> {
   if (!('minUsd' in q.threshold)) throw invalid('Wallet mode accepts only minUsd');
   const { chain } = q;
-  const range = scanRange(q, block);
+  const range = await scanRange(ctx, q, block);
   const found = await getAssetTransfers(
     ctx,
     chain,

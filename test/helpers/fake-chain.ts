@@ -109,7 +109,10 @@ export async function startFakeChain(opts: {
    * answers the whole eth_call instead of the per-call table. Throwing makes the server answer HTTP 500.
    */
   multicall?: (calls: readonly { target: Address; callData: Hex }[]) => DirectReply | undefined;
-  /** Answers other JSON-RPC methods by name (e.g. eth_getLogs); absent = an RPC error. */
+  /**
+   * Answers JSON-RPC methods by name (e.g. eth_getLogs), ahead of the built-in eth_getBlockByNumber
+   * and eth_call handling; other methods without an entry are an RPC error.
+   */
   methods?: Record<string, (params: unknown[]) => RecordedReply>;
 }): Promise<FakeChain> {
   const callBlocks: bigint[] = [];
@@ -133,12 +136,12 @@ export async function startFakeChain(opts: {
   };
   const server = await startRpcServer(({ method, params }) => {
     const p = (params ?? []) as unknown[];
+    const extra = opts.methods?.[method];
+    if (extra) return extra(p);
     if (method === 'eth_getBlockByNumber') {
       const timestamp = `0x${(opts.timestamp ?? 1n).toString(16)}`;
       return { result: { number: `0x${opts.blockNumber.toString(16)}`, timestamp } };
     }
-    const extra = opts.methods?.[method];
-    if (extra) return extra(p);
     if (method !== 'eth_call') return { error: { code: -32601, message: `fake: ${method}` } };
     const { data, to, from } = p[0] as { data: Hex; to: Address; from?: Address };
     callBlocks.push(hexToBigInt(p[1] as Hex));

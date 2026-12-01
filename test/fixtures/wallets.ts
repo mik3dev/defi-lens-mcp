@@ -91,8 +91,9 @@ export const UNISWAP_WALLETS: { owner: Record<ChainId, Address>; emptyEthereum: 
  * Reference wallet for get_large_movements wallet mode (test/chain/large-movements.test.ts); expected
  * transfers are in test/fixtures/large-movements.ethereum.json. Found as the sender of a 19 482 DAI
  * `Transfer` in blocks 26_499_754–26_499_763 (event at 26_499_757, log 16), then kept because
- * alchemy_getAssetTransfers over the 60 minutes (300 blocks) ending at PINNED.ethereum returns only 14
- * transfers (7 each way, one page per direction), all in DAI or USDC, which have Chainlink USD feeds.
+ * alchemy_getAssetTransfers over the 60 minutes (299 blocks at the measured 12.036 s) ending at
+ * PINNED.ethereum returns only 14 transfers (7 each way, one page per direction), all in DAI or USDC,
+ * which have Chainlink USD feeds.
  * It is a contract (has code), not an EOA: wallet mode accepts any address.
  */
 export const LARGE_MOVEMENTS_WALLET: Address = '0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168';
