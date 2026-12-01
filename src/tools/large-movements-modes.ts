@@ -4,7 +4,7 @@ import type { AppContext } from '../context.js';
 import type { PinnedBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
 import { type Amount, parseAmount, toAmount, usdValue } from '../lib/format.js';
-import { getUsdPrices, type Price } from '../protocols/chainlink/prices.js';
+import { getUsdPrices, hasUsdFeed, type Price } from '../protocols/chainlink/prices.js';
 import { readTokens, type TokenInfo } from '../protocols/erc20/tokens.js';
 import { fetchTransferLogs, transferMovements } from '../protocols/erc20/transfers.js';
 import { readPoolState } from '../protocols/uniswap/pool.js';
@@ -182,14 +182,19 @@ interface Priced {
   usd: number;
 }
 
-/** Readable, priced tokens of `transfers` by lowercase address, plus the price map for warnings. */
+/**
+ * Readable, priced tokens of `transfers` by lowercase address, plus the price map for warnings. Only
+ * tokens with a Chainlink feed are read: wallet mode needs a USD value, and an indexer result can
+ * hold thousands of spam tokens that would otherwise each cost a metadata read.
+ */
 async function pricedTokens(
   ctx: AppContext,
   chain: ChainId,
   transfers: IndexedTransfer[],
   block: PinnedBlock,
 ): Promise<{ priced: Map<string, Priced>; prices: Map<Address, Price | null> }> {
-  const unique = [...new Map(transfers.map((t) => [lower(t.token), t.token])).values()];
+  const withFeed = transfers.filter((t) => hasUsdFeed(chain, t.token));
+  const unique = [...new Map(withFeed.map((t) => [lower(t.token), t.token])).values()];
   if (unique.length === 0) return { priced: new Map(), prices: new Map() };
   const infos = await readTokens(ctx, chain, unique, block);
   const readable = [...infos.values()].filter((i): i is TokenInfo => i !== null);

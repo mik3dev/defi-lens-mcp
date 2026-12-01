@@ -164,6 +164,7 @@ function feedAnswer(usd: bigint): FakeContract {
 }
 
 const usdcFeed = FEEDS.ethereum[USDC.toLowerCase()]?.feed as Address;
+const ethFeed = FEEDS.ethereum[NATIVE_ADDRESS.toLowerCase()]?.feed as Address;
 
 interface Scripted {
   client: PublicClient;
@@ -353,7 +354,8 @@ describe('getLargeMovements against a fake chain', () => {
       indexed(NO_CODE, 10n ** 24n, `${HASH(4)}:log:5`),
     ];
     const { client, calls } = scriptedIndexer(transfers);
-    const ctx = ctxFor(await start(), {}, client);
+    const fake = await start();
+    const ctx = ctxFor(fake, {}, client);
     const out = await getLargeMovements(ctx, {
       chain: 'ethereum',
       mode: 'wallet',
@@ -361,6 +363,9 @@ describe('getLargeMovements against a fake chain', () => {
       minUsd: 1000,
       lookbackMinutes: 10,
     });
+    // Tokens without a Chainlink feed are never read on-chain.
+    expect(fake.callTargets).not.toContain(FOO);
+    expect(fake.callTargets).not.toContain(NO_CODE);
     expect(out.data.source).toBe('indexer');
     expect(out.data.subject).toEqual({ address: ALICE });
     expect(out.data.movements).toHaveLength(1);
@@ -381,6 +386,49 @@ describe('getLargeMovements against a fake chain', () => {
     });
     expect(calls).toHaveLength(2);
     expect(out.warnings).toEqual(['2 transfers of tokens without a USD price were not evaluated.']);
+  });
+
+  it('counts transfers of feedless tokens without any on-chain request for them', async () => {
+    const spam = [1, 2, 3, 4, 5].map((i) => getAddress(`0x${'5'.repeat(38)}0${i}`));
+    const transfers = spam.map((token, i) => indexed(token, 10n ** 24n, `${HASH(i + 1)}:log:${i}`));
+    const { client } = scriptedIndexer(transfers);
+    const fake = await start();
+    const out = await getLargeMovements(ctxFor(fake, {}, client), {
+      chain: 'ethereum',
+      mode: 'wallet',
+      address: ALICE,
+      minUsd: 1,
+    });
+    expect(out.data.movements).toEqual([]);
+    expect(fake.callTargets).toEqual([]); // no metadata or price multicall at all
+    expect(out.warnings).toEqual(['5 transfers of tokens without a USD price were not evaluated.']);
+  });
+
+  it('returns a priced native transfer with the native token descriptor', async () => {
+    const native = indexed(null, 15n * 10n ** 17n, `${HASH(7)}:external`);
+    const { client } = scriptedIndexer([native]);
+    const fake = await start([], { [ethFeed]: feedAnswer(2000n) });
+    const out = await getLargeMovements(ctxFor(fake, {}, client), {
+      chain: 'ethereum',
+      mode: 'wallet',
+      address: ALICE,
+      minUsd: 1000,
+    });
+    expect(out.data.movements).toHaveLength(1);
+    expect(out.data.movements[0]).toMatchObject({
+      kind: 'transfer',
+      txHash: HASH(7),
+      from: ALICE,
+      to: BOB,
+      usd: 3000,
+      legs: [
+        {
+          token: { address: NATIVE_ADDRESS, symbol: 'ETH', decimals: 18 },
+          amount: { raw: (15n * 10n ** 17n).toString(), formatted: '1.5', decimals: 18 },
+        },
+      ],
+    });
+    expect(out.warnings).toEqual([]);
   });
 
   it('warns when the indexer page limit cut the wallet transfers short', async () => {
