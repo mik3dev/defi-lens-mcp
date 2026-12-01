@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: false
+overrides:
+  # viem pins ws 8.21.0 (GHSA-37g9-w4hg-h9qr); the server uses HTTP transport only, but the audit gate is strict.
+  ws: ">=8.23.0"
