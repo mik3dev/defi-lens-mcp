@@ -83,6 +83,7 @@ export async function scanLogs<T>(
       cursor = from - 1n;
     } catch (e) {
       if (!isLogRangeError(e)) throw e;
+      if (from === cursor) break; // a single block is over the limit: halving cannot help
       window = window > 1n ? window / 2n : 1n;
     }
   }

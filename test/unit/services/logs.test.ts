@@ -222,6 +222,24 @@ describe('scanLogs', () => {
     expect(report.truncated).toBe(false);
   });
 
+  it('stops the scan when a single block exceeds the range limit', async () => {
+    const r = recorder((from, to) => (from <= 7n && to >= 7n ? rangeError() : 1));
+    const { logs, report } = await scanLogs(
+      r.fetch,
+      { fromBlock: 0n, toBlock: 9n },
+      budget({ maxBlockRange: 2 }),
+    );
+    expect(r.calls).toEqual([
+      [8n, 9n],
+      [6n, 7n],
+      [7n, 7n],
+    ]);
+    expect(logs).toHaveLength(1);
+    expect(report.requests).toBe(3);
+    expect(report.truncated).toBe(true);
+    expect(report.fromBlock).toBe(8n);
+  });
+
   it('propagates other errors', async () => {
     const boom = new Error('boom');
     await expect(scanLogs(recorder(() => boom).fetch, range, budget())).rejects.toBe(boom);
