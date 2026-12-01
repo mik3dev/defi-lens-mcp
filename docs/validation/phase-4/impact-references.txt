@@ -34,29 +34,29 @@ non-live paths with a positive quote: 0
   top quote: 1695971094 500 > 500 via 0xdAC17F958D2ee523a2206206994597C13D831ec7 live=True
 max over all paths 1696734285 (100 via direct); tool best 1696734285 EQ
 
-=== check 1b: base WETH -> USDC, 1 WETH (stdio-swap-base-weth-usdc.txt, block 64736330)
-best: amountOut ref 1698641924 tool 1698641924 EQ; gas ref 105342 tool 105342; midOut(Decimal, no floor) 1698755563.015426 midOut(per-hop floor) 1698755562; impact ref 0.0067 (floor variant 0.0067) tool 0.0067 EQ; minAmountOut ref 1690148714 tool 1690148714 EQ; executionPrice ref 1698.641924 tool 1698.641924
-alternative 1: amountOut ref 1698630872 tool 1698630872 EQ; gas ref 111626 tool 111626; midOut(Decimal, no floor) 1699211817.046387 midOut(per-hop floor) 1699211816; impact ref 0.0342 (floor variant 0.0342) tool 0.0342 EQ; minAmountOut ref 1690137717 tool 1690137717 EQ; executionPrice ref 1698.630872 tool 1698.630872
-alternative 2: amountOut ref 1695531624 tool 1695531624 EQ; gas ref 72966 tool 72966; midOut(Decimal, no floor) 1695534980.781693 midOut(per-hop floor) 1695534980; impact ref 0.0002 (floor variant 0.0002) tool 0.0002 EQ; minAmountOut ref 1687053965 tool 1687053965 EQ; executionPrice ref 1695.531624 tool 1695.531624
-alternative 3: amountOut ref 1690371123 tool 1690371123 EQ; gas ref 161082 tool 161082; midOut(Decimal, no floor) 1695691328.160432 midOut(per-hop floor) 1695691326; impact ref 0.3137 (floor variant 0.3137) tool 0.3137 EQ; minAmountOut ref 1681919267 tool 1681919267 EQ; executionPrice ref 1690.371123 tool 1690.371123
+=== check 1b: base WETH -> USDC, 1 WETH (stdio-swap-base-weth-usdc.txt, block 64762850)
+best: amountOut ref 1685944876 tool 1685944876 EQ; gas ref 135504 tool 135504; midOut(Decimal, no floor) 1686534399.491641 midOut(per-hop floor) 1686534398; impact ref 0.0350 (floor variant 0.0350) tool 0.035 EQ; minAmountOut ref 1677515151 tool 1677515151 EQ; executionPrice ref 1685.944876 tool 1685.944876
+alternative 1: amountOut ref 1685774996 tool 1685774996 EQ; gas ref 80643 tool 80643; midOut(Decimal, no floor) 1685890653.598076 midOut(per-hop floor) 1685890652; impact ref 0.0069 (floor variant 0.0069) tool 0.0069 EQ; minAmountOut ref 1677346121 tool 1677346121 EQ; executionPrice ref 1685.774996 tool 1685.774996
+alternative 2: amountOut ref 1681734864 tool 1681734864 EQ; gas ref 72953 tool 72953; midOut(Decimal, no floor) 1681738189.902829 midOut(per-hop floor) 1681738189; impact ref 0.0002 (floor variant 0.0002) tool 0.0002 EQ; minAmountOut ref 1673326189 tool 1673326189 EQ; executionPrice ref 1681.734864 tool 1681.734864
+alternative 3: amountOut ref 1681108825 tool 1681108825 EQ; gas ref 81589 tool 81589; midOut(Decimal, no floor) 1682151944.613102 midOut(per-hop floor) 1682151944; impact ref 0.0620 (floor variant 0.0620) tool 0.062 EQ; minAmountOut ref 1672703280 tool 1672703280 EQ; executionPrice ref 1681.108825 tool 1681.108825
 enumerated 36, pool keys 20, existing 20, live (liquidity>0) 18; live paths (routesEvaluated ref) 28 tool 28
-live paths quoted alone 24, reverted alone 4; tool warnings ['4 of 28 candidate routes could not be quoted; a better route may exist.']
+live paths quoted alone 24, reverted alone 4; tool warnings ['4 of 28 candidate routes could not be quoted for this amount and were skipped.']
 non-live paths with a positive quote: 4
   reverted alone: 100 > 100 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x4200000000000000000000000000000000000006 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
   reverted alone: 100 > 500 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x4200000000000000000000000000000000000006 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
   reverted alone: 100 > 3000 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x4200000000000000000000000000000000000006 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
   reverted alone: 100 > 10000 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x4200000000000000000000000000000000000006 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
-  direct fee 100: quote 1698630872 live=True
-  direct fee 500: quote 1698641924 live=True
-  direct fee 3000: quote 1695531624 live=True
-  direct fee 10000: quote 1682740044 live=True
-  top quote: 1698641924 500 via direct live=True
-  top quote: 1698630872 100 via direct live=True
-  top quote: 1695531624 3000 via direct live=True
-  top quote: 1690371123 3000 > 100 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 live=True
-  top quote: 1682740044 10000 via direct live=True
-  top quote: 1632355745 500 > 100 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 live=True
-max over all paths 1698641924 (500 via direct); tool best 1698641924 EQ
+  direct fee 100: quote 1685944876 live=True
+  direct fee 500: quote 1685774996 live=True
+  direct fee 3000: quote 1681734864 live=True
+  direct fee 10000: quote 1681108825 live=True
+  top quote: 1685944876 100 via direct live=True
+  top quote: 1685774996 500 via direct live=True
+  top quote: 1681734864 3000 via direct live=True
+  top quote: 1681108825 10000 via direct live=True
+  top quote: 1677078439 3000 > 100 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 live=True
+  top quote: 1621108666 500 > 100 via 0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2 live=True
+max over all paths 1685944876 (100 via direct); tool best 1685944876 EQ
 
 === check 1c: arbitrum WETH -> USDC, 1 WETH (stdio-swap-arbitrum-weth-usdc.txt, block 529185623)
 best: amountOut ref 1699623645 tool 1699623645 EQ; gas ref 106098 tool 106098; midOut(Decimal, no floor) 1699677291.903169 midOut(per-hop floor) 1699677291; impact ref 0.0032 (floor variant 0.0032) tool 0.0032 EQ; minAmountOut ref 1691125526 tool 1691125526 EQ; executionPrice ref 1699.623645 tool 1699.623645
