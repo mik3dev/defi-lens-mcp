@@ -1,0 +1,10 @@
+{
+  "block": "527782324",
+  "path": "0x82af49447d8a07e3bd95bd0d56f35241523fbab10001f4af88d065e77c8cc2239327c5edb3a432268e5831",
+  "amountIn": "1000000000000000000",
+  "amountOut": "1691817316",
+  "commands": [
+    "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0x82af49447d8a07e3bd95bd0d56f35241523fbab10001f4af88d065e77c8cc2239327c5edb3a432268e5831 1000000000000000000 --block 527782324 --rpc-url $ETH_RPC_URL"
+  ],
+  "note": "wrapped native -> USDC direct quote, fee tier 500; the USDC address matches test/chain/pool-state.test.ts. gasEstimate is only asserted > 0 (warm storage inside a multicall changes it)."
+}

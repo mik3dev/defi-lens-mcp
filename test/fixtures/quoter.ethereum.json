@@ -1,0 +1,43 @@
+{
+  "block": "26499763",
+  "path": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "amountIn": "1000000000000000000",
+  "amountOut": "1701552603",
+  "commands": [
+    "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc20001f4a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 1000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+  ],
+  "note": "wrapped native -> USDC direct quote, fee tier 500; the USDC address matches test/chain/pool-state.test.ts. gasEstimate is only asserted > 0 (warm storage inside a multicall changes it).",
+  "usdcWeth": {
+    "pools": {
+      "500": {
+        "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+        "liquidity": "3976494864047879410"
+      },
+      "3000": {
+        "pool": "0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8",
+        "liquidity": "2237575553805255776"
+      }
+    },
+    "commands": [
+      "cast call 0x1F98431c8aD98523631AE4a59f267346ea31F984 \"getPool(address,address,uint24)(address)\" 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 500 --block 26499763 --rpc-url $ETH_RPC_URL",
+      "cast call 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 \"liquidity()(uint128)\" --block 26499763 --rpc-url $ETH_RPC_URL",
+      "cast call 0x1F98431c8aD98523631AE4a59f267346ea31F984 \"getPool(address,address,uint24)(address)\" 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 3000 --block 26499763 --rpc-url $ETH_RPC_URL",
+      "cast call 0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8 \"liquidity()(uint128)\" --block 26499763 --rpc-url $ETH_RPC_URL"
+    ]
+  },
+  "twoHop": {
+    "tokens": [
+      "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+      "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"
+    ],
+    "fees": [3000, 3000],
+    "path": "0x514910771af9ca656af840dff83e8264ecf986ca000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599",
+    "amountIn": "100000000000000000000",
+    "amountOut": "1506955",
+    "commands": [
+      "cast call 0x61fFE014bA17989E743c5F6cB21bF9697530B21e \"quoteExactInput(bytes,uint256)(uint256,uint160[],uint32[],uint256)\" 0x514910771af9ca656af840dff83e8264ecf986ca000bb8c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000bb82260fac5e5542a773aa44fbcfedf7c193bc2c599 100000000000000000000 --block 26499763 --rpc-url $ETH_RPC_URL"
+    ],
+    "why": "LINK -> WBTC through WETH: LINK/WBTC has only a thin direct 0.3% and 1% pool (no 0.05% or 0.01% pool), while LINK/WETH 0.3% and WETH/WBTC 0.3% are liquid, so the hub route is the natural one. 100 LINK in."
+  }
+}
