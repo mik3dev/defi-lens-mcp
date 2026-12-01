@@ -9,7 +9,7 @@
         ],
         "excludeZeroValue": true,
         "fromAddress": "0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168",
-        "fromBlock": "0x1945987",
+        "fromBlock": "0x1945988",
         "order": "desc",
         "toBlock": "0x1945ab3",
         "withMetadata": false
@@ -162,7 +162,7 @@
           "erc20"
         ],
         "excludeZeroValue": true,
-        "fromBlock": "0x1945987",
+        "fromBlock": "0x1945988",
         "order": "desc",
         "toAddress": "0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168",
         "toBlock": "0x1945ab3",
@@ -2915,37 +2915,6 @@
     "params": [
       {
         "address": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
-        "fromBlock": "0x1945aa9",
-        "toBlock": "0x1945aa9",
-        "topics": [
-          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
-        ]
-      }
-    ],
-    "result": [
-      {
-        "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
-        "blockHash": "0x7913af6e2dfb3d6de01e4d96418577fbbc381911fbb3120951baacf328b163e1",
-        "blockNumber": "0x1945aa9",
-        "blockTimestamp": "0x6b0837c3",
-        "data": "0x00000000000000000000000000000000000000000000000001c115a407ce660c",
-        "logIndex": "0xbc",
-        "removed": false,
-        "topics": [
-          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
-          "0x0000000000000000000000007d6f7a7a5363686b07bee834e49d4c8bc99ef4e9",
-          "0x0000000000000000000000004a1fe8dee653233bc726709da5e53f622c640ad7"
-        ],
-        "transactionHash": "0x8d7cef3d971c06afb0ffee8373801a7a331da2b7d2fd641e839cdf5723122b63",
-        "transactionIndex": "0x51"
-      }
-    ]
-  },
-  {
-    "method": "eth_getLogs",
-    "params": [
-      {
-        "address": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
         "fromBlock": "0x1945aaa",
         "toBlock": "0x1945ab3",
         "topics": [
@@ -3227,20 +3196,6 @@
         "transactionIndex": "0x7e"
       }
     ]
-  },
-  {
-    "method": "eth_getLogs",
-    "params": [
-      {
-        "address": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
-        "fromBlock": "0x1945aa9",
-        "toBlock": "0x1945aa9",
-        "topics": [
-          "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
-        ]
-      }
-    ],
-    "result": []
   },
   {
     "method": "eth_getLogs",

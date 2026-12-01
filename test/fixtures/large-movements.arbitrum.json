@@ -1,9 +1,9 @@
 {
   "block": "527782324",
-  "note": "Arbitrum token mode with the default lookback. 60 minutes at 0.25 s per block is 14 400 blocks, far beyond the scan budget (LOGS_MAX_REQUESTS 30 x LOGS_MAX_BLOCK_RANGE 10 = 300 blocks), so the scan stops after the 300 newest blocks and says so. LINK is used because it is quiet on Arbitrum (0 transfers in the 10 newest blocks: cast logs --from-block 527782315 --to-block 527782324 --address 0xf97f4df75117a78c1A5a0DBb814Af92458539FB4 'Transfer(address indexed,address indexed,uint256)' --json), which keeps the recording small.",
+  "note": "Arbitrum token mode with the default lookback. 60 minutes at 0.25 s per block is 14 400 blocks (527767925-527782324, inclusive), far beyond the scan budget (LOGS_MAX_REQUESTS 30 x LOGS_MAX_BLOCK_RANGE 10 = 300 blocks), so the scan stops after the 300 newest blocks and says so. LINK is used because it is quiet on Arbitrum (0 transfers in the 10 newest blocks: cast logs --from-block 527782315 --to-block 527782324 --address 0xf97f4df75117a78c1A5a0DBb814Af92458539FB4 'Transfer(address indexed,address indexed,uint256)' --json), which keeps the recording small.",
   "token": "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
   "minAmount": "1000000",
-  "requestedFromBlock": "527767924",
+  "requestedFromBlock": "527767925",
   "fromBlock": "527782025",
   "toBlock": "527782324",
   "requests": 30

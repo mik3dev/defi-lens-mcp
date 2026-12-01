@@ -2106,20 +2106,6 @@
     "params": [
       {
         "address": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
-        "fromBlock": "0x1945aa9",
-        "toBlock": "0x1945aa9",
-        "topics": [
-          "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
-        ]
-      }
-    ],
-    "result": []
-  },
-  {
-    "method": "eth_getLogs",
-    "params": [
-      {
-        "address": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
         "fromBlock": "0x1945aaa",
         "toBlock": "0x1945ab3",
         "topics": [

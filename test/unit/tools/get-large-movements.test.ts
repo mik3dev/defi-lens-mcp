@@ -302,10 +302,10 @@ describe('getLargeMovements against a fake chain', () => {
     const first = out.data.movements[0];
     expect(first).toMatchObject({ kind: 'transfer', from: BOB, to: ALICE, usd: null });
     expect(first?.timestamp).toBe(new Date(Number(BLOCK_TIME) * 1000).toISOString());
-    // 1 minute on ethereum = 5 blocks: one request of at most 10 blocks covers LATEST-5..LATEST.
+    // 1 minute on ethereum = 5 blocks: one request of at most 10 blocks covers LATEST-4..LATEST.
     expect(out.data.scan).toEqual({
-      requestedFromBlock: (LATEST - 5n).toString(),
-      fromBlock: (LATEST - 5n).toString(),
+      requestedFromBlock: (LATEST - 4n).toString(),
+      fromBlock: (LATEST - 4n).toString(),
       toBlock: LATEST.toString(),
       requests: 1,
       logsScanned: 3,
@@ -325,8 +325,8 @@ describe('getLargeMovements against a fake chain', () => {
       token: FOO,
       minAmount: '1',
     });
-    // 60 minutes = 300 blocks requested; 2 requests of 10 blocks cover LATEST-19..LATEST.
-    const [from, requested] = [LATEST - 19n, LATEST - 300n];
+    // 60 minutes = 300 blocks requested (LATEST-299..LATEST); 2 requests of 10 cover LATEST-19..LATEST.
+    const [from, requested] = [LATEST - 19n, LATEST - 299n];
     expect(out.data.scan).toMatchObject({
       requestedFromBlock: requested.toString(),
       fromBlock: from.toString(),
@@ -377,8 +377,8 @@ describe('getLargeMovements against a fake chain', () => {
       legs: [{ token: { address: USDC, symbol: 'USDC' }, amount: { formatted: '5000' } }],
     });
     expect(out.data.scan).toEqual({
-      requestedFromBlock: (LATEST - 50n).toString(),
-      fromBlock: (LATEST - 50n).toString(),
+      requestedFromBlock: (LATEST - 49n).toString(),
+      fromBlock: (LATEST - 49n).toString(),
       toBlock: LATEST.toString(),
       requests: 2,
       logsScanned: 4,

@@ -26,14 +26,18 @@ const PROVIDER_RANGE_TEXTS: readonly RegExp[] = [
   /block range (is )?too (large|wide)/i,
 ];
 
-/** First block of the lookback window ending at `latest`, clamped at genesis. */
+/**
+ * First block of the lookback window ending at `latest`, clamped at genesis. The window is
+ * inclusive: `blocks` blocks (at least one) from the result through `latest`.
+ */
 export function lookbackToFromBlock(
   latest: bigint,
   lookbackMinutes: number,
   blockTimeSeconds: number,
 ): bigint {
-  const blocks = BigInt(Math.floor((lookbackMinutes * 60) / blockTimeSeconds));
-  return latest > blocks ? latest - blocks : 0n;
+  const raw = BigInt(Math.floor((lookbackMinutes * 60) / blockTimeSeconds));
+  const blocks = raw > 0n ? raw : 1n;
+  return latest >= blocks ? latest - blocks + 1n : 0n;
 }
 
 function asRecord(e: unknown): Record<string, unknown> | undefined {

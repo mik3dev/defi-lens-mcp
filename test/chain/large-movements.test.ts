@@ -172,7 +172,7 @@ describe('get_large_movements on ethereum', () => {
       requestedFromBlock: eth.token.requestedFromBlock,
       fromBlock: eth.token.requestedFromBlock,
       toBlock: eth.token.toBlock,
-      requests: 2,
+      requests: 1,
       logsScanned: eth.token.logsInRange,
       truncated: false,
     });

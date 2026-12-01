@@ -57,14 +57,14 @@ const budget = (over: Partial<ScanBudget> = {}): ScanBudget => ({
 });
 
 describe('lookbackToFromBlock', () => {
-  it('subtracts lookback in blocks', () => {
-    expect(lookbackToFromBlock(1000n, 60, 12)).toBe(700n);
+  it('counts the window inclusively: 60 minutes at 12 s is 300 blocks ending at latest', () => {
+    expect(lookbackToFromBlock(1000n, 60, 12)).toBe(701n);
   });
   it('clamps at genesis', () => {
     expect(lookbackToFromBlock(100n, 60, 12)).toBe(0n);
   });
   it('handles sub-second block times', () => {
-    expect(lookbackToFromBlock(1_000_000n, 60, 0.25)).toBe(985_600n);
+    expect(lookbackToFromBlock(1_000_000n, 60, 0.25)).toBe(985_601n);
   });
 });
 
