@@ -18,9 +18,9 @@
 | Live provider suite | `pnpm test:live` | Not applicable: phase 3 added no live tests (`test/live/` does not exist) |
 | Secret scan | Script comparing every `.env` value of 8 characters or more against every tracked and untracked, non-ignored file; prints variable names and counts only. Run after `git add` before each gate commit that adds files. Plus a check for the local home path in `docs/validation/phase-3/` | 0 secret hits. The only matches are `HOST` (a localhost value) and `TENDERLY_PROJECT` (the public package name `defi-lens-mcp`). 0 home-path hits |
 | Docs/README gate item (design §10.4): tool reference and README section | `README.md` | Pending (phase 8): `README.md` does not exist yet, and no other user document lists the tools. The `get_uniswap_positions` description is written and appears in `tools/list` (`phase-3/stdio-tools-list.txt`). Plan and design amended to the code at the gate (`c92babd`, deviations 5–8) |
-| CI green on the phase pull request | — | Pending: phase pull request (the branch is not pushed yet) |
+| CI green on the phase pull request | [PR #6](https://github.com/mik3dev/defi-lens-mcp/pull/6), Actions run 46553818746 (head `a46ae77`) | Pass: lint, typecheck, build, coverage and audit green |
 | Code review of the phase diff | Final whole-branch review `d6032b8..5b032d9`; per-task reviews in the controller ledger | No critical findings. Both important findings fixed and re-reviewed: one reverting `collect` failed the whole tool (`71d6418`, per-position fallback, deviation 5) and the description implied a top-N by value while the cut keeps the most recently indexed positions (`8ddff4a`). Triage fixes in the same wave: `8cdd979` (reuse `isSlot0`, fresh empty result), `7a7f73f` (scan-cap truncation and multiple-pool tests), `0e57fdd` (positive `valueUsd` on the priced chain path), `c762e8a` (unreadable collect results), `503a8d5` (null fees in the `readPositions` contract). The fix wave `8cdd979..503a8d5` was re-reviewed and approved (9 of 9 items addressed, 2 new minors). Per-task reviews: 3.1 one important (symmetric amounts asserted with a tolerance; fixed in `2517684`), 3.2 clean, 3.3 two important (vacuous sort test, untested total; fixed in `5b032d9`). Remaining findings under Open findings |
-| Owner sign-off | — | Pending (see the end of this document) |
+| Owner sign-off | — | Approved (see the end of this document) |
 
 ## Validation
 
@@ -39,7 +39,7 @@ Tool calls are live (no fork), through the built server over stdio (`node dist/i
 | 3c | same, arbitrum `0xA41e…8807`, block 528872706 | same | 5786617: `328796960564242766` WETH / `545189643` USDC (includes `tokensOwed` `255844454971860` / `2021111`) | identical | same | Pass |
 | 4 | A wallet with more than 200 position NFTs returns within the timeout with the scan warning | Captured output and duration; open positions in the scanned window counted independently with `cast` (`phase-3/scan-references.txt`) | ethereum `0xc1F5…6D71`: 783 NFTs, 3 open among the 200 highest indices (tokens 1413248, 1413247, 1413246) at block 26528771. Ethereum `0xDFf1…2974` (EOA): 276 NFTs, 0 open among the 200 highest indices at block 26528771 | `0xc1F5…`: `totalNfts` 783, the same 3 positions (one in range, two out of range), warning `Scanned the 200 most recently indexed of 783 position NFTs.`; 4.20 s wall clock (Inspector start to exit, server start included), 2 137 ms and 29 upstream requests server-side (repeat at block 26528802). `0xDFf1…` default: `totalNfts` 276, no positions, the scan warning, 3.38 s. `0xDFf1…` with `includeClosed: true, maxPositions: 100`: 100 positions, warnings `Showing 100 of 200 positions.` and the scan warning, no fee warning, 4.61 s wall clock, 2 266 ms and 32 upstream requests server-side (repeat at block 26528804) | 30 s (planned `TOOL_TIMEOUT_MS` default; the timeout itself arrives in phase 7); MCP client request timeout 60 s | Pass |
 | 5 | A wallet with only closed positions returns none by default and lists them with `includeClosed: true` | `positions(tokenId)` and `collect` simulated from the owner via `cast --block 26528766` (`phase-3/closed-references.txt`) | ethereum `0xcA9B…4448` (EOA): 3 NFTs (1411815, 1411808, 1411474), each with liquidity 0, `tokensOwed` 0 / 0 and collect 0 / 0 | default: `totalNfts` 3, `positions: []`, `totalValueUsd: null`, no warnings. `includeClosed: true`: the same 3 token ids, every amount and fee `0`, no warnings. Both at block 26528766 | exact | Pass |
-| 6 | Agent-readability: a client asked "which of this wallet's positions are out of range?" answers from the tool output correctly | Transcript (may run in Claude Code, deviation 10) | — | — | — | Pending: owner |
+| 6 | Agent-readability: a client asked "which of this wallet's positions are out of range?" answers from the tool output correctly | Transcript `phase-3/check-6-transcript.md` (client: Claude Code, deviation 10) | — | At block 26536609, two of three open positions out of range (#1413859 above its range, holds only USDT; #1413847 below its range, holds only ZCHF), #1404174 in range, 26 closed NFTs not listed, no USD because ZCHF has no feed — all from the tool output | — | Pass |
 
 Notes on checks 1–3:
 
@@ -52,6 +52,12 @@ Notes on check 4:
 
 - Both wallets were found from the same `IncreaseLiquidity` scan as the second ethereum wallet: `0xDFf10261D03De342Db79D67A25510cda86822974` (an EOA, event at block 26528724) and `0xc1F5D65a14d908dF5585e21dEbAA51E6110a6D71` (an EIP-7702 delegated account, events at blocks 26528654–26528672). The plan asks for one wallet; both are recorded because the EOA's scanned window holds only closed positions (its open position from block 26528724 was closed again before the call), so its default call shows the warning with an empty list, while the 783-NFT account shows positions returned under the scan cap.
 - The `includeClosed: true, maxPositions: 100` call on the EOA confirms the counts the warnings report (200 scanned and matched, 100 returned) and simulates 100 collects, which go out in four chunks of 25, without a revert.
+
+Notes on check 6:
+
+- Prompt: **"Which of 0x32A5Fb05B9F5eb0C64F68affcD1c33EBbe763C26's Uniswap positions on Ethereum are out of range?"**
+- Run after the phase 3 pull request was merged, against `dist/` built from `main` at `d00502f`. `src/protocols/uniswap/{positions,collects,math,pool}.ts`, `src/tools/get-uniswap-positions.ts` and `src/context.ts` are byte for byte unchanged since phase 3 (phase 4 only added `parseAmount` to `src/lib/format.ts`), so the run exercises the phase 3 tool. The wallet had opened more positions since the gate (29 NFTs, 3 open).
+- Result: the answer named both out-of-range positions and the side each one is on, from `inRange`, the ticks and the token each holds. Transcript in `phase-3/check-6-transcript.md`.
 
 ## Demonstration
 
@@ -118,4 +124,4 @@ Remaining deferred minors, one line each:
 
 ## Owner sign-off
 
-- [ ] Approved by mik3dev on YYYY-MM-DD
+- [x] Approved by mik3dev on 2026-12-01
