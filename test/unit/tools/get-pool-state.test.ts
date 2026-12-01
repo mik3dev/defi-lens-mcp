@@ -129,6 +129,24 @@ describe('getPoolState input rules', () => {
   });
 });
 
+describe('getPoolState native sentinel', () => {
+  const ctx = testContext({});
+  const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+
+  it.each([
+    ['tokenA', { tokenA: NATIVE, tokenB: USDC }],
+    ['tokenB', { tokenA: USDC, tokenB: NATIVE }],
+  ])('rejects the native sentinel as %s and names the wrapped native token', async (_n, tokens) => {
+    const input = { chain: 'ethereum', feeTier: 500, ...tokens } as Parameters<
+      typeof getPoolState
+    >[1];
+    await expect(getPoolState(ctx, input)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: expect.stringContaining(`Use the wrapped native token (${WETH})`),
+    });
+  });
+});
+
 describe('getPoolState', () => {
   it('returns the pool state envelope by pool address', async () => {
     const ctx = await fakeContext();
