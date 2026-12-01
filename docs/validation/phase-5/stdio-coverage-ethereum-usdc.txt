@@ -1,18 +1,18 @@
 $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_large_movements --tool-arg chain=ethereum --tool-arg mode=token --tool-arg token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 --tool-arg minUsd=100000
 # env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown); LOGS_MAX_BLOCK_RANGE and LOGS_MAX_REQUESTS unset (defaults 10 and 30)
-# wall clock (Inspector CLI start to exit, incl. server start): 9.31 s, finished 19:02:13 UTC
+# wall clock (Inspector CLI start to exit, incl. server start): 9.89 s, finished 19:33:20 UTC
 
 {
   "content": [
     {
       "type": "text",
-      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26537223\",\"blockTimestamp\":\"2026-12-01T19:01:59.000Z\",\"data\":{\"mode\":\"token\",\"source\":\"chain\",\"subject\":{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6}},\"threshold\":{\"minUsd\":100000},\"movements\":[{\"kind\":\"transfer\",\"txHash\":\"0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87\",\"blockNumber\":\"26537104\",\"timestamp\":\"2026-12-01T18:38:11.000Z\",\"from\":\"0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438\",\"to\":\"0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"106278540195019\",\"formatted\":\"106278540.195019\",\"decimals\":6}}],\"usd\":106246656.6329605},{\"kind\":\"transfer\",\"txHash\":\"0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87\",\"blockNumber\":\"26537104\",\"timestamp\":\"2026-12-01T18:38:11.000Z\",\"from\":\"0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb\",\"to\":\"0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"106278540195019\",\"formatted\":\"106278540.195019\",\"decimals\":6}}],\"usd\":106246656.6329605},{\"kind\":\"transfer\",\"txHash\":\"0xd23ab69c17e14af1dab5474acf0fd9c5fe39b925cd72e61f866effffc46988fe\",\"blockNumber\":\"26537169\",\"timestamp\":\"2026-12-01T18:51:11.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x0000000000000000000000000000000000000000\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"42000000000000\",\"formatted\":\"42000000\",\"decimals\":6}}],\"usd\":41987400},{\"kind\":\"transfer\",\"txHash\":\"0xb52acb8a10aa2ab18cf3544f186ec348c5cc17070aa90627b6c9527fc21d0fba\",\"blockNumber\":\"26537167\",\"timestamp\":\"2026-12-01T18:50:47.000Z\",\"from\":\"0x274960088739559001269fb9a79a7C2c796f4766\",\"to\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"42000000000000\",\"formatted\":\"42000000\",\"decimals\":6}}],\"usd\":41987400},{\"kind\":\"transfer\",\"txHash\":\"0x1b5a56f2b817f3be90dfdbeac15590ec3783bd205c997f9f24078f91ef0ccbaf\",\"blockNumber\":\"26537154\",\"timestamp\":\"2026-12-01T18:48:11.000Z\",\"from\":\"0xfbe804a9A7009Dac6E12307Dab066a9733BCc33d\",\"to\":\"0x274960088739559001269fb9a79a7C2c796f4766\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"42000000000000\",\"formatted\":\"42000000\",\"decimals\":6}}],\"usd\":41987400},{\"kind\":\"transfer\",\"txHash\":\"0xd19ce494adf26269ef05dbc7daf3cfbb1e29e8decc04ea787bbd5c6283839c1e\",\"blockNumber\":\"26537154\",\"timestamp\":\"2026-12-01T18:48:11.000Z\",\"from\":\"0x52cEBb43f86ed3C732F8CA4cfB75D9d369D625EE\",\"to\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"37604009611148\",\"formatted\":\"37604009.611148\",\"decimals\":6}}],\"usd\":37592728.40826466},{\"kind\":\"transfer\",\"txHash\":\"0xcd01006559e46e28cb2d745f4eed25f32493cdd13dc35898a7c3b0ed068ce4b0\",\"blockNumber\":\"26537120\",\"timestamp\":\"2026-12-01T18:41:23.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x0000000000000000000000000000000000000000\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"29457161360000\",\"formatted\":\"29457161.36\",\"decimals\":6}}],\"usd\":29448324.211592},{\"kind\":\"transfer\",\"txHash\":\"0xf8f6eed423be792d998e4794f37c0cdb87df3a996b3a8f1df92f285fd2337a5c\",\"blockNumber\":\"26537116\",\"timestamp\":\"2026-12-01T18:40:35.000Z\",\"from\":\"0x64AbD99857b2741F1c0D533E2471e30c03662675\",\"to\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"29457161360000\",\"formatted\":\"29457161.36\",\"decimals\":6}}],\"usd\":29448324.211592},{\"kind\":\"transfer\",\"txHash\":\"0x565198355aca11f511ae67f0361474296c72f653e2ff52dcb1d08fb6ab277984\",\"blockNumber\":\"26537102\",\"timestamp\":\"2026-12-01T18:37:47.000Z\",\"from\":\"0x8454D827B30dF013932F921c48E21B1eA2E79181\",\"to\":\"0x64AbD99857b2741F1c0D533E2471e30c03662675\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"29457161360000\",\"formatted\":\"29457161.36\",\"decimals\":6}}],\"usd\":29448324.211592},{\"kind\":\"transfer\",\"txHash\":\"0x75054393f6d35e0b41aebee2874bdb158c9aee818c2f33839269dba703409f74\",\"blockNumber\":\"26537184\",\"timestamp\":\"2026-12-01T18:54:11.000Z\",\"from\":\"0x4fF4F5e98F9856e1e0aBc8004f25db5f6C2B3cF8\",\"to\":\"0xce43851485f437005Ef3c1821E250c4d3C53b946\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"28000000000000\",\"formatted\":\"28000000\",\"decimals\":6}}],\"usd\":27991600},{\"kind\":\"transfer\",\"txHash\":\"0x57657348131e4474bbdeabb92ab8a3909679e7f287345b36200e4d664257a744\",\"blockNumber\":\"26537157\",\"timestamp\":\"2026-12-01T18:48:47.000Z\",\"from\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"to\":\"0x4fF4F5e98F9856e1e0aBc8004f25db5f6C2B3cF8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"28000000000000\",\"formatted\":\"28000000\",\"decimals\":6}}],\"usd\":27991600},{\"kind\":\"transfer\",\"txHash\":\"0xb843c6d04575b7313fc3e3880ce5e0a13c621b37d7d9d5a5c32eb28f9aaf7e05\",\"blockNumber\":\"26537130\",\"timestamp\":\"2026-12-01T18:43:23.000Z\",\"from\":\"0xB8734a14fBD4Aa2d44e6aa830405fFc861BA313c\",\"to\":\"0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"20000000000000\",\"formatted\":\"20000000\",\"decimals\":6}}],\"usd\":19994000},{\"kind\":\"transfer\",\"txHash\":\"0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87\",\"blockNumber\":\"26537104\",\"timestamp\":\"2026-12-01T18:38:11.000Z\",\"from\":\"0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438\",\"to\":\"0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"18535206038866\",\"formatted\":\"18535206.038866\",\"decimals\":6}}],\"usd\":18529645.47705434},{\"kind\":\"transfer\",\"txHash\":\"0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87\",\"blockNumber\":\"26537104\",\"timestamp\":\"2026-12-01T18:38:11.000Z\",\"from\":\"0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc\",\"to\":\"0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"18535206038865\",\"formatted\":\"18535206.038865\",\"decimals\":6}}],\"usd\":18529645.47705334},{\"kind\":\"transfer\",\"txHash\":\"0x3f60239fa592ce1ac49445fe518faeac31b129e97a5052de2cf08d284d580cda\",\"blockNumber\":\"26537121\",\"timestamp\":\"2026-12-01T18:41:35.000Z\",\"from\":\"0xD178a90C41ff3DcffbfDEF7De0BAF76Cbfe6a121\",\"to\":\"0x8E712469E6CB10f6A9008fdcf2AB46c3CcC08232\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"13600000000000\",\"formatted\":\"13600000\",\"decimals\":6}}],\"usd\":13595920},{\"kind\":\"transfer\",\"txHash\":\"0x1bf282889a909abb8389b4bc5e84d3fb1bcb6d35abde94703379ec5a201f37c1\",\"blockNumber\":\"26537213\",\"timestamp\":\"2026-12-01T18:59:59.000Z\",\"from\":\"0x2dD71B29022d102b0505e491467256df3fdB912b\",\"to\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0xb2682a0932f62946b1d58bbe5a3ffbaff55a4e37203f68a607351cd2e4f4dcbf\",\"blockNumber\":\"26537204\",\"timestamp\":\"2026-12-01T18:58:11.000Z\",\"from\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"to\":\"0x2dD71B29022d102b0505e491467256df3fdB912b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0xec5fb6cfe75a7a117b1b4d6c1dae707ac86ea4af9e8d4c836b074935db00d4a9\",\"blockNumber\":\"26537146\",\"timestamp\":\"2026-12-01T18:46:35.000Z\",\"from\":\"0x7b927c8B6406ec4f7b7a911052Af05c851fb6D64\",\"to\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0x14b430c40ee823661edba2fa54c6bff88fea35400bf205a204cdb7f5e3b6933c\",\"blockNumber\":\"26537145\",\"timestamp\":\"2026-12-01T18:46:23.000Z\",\"from\":\"0xB8734a14fBD4Aa2d44e6aa830405fFc861BA313c\",\"to\":\"0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0xa02067565756d5774a4ac8a96da8a230174fedfd290993232517973e96f6bc8d\",\"blockNumber\":\"26537132\",\"timestamp\":\"2026-12-01T18:43:47.000Z\",\"from\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"to\":\"0x7b927c8B6406ec4f7b7a911052Af05c851fb6D64\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000}],\"scan\":{\"requestedFromBlock\":\"26536924\",\"fromBlock\":\"26537014\",\"toBlock\":\"26537223\",\"requests\":21,\"logsScanned\":20785,\"truncated\":true},\"priceNote\":\"USD values use prices at block 26537223 for the whole window.\"},\"warnings\":[\"Scanned blocks 26537014–26537223 of the requested 26536924–26537223: too many logs to scan. Shorten lookbackMinutes.\"]}"
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26537378\",\"blockTimestamp\":\"2026-12-01T19:33:11.000Z\",\"data\":{\"mode\":\"token\",\"source\":\"chain\",\"subject\":{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6}},\"threshold\":{\"minUsd\":100000},\"movements\":[{\"kind\":\"transfer\",\"txHash\":\"0xd23ab69c17e14af1dab5474acf0fd9c5fe39b925cd72e61f866effffc46988fe\",\"blockNumber\":\"26537169\",\"timestamp\":\"2026-12-01T18:51:11.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x0000000000000000000000000000000000000000\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"42000000000000\",\"formatted\":\"42000000\",\"decimals\":6}}],\"usd\":41987400},{\"kind\":\"transfer\",\"txHash\":\"0x75054393f6d35e0b41aebee2874bdb158c9aee818c2f33839269dba703409f74\",\"blockNumber\":\"26537184\",\"timestamp\":\"2026-12-01T18:54:11.000Z\",\"from\":\"0x4fF4F5e98F9856e1e0aBc8004f25db5f6C2B3cF8\",\"to\":\"0xce43851485f437005Ef3c1821E250c4d3C53b946\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"28000000000000\",\"formatted\":\"28000000\",\"decimals\":6}}],\"usd\":27991600},{\"kind\":\"transfer\",\"txHash\":\"0x1bf282889a909abb8389b4bc5e84d3fb1bcb6d35abde94703379ec5a201f37c1\",\"blockNumber\":\"26537213\",\"timestamp\":\"2026-12-01T18:59:59.000Z\",\"from\":\"0x2dD71B29022d102b0505e491467256df3fdB912b\",\"to\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0xb2682a0932f62946b1d58bbe5a3ffbaff55a4e37203f68a607351cd2e4f4dcbf\",\"blockNumber\":\"26537204\",\"timestamp\":\"2026-12-01T18:58:11.000Z\",\"from\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"to\":\"0x2dD71B29022d102b0505e491467256df3fdB912b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"10000000000000\",\"formatted\":\"10000000\",\"decimals\":6}}],\"usd\":9997000},{\"kind\":\"transfer\",\"txHash\":\"0x003c1a5aece18b0d2df24d4cf91afc438f21bc31d150ae533719d814243cfec6\",\"blockNumber\":\"26537177\",\"timestamp\":\"2026-12-01T18:52:47.000Z\",\"from\":\"0x3A6bEcB6d384EE471C0c32147714E012888E3516\",\"to\":\"0x516FC086047BaC199a34FB56649ddBcfa5Fe241B\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5699999000000\",\"formatted\":\"5699999\",\"decimals\":6}}],\"usd\":5698289.0003},{\"kind\":\"transfer\",\"txHash\":\"0x36fdc9e6a63fcaf1ddc73b091ec2e2ef09cbecd31762d111e2a84d39118a74e5\",\"blockNumber\":\"26537313\",\"timestamp\":\"2026-12-01T19:20:11.000Z\",\"from\":\"0x00669Bf9BA4EAab1BBd301C1ccDf69932F521049\",\"to\":\"0x4BeBb0705D09a0E762dF8075Ef8B64E0A8e5b579\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000100\",\"formatted\":\"5000000.0001\",\"decimals\":6}}],\"usd\":4998500.00009997},{\"kind\":\"transfer\",\"txHash\":\"0x755444d163107cf80ee1b31c2b0c2add01df1088fbce5f353f8220ef3596ee8d\",\"blockNumber\":\"26537272\",\"timestamp\":\"2026-12-01T19:11:47.000Z\",\"from\":\"0x2d4d2A025b10C09BDbd794B4FCe4F7ea8C7d7bB4\",\"to\":\"0x00669Bf9BA4EAab1BBd301C1ccDf69932F521049\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0x4e05b45c319410cd724f6ca7be3314e71a9accad4f77a2c1aeacfd4afeed448e\",\"blockNumber\":\"26537265\",\"timestamp\":\"2026-12-01T19:10:23.000Z\",\"from\":\"0x268F75c4732c381cAd31b6aF46eFaAd692b6DbD3\",\"to\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0x31e796e9ef400629ce5ffb6eed2b3c84afb663974aeb13926110cb47ac703459\",\"blockNumber\":\"26537263\",\"timestamp\":\"2026-12-01T19:09:59.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x268F75c4732c381cAd31b6aF46eFaAd692b6DbD3\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0x99f44a757487a624067c4405f9a77becdb1346c98218ba4c5766700194708d9f\",\"blockNumber\":\"26537258\",\"timestamp\":\"2026-12-01T19:08:59.000Z\",\"from\":\"0x22105e7978773187F4719664Bc16a91051e2910A\",\"to\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0xe7da9f071717337ff7fb1dd68b605e0445c04dc6e9090601d77c57ebac34c32a\",\"blockNumber\":\"26537244\",\"timestamp\":\"2026-12-01T19:06:11.000Z\",\"from\":\"0xAFA1B5c1B14AEccBaf6e66aa6BAcA9f59A80c7B8\",\"to\":\"0x22105e7978773187F4719664Bc16a91051e2910A\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0x0cd8376bffa177868b989c158923803926dcaf3b9404ee777a8c6c1cbbcb1e79\",\"blockNumber\":\"26537173\",\"timestamp\":\"2026-12-01T18:51:59.000Z\",\"from\":\"0xc51B5CA1D6e124ebed8b0A85Ca93955a3B0cAAFB\",\"to\":\"0x58b704065B7aFF3ED351052f8560019E05925023\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"5000000000000\",\"formatted\":\"5000000\",\"decimals\":6}}],\"usd\":4998500},{\"kind\":\"transfer\",\"txHash\":\"0x97aab4aa80f329009891cbaf125c57ec36fc165b3cdf5865395e2b7bce7f5755\",\"blockNumber\":\"26537351\",\"timestamp\":\"2026-12-01T19:27:47.000Z\",\"from\":\"0xce43851485f437005Ef3c1821E250c4d3C53b946\",\"to\":\"0xA7Af2a159cEbdB41Aa72fD562cBD5cf32798e05d\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3875259190000\",\"formatted\":\"3875259.19\",\"decimals\":6}}],\"usd\":3874096.612243},{\"kind\":\"transfer\",\"txHash\":\"0x9aab12e217c042389b523ed8fa9929eb928045249f60626e731a66c1424debd3\",\"blockNumber\":\"26537305\",\"timestamp\":\"2026-12-01T19:18:35.000Z\",\"from\":\"0x0df5875AE78C7d4DF10576A4fDBE50B51258E771\",\"to\":\"0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3697241820000\",\"formatted\":\"3697241.82\",\"decimals\":6}}],\"usd\":3696132.647454},{\"kind\":\"transfer\",\"txHash\":\"0x166e94f319b26e781a1a5d7efc94aff4e6634360c92abf305431faa79d4ca5b9\",\"blockNumber\":\"26537295\",\"timestamp\":\"2026-12-01T19:16:35.000Z\",\"from\":\"0xce43851485f437005Ef3c1821E250c4d3C53b946\",\"to\":\"0x0df5875AE78C7d4DF10576A4fDBE50B51258E771\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3697241820000\",\"formatted\":\"3697241.82\",\"decimals\":6}}],\"usd\":3696132.647454},{\"kind\":\"transfer\",\"txHash\":\"0x0400c9165d00cae41ac6d4319cf209bbb151ada224734533500f0cefdf003cef\",\"blockNumber\":\"26537377\",\"timestamp\":\"2026-12-01T19:32:59.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x85088C32794311BF16A9f2F5d2E7f46A74d34e91\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3500000000000\",\"formatted\":\"3500000\",\"decimals\":6}}],\"usd\":3498950},{\"kind\":\"transfer\",\"txHash\":\"0xd49a2366def39724b2ee98089b92d336ae13444edf9d0e7f4fa36dc83620a4ca\",\"blockNumber\":\"26537199\",\"timestamp\":\"2026-12-01T18:57:11.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x0000000000000000000000000000000000000000\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3255591790000\",\"formatted\":\"3255591.79\",\"decimals\":6}}],\"usd\":3254615.112463},{\"kind\":\"transfer\",\"txHash\":\"0x35e6956bd31744698875652552cc7e1d6144e9f82b8899a49c35c9a3391e33dc\",\"blockNumber\":\"26537339\",\"timestamp\":\"2026-12-01T19:25:23.000Z\",\"from\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"to\":\"0x0000000000000000000000000000000000000000\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3050000000000\",\"formatted\":\"3050000\",\"decimals\":6}}],\"usd\":3049085},{\"kind\":\"transfer\",\"txHash\":\"0x7c1ceb899bf6b49841885a822048ba670469335220e43c8d6d0f3668e1e16320\",\"blockNumber\":\"26537336\",\"timestamp\":\"2026-12-01T19:24:47.000Z\",\"from\":\"0xdD6c527e10BD0CC95173844Fcda995DcBb5c049E\",\"to\":\"0x55FE002aefF02F77364de339a1292923A15844B8\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3050000000000\",\"formatted\":\"3050000\",\"decimals\":6}}],\"usd\":3049085},{\"kind\":\"transfer\",\"txHash\":\"0xcde644493d439d1c9a392a24b26e76388fee1b14f666ade48f8a1e679ca049aa\",\"blockNumber\":\"26537322\",\"timestamp\":\"2026-12-01T19:21:59.000Z\",\"from\":\"0xDb15247409d834aaA02EbD2AA770e8Fd8cC72CD0\",\"to\":\"0xdD6c527e10BD0CC95173844Fcda995DcBb5c049E\",\"legs\":[{\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"amount\":{\"raw\":\"3050000000000\",\"formatted\":\"3050000\",\"decimals\":6}}],\"usd\":3049085}],\"scan\":{\"requestedFromBlock\":\"26537081\",\"fromBlock\":\"26537169\",\"toBlock\":\"26537378\",\"requests\":21,\"logsScanned\":20114,\"truncated\":true},\"priceNote\":\"USD values use prices at block 26537378 for the whole window.\"},\"warnings\":[\"Scanned blocks 26537169–26537378 of the requested 26537081–26537378: too many logs to scan. Shorten lookbackMinutes.\"]}"
     }
   ],
   "structuredContent": {
     "chain": "ethereum",
-    "blockNumber": "26537223",
-    "blockTimestamp": "2026-12-01T19:01:59.000Z",
+    "blockNumber": "26537378",
+    "blockTimestamp": "2026-12-01T19:33:11.000Z",
     "data": {
       "mode": "token",
       "source": "chain",
@@ -27,52 +27,6 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
         "minUsd": 100000
       },
       "movements": [
-        {
-          "kind": "transfer",
-          "txHash": "0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87",
-          "blockNumber": "26537104",
-          "timestamp": "2026-12-01T18:38:11.000Z",
-          "from": "0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438",
-          "to": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "106278540195019",
-                "formatted": "106278540.195019",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 106246656.6329605
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87",
-          "blockNumber": "26537104",
-          "timestamp": "2026-12-01T18:38:11.000Z",
-          "from": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
-          "to": "0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "106278540195019",
-                "formatted": "106278540.195019",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 106246656.6329605
-        },
         {
           "kind": "transfer",
           "txHash": "0xd23ab69c17e14af1dab5474acf0fd9c5fe39b925cd72e61f866effffc46988fe",
@@ -98,144 +52,6 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
         },
         {
           "kind": "transfer",
-          "txHash": "0xb52acb8a10aa2ab18cf3544f186ec348c5cc17070aa90627b6c9527fc21d0fba",
-          "blockNumber": "26537167",
-          "timestamp": "2026-12-01T18:50:47.000Z",
-          "from": "0x274960088739559001269fb9a79a7C2c796f4766",
-          "to": "0x55FE002aefF02F77364de339a1292923A15844B8",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "42000000000000",
-                "formatted": "42000000",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 41987400
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0x1b5a56f2b817f3be90dfdbeac15590ec3783bd205c997f9f24078f91ef0ccbaf",
-          "blockNumber": "26537154",
-          "timestamp": "2026-12-01T18:48:11.000Z",
-          "from": "0xfbe804a9A7009Dac6E12307Dab066a9733BCc33d",
-          "to": "0x274960088739559001269fb9a79a7C2c796f4766",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "42000000000000",
-                "formatted": "42000000",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 41987400
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xd19ce494adf26269ef05dbc7daf3cfbb1e29e8decc04ea787bbd5c6283839c1e",
-          "blockNumber": "26537154",
-          "timestamp": "2026-12-01T18:48:11.000Z",
-          "from": "0x52cEBb43f86ed3C732F8CA4cfB75D9d369D625EE",
-          "to": "0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "37604009611148",
-                "formatted": "37604009.611148",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 37592728.40826466
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xcd01006559e46e28cb2d745f4eed25f32493cdd13dc35898a7c3b0ed068ce4b0",
-          "blockNumber": "26537120",
-          "timestamp": "2026-12-01T18:41:23.000Z",
-          "from": "0x55FE002aefF02F77364de339a1292923A15844B8",
-          "to": "0x0000000000000000000000000000000000000000",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "29457161360000",
-                "formatted": "29457161.36",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 29448324.211592
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xf8f6eed423be792d998e4794f37c0cdb87df3a996b3a8f1df92f285fd2337a5c",
-          "blockNumber": "26537116",
-          "timestamp": "2026-12-01T18:40:35.000Z",
-          "from": "0x64AbD99857b2741F1c0D533E2471e30c03662675",
-          "to": "0x55FE002aefF02F77364de339a1292923A15844B8",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "29457161360000",
-                "formatted": "29457161.36",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 29448324.211592
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0x565198355aca11f511ae67f0361474296c72f653e2ff52dcb1d08fb6ab277984",
-          "blockNumber": "26537102",
-          "timestamp": "2026-12-01T18:37:47.000Z",
-          "from": "0x8454D827B30dF013932F921c48E21B1eA2E79181",
-          "to": "0x64AbD99857b2741F1c0D533E2471e30c03662675",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "29457161360000",
-                "formatted": "29457161.36",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 29448324.211592
-        },
-        {
-          "kind": "transfer",
           "txHash": "0x75054393f6d35e0b41aebee2874bdb158c9aee818c2f33839269dba703409f74",
           "blockNumber": "26537184",
           "timestamp": "2026-12-01T18:54:11.000Z",
@@ -256,121 +72,6 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
             }
           ],
           "usd": 27991600
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0x57657348131e4474bbdeabb92ab8a3909679e7f287345b36200e4d664257a744",
-          "blockNumber": "26537157",
-          "timestamp": "2026-12-01T18:48:47.000Z",
-          "from": "0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b",
-          "to": "0x4fF4F5e98F9856e1e0aBc8004f25db5f6C2B3cF8",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "28000000000000",
-                "formatted": "28000000",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 27991600
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xb843c6d04575b7313fc3e3880ce5e0a13c621b37d7d9d5a5c32eb28f9aaf7e05",
-          "blockNumber": "26537130",
-          "timestamp": "2026-12-01T18:43:23.000Z",
-          "from": "0xB8734a14fBD4Aa2d44e6aa830405fFc861BA313c",
-          "to": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "20000000000000",
-                "formatted": "20000000",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 19994000
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87",
-          "blockNumber": "26537104",
-          "timestamp": "2026-12-01T18:38:11.000Z",
-          "from": "0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438",
-          "to": "0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "18535206038866",
-                "formatted": "18535206.038866",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 18529645.47705434
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0xe59631844c72edd7fbea3da76ad22b30d7df453bf818dfb4feb2f06a3ae9dd87",
-          "blockNumber": "26537104",
-          "timestamp": "2026-12-01T18:38:11.000Z",
-          "from": "0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc",
-          "to": "0x0ea041260095B20FeDA41ef4fDBeF7D801f4c438",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "18535206038865",
-                "formatted": "18535206.038865",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 18529645.47705334
-        },
-        {
-          "kind": "transfer",
-          "txHash": "0x3f60239fa592ce1ac49445fe518faeac31b129e97a5052de2cf08d284d580cda",
-          "blockNumber": "26537121",
-          "timestamp": "2026-12-01T18:41:35.000Z",
-          "from": "0xD178a90C41ff3DcffbfDEF7De0BAF76Cbfe6a121",
-          "to": "0x8E712469E6CB10f6A9008fdcf2AB46c3CcC08232",
-          "legs": [
-            {
-              "token": {
-                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                "symbol": "USDC",
-                "decimals": 6
-              },
-              "amount": {
-                "raw": "13600000000000",
-                "formatted": "13600000",
-                "decimals": 6
-              }
-            }
-          ],
-          "usd": 13595920
         },
         {
           "kind": "transfer",
@@ -420,10 +121,125 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
         },
         {
           "kind": "transfer",
-          "txHash": "0xec5fb6cfe75a7a117b1b4d6c1dae707ac86ea4af9e8d4c836b074935db00d4a9",
-          "blockNumber": "26537146",
-          "timestamp": "2026-12-01T18:46:35.000Z",
-          "from": "0x7b927c8B6406ec4f7b7a911052Af05c851fb6D64",
+          "txHash": "0x003c1a5aece18b0d2df24d4cf91afc438f21bc31d150ae533719d814243cfec6",
+          "blockNumber": "26537177",
+          "timestamp": "2026-12-01T18:52:47.000Z",
+          "from": "0x3A6bEcB6d384EE471C0c32147714E012888E3516",
+          "to": "0x516FC086047BaC199a34FB56649ddBcfa5Fe241B",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "5699999000000",
+                "formatted": "5699999",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 5698289.0003
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x36fdc9e6a63fcaf1ddc73b091ec2e2ef09cbecd31762d111e2a84d39118a74e5",
+          "blockNumber": "26537313",
+          "timestamp": "2026-12-01T19:20:11.000Z",
+          "from": "0x00669Bf9BA4EAab1BBd301C1ccDf69932F521049",
+          "to": "0x4BeBb0705D09a0E762dF8075Ef8B64E0A8e5b579",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "5000000000100",
+                "formatted": "5000000.0001",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 4998500.00009997
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x755444d163107cf80ee1b31c2b0c2add01df1088fbce5f353f8220ef3596ee8d",
+          "blockNumber": "26537272",
+          "timestamp": "2026-12-01T19:11:47.000Z",
+          "from": "0x2d4d2A025b10C09BDbd794B4FCe4F7ea8C7d7bB4",
+          "to": "0x00669Bf9BA4EAab1BBd301C1ccDf69932F521049",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "5000000000000",
+                "formatted": "5000000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 4998500
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x4e05b45c319410cd724f6ca7be3314e71a9accad4f77a2c1aeacfd4afeed448e",
+          "blockNumber": "26537265",
+          "timestamp": "2026-12-01T19:10:23.000Z",
+          "from": "0x268F75c4732c381cAd31b6aF46eFaAd692b6DbD3",
+          "to": "0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "5000000000000",
+                "formatted": "5000000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 4998500
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x31e796e9ef400629ce5ffb6eed2b3c84afb663974aeb13926110cb47ac703459",
+          "blockNumber": "26537263",
+          "timestamp": "2026-12-01T19:09:59.000Z",
+          "from": "0x55FE002aefF02F77364de339a1292923A15844B8",
+          "to": "0x268F75c4732c381cAd31b6aF46eFaAd692b6DbD3",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "5000000000000",
+                "formatted": "5000000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 4998500
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x99f44a757487a624067c4405f9a77becdb1346c98218ba4c5766700194708d9f",
+          "blockNumber": "26537258",
+          "timestamp": "2026-12-01T19:08:59.000Z",
+          "from": "0x22105e7978773187F4719664Bc16a91051e2910A",
           "to": "0x55FE002aefF02F77364de339a1292923A15844B8",
           "legs": [
             {
@@ -433,21 +249,21 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
                 "decimals": 6
               },
               "amount": {
-                "raw": "10000000000000",
-                "formatted": "10000000",
+                "raw": "5000000000000",
+                "formatted": "5000000",
                 "decimals": 6
               }
             }
           ],
-          "usd": 9997000
+          "usd": 4998500
         },
         {
           "kind": "transfer",
-          "txHash": "0x14b430c40ee823661edba2fa54c6bff88fea35400bf205a204cdb7f5e3b6933c",
-          "blockNumber": "26537145",
-          "timestamp": "2026-12-01T18:46:23.000Z",
-          "from": "0xB8734a14fBD4Aa2d44e6aa830405fFc861BA313c",
-          "to": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+          "txHash": "0xe7da9f071717337ff7fb1dd68b605e0445c04dc6e9090601d77c57ebac34c32a",
+          "blockNumber": "26537244",
+          "timestamp": "2026-12-01T19:06:11.000Z",
+          "from": "0xAFA1B5c1B14AEccBaf6e66aa6BAcA9f59A80c7B8",
+          "to": "0x22105e7978773187F4719664Bc16a91051e2910A",
           "legs": [
             {
               "token": {
@@ -456,21 +272,21 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
                 "decimals": 6
               },
               "amount": {
-                "raw": "10000000000000",
-                "formatted": "10000000",
+                "raw": "5000000000000",
+                "formatted": "5000000",
                 "decimals": 6
               }
             }
           ],
-          "usd": 9997000
+          "usd": 4998500
         },
         {
           "kind": "transfer",
-          "txHash": "0xa02067565756d5774a4ac8a96da8a230174fedfd290993232517973e96f6bc8d",
-          "blockNumber": "26537132",
-          "timestamp": "2026-12-01T18:43:47.000Z",
-          "from": "0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b",
-          "to": "0x7b927c8B6406ec4f7b7a911052Af05c851fb6D64",
+          "txHash": "0x0cd8376bffa177868b989c158923803926dcaf3b9404ee777a8c6c1cbbcb1e79",
+          "blockNumber": "26537173",
+          "timestamp": "2026-12-01T18:51:59.000Z",
+          "from": "0xc51B5CA1D6e124ebed8b0A85Ca93955a3B0cAAFB",
+          "to": "0x58b704065B7aFF3ED351052f8560019E05925023",
           "legs": [
             {
               "token": {
@@ -479,27 +295,211 @@ $ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools
                 "decimals": 6
               },
               "amount": {
-                "raw": "10000000000000",
-                "formatted": "10000000",
+                "raw": "5000000000000",
+                "formatted": "5000000",
                 "decimals": 6
               }
             }
           ],
-          "usd": 9997000
+          "usd": 4998500
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x97aab4aa80f329009891cbaf125c57ec36fc165b3cdf5865395e2b7bce7f5755",
+          "blockNumber": "26537351",
+          "timestamp": "2026-12-01T19:27:47.000Z",
+          "from": "0xce43851485f437005Ef3c1821E250c4d3C53b946",
+          "to": "0xA7Af2a159cEbdB41Aa72fD562cBD5cf32798e05d",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3875259190000",
+                "formatted": "3875259.19",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3874096.612243
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x9aab12e217c042389b523ed8fa9929eb928045249f60626e731a66c1424debd3",
+          "blockNumber": "26537305",
+          "timestamp": "2026-12-01T19:18:35.000Z",
+          "from": "0x0df5875AE78C7d4DF10576A4fDBE50B51258E771",
+          "to": "0xCD531Ae9EFCCE479654c4926dec5F6209531Ca7b",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3697241820000",
+                "formatted": "3697241.82",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3696132.647454
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x166e94f319b26e781a1a5d7efc94aff4e6634360c92abf305431faa79d4ca5b9",
+          "blockNumber": "26537295",
+          "timestamp": "2026-12-01T19:16:35.000Z",
+          "from": "0xce43851485f437005Ef3c1821E250c4d3C53b946",
+          "to": "0x0df5875AE78C7d4DF10576A4fDBE50B51258E771",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3697241820000",
+                "formatted": "3697241.82",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3696132.647454
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x0400c9165d00cae41ac6d4319cf209bbb151ada224734533500f0cefdf003cef",
+          "blockNumber": "26537377",
+          "timestamp": "2026-12-01T19:32:59.000Z",
+          "from": "0x55FE002aefF02F77364de339a1292923A15844B8",
+          "to": "0x85088C32794311BF16A9f2F5d2E7f46A74d34e91",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3500000000000",
+                "formatted": "3500000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3498950
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0xd49a2366def39724b2ee98089b92d336ae13444edf9d0e7f4fa36dc83620a4ca",
+          "blockNumber": "26537199",
+          "timestamp": "2026-12-01T18:57:11.000Z",
+          "from": "0x55FE002aefF02F77364de339a1292923A15844B8",
+          "to": "0x0000000000000000000000000000000000000000",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3255591790000",
+                "formatted": "3255591.79",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3254615.112463
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x35e6956bd31744698875652552cc7e1d6144e9f82b8899a49c35c9a3391e33dc",
+          "blockNumber": "26537339",
+          "timestamp": "2026-12-01T19:25:23.000Z",
+          "from": "0x55FE002aefF02F77364de339a1292923A15844B8",
+          "to": "0x0000000000000000000000000000000000000000",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3050000000000",
+                "formatted": "3050000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3049085
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0x7c1ceb899bf6b49841885a822048ba670469335220e43c8d6d0f3668e1e16320",
+          "blockNumber": "26537336",
+          "timestamp": "2026-12-01T19:24:47.000Z",
+          "from": "0xdD6c527e10BD0CC95173844Fcda995DcBb5c049E",
+          "to": "0x55FE002aefF02F77364de339a1292923A15844B8",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3050000000000",
+                "formatted": "3050000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3049085
+        },
+        {
+          "kind": "transfer",
+          "txHash": "0xcde644493d439d1c9a392a24b26e76388fee1b14f666ade48f8a1e679ca049aa",
+          "blockNumber": "26537322",
+          "timestamp": "2026-12-01T19:21:59.000Z",
+          "from": "0xDb15247409d834aaA02EbD2AA770e8Fd8cC72CD0",
+          "to": "0xdD6c527e10BD0CC95173844Fcda995DcBb5c049E",
+          "legs": [
+            {
+              "token": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "amount": {
+                "raw": "3050000000000",
+                "formatted": "3050000",
+                "decimals": 6
+              }
+            }
+          ],
+          "usd": 3049085
         }
       ],
       "scan": {
-        "requestedFromBlock": "26536924",
-        "fromBlock": "26537014",
-        "toBlock": "26537223",
+        "requestedFromBlock": "26537081",
+        "fromBlock": "26537169",
+        "toBlock": "26537378",
         "requests": 21,
-        "logsScanned": 20785,
+        "logsScanned": 20114,
         "truncated": true
       },
-      "priceNote": "USD values use prices at block 26537223 for the whole window."
+      "priceNote": "USD values use prices at block 26537378 for the whole window."
     },
     "warnings": [
-      "Scanned blocks 26537014–26537223 of the requested 26536924–26537223: too many logs to scan. Shorten lookbackMinutes."
+      "Scanned blocks 26537169–26537378 of the requested 26537081–26537378: too many logs to scan. Shorten lookbackMinutes."
     ]
   }
 }
