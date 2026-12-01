@@ -1,0 +1,131 @@
+{
+  "block": "26499763",
+  "note": "Independent filters of the same logs / indexer transfers the tool reads at the pinned block. eth_getLogs is limited to 10 blocks per request on the free tier, so each 11-block window takes two cast logs commands, matching the tool's newest-first scan (26499754-26499763, then 26499753). ETH_RPC_URL is set from the env in a subshell, never in argv.",
+  "token": {
+    "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+    "symbol": "DAI",
+    "lookbackMinutes": 2,
+    "requestedFromBlock": "26499753",
+    "toBlock": "26499763",
+    "logsInRange": 18,
+    "minAmount": "5000",
+    "minUsd": 5000,
+    "commands": [
+      "cast logs --from-block 26499754 --to-block 26499763 --address 0x6B175474E89094C44Da98b954EedeAC495271d0F 'Transfer(address indexed,address indexed,uint256)' --json",
+      "cast logs --from-block 26499753 --to-block 26499753 --address 0x6B175474E89094C44Da98b954EedeAC495271d0F 'Transfer(address indexed,address indexed,uint256)' --json"
+    ],
+    "filter": "value >= 5000 * 10^18 (DAI has 18 decimals). 17 logs in the first window, 1 in the second; the largest value below the threshold is 1000 DAI, so minUsd 5000 (DAI near 1 USD) selects the same set.",
+    "expected": [
+      {
+        "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
+        "logIndex": 16,
+        "amount": "19482921355311576195209"
+      },
+      {
+        "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
+        "logIndex": 20,
+        "amount": "19482921355311576195209"
+      },
+      {
+        "txHash": "0x1c6b55e34be48657a2bb840cc745fb13f183235d6ec3bdd423795a6747b5cfce",
+        "logIndex": 832,
+        "amount": "9919773294000000000000"
+      },
+      {
+        "txHash": "0x1c6b55e34be48657a2bb840cc745fb13f183235d6ec3bdd423795a6747b5cfce",
+        "logIndex": 834,
+        "amount": "9919773294000000000000"
+      },
+      {
+        "txHash": "0xf0bc8555b20f74536f4e4faa1262f5de6e4cc9e3007ff857b4dfa5298e7e4fc5",
+        "logIndex": 876,
+        "amount": "99999999999000000000000"
+      },
+      {
+        "txHash": "0xf0bc8555b20f74536f4e4faa1262f5de6e4cc9e3007ff857b4dfa5298e7e4fc5",
+        "logIndex": 879,
+        "amount": "99999999999000000000000"
+      }
+    ]
+  },
+  "pool": {
+    "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+    "name": "USDC/WETH 0.05% (token0 USDC, token1 WETH)",
+    "lookbackMinutes": 2,
+    "requestedFromBlock": "26499753",
+    "toBlock": "26499763",
+    "logsInRange": 13,
+    "minAmount": "5000",
+    "minUsd": 5000,
+    "commands": [
+      "cast logs --from-block 26499754 --to-block 26499763 --address 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 'Swap(address indexed,address indexed,int256,int256,uint160,uint128,int24)' --json",
+      "cast logs --from-block 26499753 --to-block 26499753 --address 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640 'Swap(address indexed,address indexed,int256,int256,uint160,uint128,int24)' --json"
+    ],
+    "filter": "|amount0| >= 5000 * 10^6 (token0 USDC, 6 decimals). 13 logs in the first window, none in the second; the largest |amount0| below the threshold is 3808.26 USDC, so minUsd 5000 (the sold leg valued at the pinned block) selects the same set.",
+    "expected": [
+      {
+        "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
+        "logIndex": 15,
+        "amount0": "-19485604707",
+        "amount1": "11455831813588645388"
+      },
+      {
+        "txHash": "0x6e1a406d316326bba8a44f6572997ab5136b88f8916e49e90f355d988c29ffe5",
+        "logIndex": 204,
+        "amount0": "7366887763",
+        "amount1": "-4326836801423000621"
+      },
+      {
+        "txHash": "0x62bafe2bbe8d3ba85b3de9b143c80bf90b4ee3acae253cdeab6b08d6ab48e568",
+        "logIndex": 64,
+        "amount0": "8108238190",
+        "amount1": "-4761789487871870987"
+      },
+      {
+        "txHash": "0xb78bdfab2bdf5f9dd6ec642850c09acf667a843052429af7ded486a7597ae757",
+        "logIndex": 21,
+        "amount0": "19828508649",
+        "amount1": "-11642864080558898982"
+      }
+    ]
+  },
+  "wallet": {
+    "address": "0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168",
+    "lookbackMinutes": 60,
+    "requestedFromBlock": "26499463",
+    "toBlock": "26499763",
+    "transfersInRange": 14,
+    "minUsd": 3000,
+    "commands": [
+      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945987\",\"toBlock\":\"0x1945ab3\",\"fromAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'",
+      "cast rpc alchemy_getAssetTransfers '{\"fromBlock\":\"0x1945987\",\"toBlock\":\"0x1945ab3\",\"toAddress\":\"0x5777d92f208679db4b9778590fa3cab3ac9e2168\",\"category\":[\"external\",\"erc20\"],\"order\":\"desc\",\"excludeZeroValue\":true,\"withMetadata\":false}'"
+    ],
+    "filter": "USD value >= 3000 with DAI and USDC near 1 USD. 7 transfers each way, all DAI or USDC (priced), no native transfer, one page per direction; the largest value below the threshold is 2808.36 USDC.",
+    "expected": [
+      {
+        "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
+        "uniqueId": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a:log:16",
+        "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+        "amount": "19482921355311576195209"
+      },
+      {
+        "txHash": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a",
+        "uniqueId": "0x43d4422025e8d02fae609f38903b66326c3a208c34db8999c5027a1f9bc5c35a:log:17",
+        "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "amount": "19485604707"
+      },
+      {
+        "txHash": "0x2c8b59f32f4f98ee740adfc45eb968550baa36876e97be04b40db0fd13a81b63",
+        "uniqueId": "0x2c8b59f32f4f98ee740adfc45eb968550baa36876e97be04b40db0fd13a81b63:log:255",
+        "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+        "amount": "3839791761255701793253"
+      },
+      {
+        "txHash": "0x2c8b59f32f4f98ee740adfc45eb968550baa36876e97be04b40db0fd13a81b63",
+        "uniqueId": "0x2c8b59f32f4f98ee740adfc45eb968550baa36876e97be04b40db0fd13a81b63:log:256",
+        "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "amount": "3840297351"
+      }
+    ]
+  }
+}

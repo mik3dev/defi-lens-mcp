@@ -10,6 +10,7 @@ import {
   parseAbi,
   stringToHex,
 } from 'viem';
+import type { RecordedReply } from './rpc-recording.js';
 import { type Endpoint, startRpcServer } from './rpc-server.js';
 
 /** Behaviour of one fake contract. Absent from the table = an address with no code. */
@@ -108,6 +109,8 @@ export async function startFakeChain(opts: {
    * answers the whole eth_call instead of the per-call table. Throwing makes the server answer HTTP 500.
    */
   multicall?: (calls: readonly { target: Address; callData: Hex }[]) => DirectReply | undefined;
+  /** Answers other JSON-RPC methods by name (e.g. eth_getLogs); absent = an RPC error. */
+  methods?: Record<string, (params: unknown[]) => RecordedReply>;
 }): Promise<FakeChain> {
   const callBlocks: bigint[] = [];
   const callTargets: Address[] = [];
@@ -134,6 +137,8 @@ export async function startFakeChain(opts: {
       const timestamp = `0x${(opts.timestamp ?? 1n).toString(16)}`;
       return { result: { number: `0x${opts.blockNumber.toString(16)}`, timestamp } };
     }
+    const extra = opts.methods?.[method];
+    if (extra) return extra(p);
     if (method !== 'eth_call') return { error: { code: -32601, message: `fake: ${method}` } };
     const { data, to, from } = p[0] as { data: Hex; to: Address; from?: Address };
     callBlocks.push(hexToBigInt(p[1] as Hex));

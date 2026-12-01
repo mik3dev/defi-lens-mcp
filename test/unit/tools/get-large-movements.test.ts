@@ -1,0 +1,400 @@
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
+import {
+  type Address,
+  createPublicClient,
+  custom,
+  encodeAbiParameters,
+  encodeEventTopics,
+  getAddress,
+  type Hex,
+  type PublicClient,
+  toHex,
+} from 'viem';
+import { mainnet } from 'viem/chains';
+import { afterEach, describe, expect, it } from 'vitest';
+import { NATIVE_ADDRESS } from '../../../src/chains.js';
+import type { AppContext } from '../../../src/context.js';
+import { FEEDS } from '../../../src/protocols/chainlink/feeds.js';
+import { transferEvent } from '../../../src/protocols/erc20/abi.js';
+import { computePoolAddress } from '../../../src/protocols/uniswap/pool.js';
+import {
+  getLargeMovements,
+  type LargeMovementsInput,
+  parseMovementQuery,
+  register,
+} from '../../../src/tools/get-large-movements.js';
+import { logIndexOf } from '../../../src/tools/large-movements-modes.js';
+import { testContext } from '../../helpers/context.js';
+import { type FakeChain, type FakeContract, startFakeChain } from '../../helpers/fake-chain.js';
+import { fakePool, USDC } from '../../helpers/uniswap-fake.js';
+
+const FOO: Address = getAddress('0x00000000000000000000000000000000000000f1');
+const BAR: Address = getAddress('0x00000000000000000000000000000000000000f2');
+const NO_CODE: Address = getAddress('0x00000000000000000000000000000000000000f3');
+const ALICE: Address = getAddress('0x00000000000000000000000000000000000a11ce');
+const BOB: Address = getAddress('0x0000000000000000000000000000000000000b0b');
+const LATEST = 21_000_000n;
+const BLOCK_TIME = 1_700_000_000n;
+const HASH = (n: number): Hex => `0x${n.toString(16).padStart(64, '0')}`;
+
+const invalid = { code: 'INVALID_INPUT' };
+
+describe('parseMovementQuery', () => {
+  const token = { chain: 'ethereum', mode: 'token', token: FOO, minAmount: '1' } as const;
+  const parse = (fields: Record<string, unknown>) => () =>
+    parseMovementQuery({ ...token, ...fields } as LargeMovementsInput);
+
+  it('requires the field matching the mode', () => {
+    expect(parse({ token: undefined })).toThrow(expect.objectContaining(invalid));
+    expect(parse({ mode: 'pool' })).toThrow(expect.objectContaining(invalid));
+    expect(parse({ mode: 'wallet', token: undefined, minAmount: undefined, minUsd: 1 })).toThrow(
+      expect.objectContaining(invalid),
+    );
+  });
+
+  it('rejects the fields of other modes', () => {
+    expect(parse({ pool: BAR })).toThrow(expect.objectContaining(invalid));
+    expect(parse({ address: ALICE })).toThrow(expect.objectContaining(invalid));
+  });
+
+  it('requires exactly one of minUsd and minAmount', () => {
+    expect(parse({ minAmount: undefined })).toThrow(expect.objectContaining(invalid));
+    expect(parse({ minUsd: 5 })).toThrow(expect.objectContaining(invalid));
+  });
+
+  it('accepts only minUsd in wallet mode', () => {
+    const wallet = { mode: 'wallet', token: undefined, address: ALICE };
+    expect(parse(wallet)).toThrow(expect.objectContaining(invalid));
+    expect(parse({ ...wallet, minAmount: undefined, minUsd: 10 })()).toMatchObject({
+      subject: { mode: 'wallet', address: ALICE },
+      threshold: { minUsd: 10 },
+    });
+  });
+
+  it('defaults lookbackMinutes to 60 and limit to 20', () => {
+    expect(parse({})()).toMatchObject({ lookbackMinutes: 60, limit: 20 });
+    expect(parse({ lookbackMinutes: 5, limit: 3 })()).toMatchObject({
+      lookbackMinutes: 5,
+      limit: 3,
+    });
+  });
+
+  it.each([
+    ['minUsd 0', { minAmount: undefined, minUsd: 0 }],
+    ['a negative minUsd', { minAmount: undefined, minUsd: -1 }],
+    ['a malformed minAmount', { minAmount: '1e5' }],
+    ['lookbackMinutes 0', { lookbackMinutes: 0 }],
+    ['lookbackMinutes 1441', { lookbackMinutes: 1441 }],
+    ['limit 101', { limit: 101 }],
+    ['a fractional limit', { limit: 1.5 }],
+    ['an unknown mode', { mode: 'nft' }],
+    ['the native token sentinel', { token: NATIVE_ADDRESS }],
+  ])('rejects %s', (_name, fields) => {
+    expect(parse(fields)).toThrow(expect.objectContaining(invalid));
+  });
+});
+
+describe('logIndexOf', () => {
+  it('reads the log index of an ERC-20 transfer id and gives native transfers -1', () => {
+    expect(logIndexOf(`${HASH(1)}:log:617`)).toBe(617);
+    expect(logIndexOf(`${HASH(1)}:external`)).toBe(-1);
+  });
+});
+
+describe('get_large_movements registration', () => {
+  it('advertises schemas, read-only annotations and the scope statements', async () => {
+    const server = new McpServer({ name: 'test', version: '0.0.0' });
+    register(server, testContext({}));
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: 'test-client', version: '0.0.0' });
+    await client.connect(clientTransport);
+    const { tools } = await client.listTools();
+    await client.close();
+    const tool = tools.find((t) => t.name === 'get_large_movements');
+    expect(tool?.inputSchema.type).toBe('object');
+    expect(tool?.outputSchema?.type).toBe('object');
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+    for (const phrase of ['not a live feed', 'cut short', 'current', 'token0', 'indexer']) {
+      expect(tool?.description).toContain(phrase);
+    }
+  });
+});
+
+interface FakeLog {
+  token: Address;
+  from: Address;
+  to: Address;
+  value: bigint;
+  block: bigint;
+  logIndex: number;
+}
+
+function rpcLog(log: FakeLog, i: number) {
+  return {
+    address: log.token,
+    topics: encodeEventTopics({
+      abi: [transferEvent],
+      eventName: 'Transfer',
+      args: { from: log.from, to: log.to },
+    }),
+    data: encodeAbiParameters([{ type: 'uint256' }], [log.value]),
+    blockNumber: toHex(log.block),
+    blockHash: HASH(9_000 + i),
+    transactionHash: HASH(i + 1),
+    transactionIndex: '0x0',
+    logIndex: toHex(log.logIndex),
+    removed: false,
+  };
+}
+
+function feedAnswer(usd: bigint): FakeContract {
+  const round = encodeAbiParameters(
+    [
+      { type: 'uint80' },
+      { type: 'int256' },
+      { type: 'uint256' },
+      { type: 'uint256' },
+      { type: 'uint80' },
+    ],
+    [1n, usd * 100_000_000n, BLOCK_TIME, BLOCK_TIME, 1n],
+  );
+  return { decimals: 8, raw: { '0xfeaf968c': round } };
+}
+
+const usdcFeed = FEEDS.ethereum[USDC.toLowerCase()]?.feed as Address;
+
+interface Scripted {
+  client: PublicClient;
+  calls: unknown[];
+}
+
+/** An indexer answering alchemy_getAssetTransfers with `transfers` (fromAddress side only). */
+function scriptedIndexer(transfers: unknown[], alwaysMore = false): Scripted {
+  const calls: unknown[] = [];
+  const client = createPublicClient({
+    chain: mainnet,
+    transport: custom(
+      {
+        async request({ method, params }: { method: string; params: unknown[] }) {
+          if (method !== 'alchemy_getAssetTransfers') throw new Error(`unexpected ${method}`);
+          calls.push(params[0]);
+          const p = params[0] as { fromAddress?: string };
+          const more = alwaysMore ? { pageKey: 'next' } : {};
+          return { transfers: p.fromAddress ? transfers : [], ...more };
+        },
+      },
+      { retryCount: 0 },
+    ),
+  }) as PublicClient;
+  return { client, calls };
+}
+
+const indexed = (token: Address | null, value: bigint, id: string, block = LATEST - 1n) => ({
+  blockNum: toHex(block),
+  uniqueId: id,
+  hash: id.slice(0, 66),
+  from: ALICE,
+  to: BOB,
+  rawContract: { value: toHex(value), address: token },
+});
+
+describe('getLargeMovements against a fake chain', () => {
+  let chain: FakeChain | undefined;
+  let getLogsCalls: { fromBlock: string; toBlock: string }[] = [];
+
+  afterEach(async () => {
+    await chain?.stop();
+    chain = undefined;
+    getLogsCalls = [];
+  });
+
+  const POOL_FOO_BAR = computePoolAddress('ethereum', FOO, BAR, 3000);
+
+  async function start(logs: FakeLog[] = [], extra: Record<Address, FakeContract> = {}) {
+    chain = await startFakeChain({
+      blockNumber: LATEST,
+      timestamp: BLOCK_TIME,
+      contracts: {
+        [FOO]: { symbol: 'FOO', decimals: 18, balances: {} },
+        [BAR]: { symbol: 'BAR', decimals: 6, balances: {} },
+        [USDC]: { symbol: 'USDC', decimals: 6, balances: {} },
+        [usdcFeed]: feedAnswer(1n),
+        [POOL_FOO_BAR]: fakePool({ token0: FOO, token1: BAR, fee: 3000, tickSpacing: 60 }),
+        ...extra,
+      },
+      methods: {
+        eth_getLogs: (params) => {
+          const filter = params[0] as { fromBlock: Hex; toBlock: Hex };
+          getLogsCalls.push({ fromBlock: filter.fromBlock, toBlock: filter.toBlock });
+          const [from, to] = [BigInt(filter.fromBlock), BigInt(filter.toBlock)];
+          return {
+            result: logs
+              .map(rpcLog)
+              .filter((l) => BigInt(l.blockNumber) >= from && BigInt(l.blockNumber) <= to),
+          };
+        },
+      },
+    });
+    return chain;
+  }
+
+  const ctxFor = (fake: FakeChain, overrides = {}, indexer?: PublicClient): AppContext => {
+    const base = testContext({ ethereum: fake.rpcUrl }, overrides);
+    return indexer ? { ...base, indexerClients: { ethereum: indexer } } : base;
+  };
+
+  it('rejects minUsd on an unpriced token naming the symbol, before scanning', async () => {
+    const ctx = ctxFor(await start());
+    const input = { chain: 'ethereum', mode: 'token', token: FOO, minUsd: 1000 } as const;
+    await expect(getLargeMovements(ctx, input)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'No USD price feed for FOO: use minAmount',
+    });
+    expect(getLogsCalls).toEqual([]);
+  });
+
+  it('rejects minUsd on a pool when neither token is priced', async () => {
+    const ctx = ctxFor(await start());
+    const input = { chain: 'ethereum', mode: 'pool', pool: POOL_FOO_BAR, minUsd: 1 } as const;
+    await expect(getLargeMovements(ctx, input)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'No USD price feed for FOO or BAR: use minAmount',
+    });
+    expect(getLogsCalls).toEqual([]);
+  });
+
+  it('ranks token transfers by amount with timestamps and an untruncated scan', async () => {
+    const logs: FakeLog[] = [
+      { token: FOO, from: ALICE, to: BOB, value: 50n * 10n ** 18n, block: LATEST, logIndex: 1 },
+      {
+        token: FOO,
+        from: BOB,
+        to: ALICE,
+        value: 500n * 10n ** 18n,
+        block: LATEST - 2n,
+        logIndex: 7,
+      },
+      { token: FOO, from: ALICE, to: BOB, value: 200n * 10n ** 18n, block: LATEST, logIndex: 3 },
+    ];
+    const ctx = ctxFor(await start(logs));
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'token',
+      token: FOO,
+      minAmount: '100',
+      lookbackMinutes: 1,
+    });
+    expect(out.data.mode).toBe('token');
+    expect(out.data.source).toBe('chain');
+    expect(out.data.subject).toEqual({ token: { address: FOO, symbol: 'FOO', decimals: 18 } });
+    expect(out.data.threshold).toEqual({
+      minAmount: { raw: (100n * 10n ** 18n).toString(), formatted: '100', decimals: 18 },
+    });
+    expect(
+      out.data.movements.map((m) => [m.txHash, m.blockNumber, m.legs[0]?.amount.formatted]),
+    ).toEqual([
+      [HASH(2), (LATEST - 2n).toString(), '500'],
+      [HASH(3), LATEST.toString(), '200'],
+    ]);
+    const first = out.data.movements[0];
+    expect(first).toMatchObject({ kind: 'transfer', from: BOB, to: ALICE, usd: null });
+    expect(first?.timestamp).toBe(new Date(Number(BLOCK_TIME) * 1000).toISOString());
+    // 1 minute on ethereum = 5 blocks: one request of at most 10 blocks covers LATEST-5..LATEST.
+    expect(out.data.scan).toEqual({
+      requestedFromBlock: (LATEST - 5n).toString(),
+      fromBlock: (LATEST - 5n).toString(),
+      toBlock: LATEST.toString(),
+      requests: 1,
+      logsScanned: 3,
+      truncated: false,
+    });
+    expect(out.data.priceNote).toBe(
+      `USD values use prices at block ${LATEST} for the whole window.`,
+    );
+    expect(out.warnings).toEqual([]);
+  });
+
+  it('reports a truncated scan and the scan-budget warning with the block numbers', async () => {
+    const ctx = ctxFor(await start(), { logsMaxRequests: 2, logsMaxBlockRange: 10 });
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'token',
+      token: FOO,
+      minAmount: '1',
+    });
+    // 60 minutes = 300 blocks requested; 2 requests of 10 blocks cover LATEST-19..LATEST.
+    const [from, requested] = [LATEST - 19n, LATEST - 300n];
+    expect(out.data.scan).toMatchObject({
+      requestedFromBlock: requested.toString(),
+      fromBlock: from.toString(),
+      requests: 2,
+      truncated: true,
+    });
+    expect(out.warnings).toEqual([
+      `Scanned blocks ${from}–${LATEST} of the requested ${requested}–${LATEST}: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.`,
+    ]);
+  });
+
+  it('fails wallet mode without an indexer with INDEXER_NOT_CONFIGURED', async () => {
+    const ctx = ctxFor(await start());
+    const input = { chain: 'ethereum', mode: 'wallet', address: ALICE, minUsd: 1 } as const;
+    await expect(getLargeMovements(ctx, input)).rejects.toMatchObject({
+      code: 'INDEXER_NOT_CONFIGURED',
+    });
+  });
+
+  it('counts wallet transfers of unpriced or unreadable tokens in a warning', async () => {
+    const transfers = [
+      indexed(USDC, 5_000_000_000n, `${HASH(1)}:log:617`),
+      indexed(USDC, 10_000_000n, `${HASH(2)}:log:3`),
+      indexed(FOO, 10n ** 24n, `${HASH(3)}:log:4`),
+      indexed(NO_CODE, 10n ** 24n, `${HASH(4)}:log:5`),
+    ];
+    const { client, calls } = scriptedIndexer(transfers);
+    const ctx = ctxFor(await start(), {}, client);
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'wallet',
+      address: ALICE,
+      minUsd: 1000,
+      lookbackMinutes: 10,
+    });
+    expect(out.data.source).toBe('indexer');
+    expect(out.data.subject).toEqual({ address: ALICE });
+    expect(out.data.movements).toHaveLength(1);
+    expect(out.data.movements[0]).toMatchObject({
+      kind: 'transfer',
+      from: ALICE,
+      to: BOB,
+      usd: 5000,
+      legs: [{ token: { address: USDC, symbol: 'USDC' }, amount: { formatted: '5000' } }],
+    });
+    expect(out.data.scan).toEqual({
+      requestedFromBlock: (LATEST - 50n).toString(),
+      fromBlock: (LATEST - 50n).toString(),
+      toBlock: LATEST.toString(),
+      requests: 2,
+      logsScanned: 4,
+      truncated: false,
+    });
+    expect(calls).toHaveLength(2);
+    expect(out.warnings).toEqual(['2 transfers of tokens without a USD price were not evaluated.']);
+  });
+
+  it('warns when the indexer page limit cut the wallet transfers short', async () => {
+    const { client } = scriptedIndexer([indexed(null, 1n, `${HASH(1)}:external`)], true);
+    const ctx = ctxFor(await start(), {}, client);
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'wallet',
+      address: ALICE,
+      minUsd: 1,
+    });
+    expect(out.data.scan.truncated).toBe(true);
+    expect(out.warnings).toContain(
+      'More transfers exist than the indexer page limit; older ones in the window were not evaluated.',
+    );
+  });
+});
