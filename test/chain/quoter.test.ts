@@ -5,7 +5,7 @@ import { CHAIN_IDS, CHAINS } from '../../src/chains.js';
 import type { AppContext } from '../../src/context.js';
 import { pinBlock } from '../../src/lib/blocks.js';
 import { FEE_TIERS } from '../../src/protocols/uniswap/addresses.js';
-import { poolKeyId, type SwapPath } from '../../src/protocols/uniswap/paths.js';
+import { poolKey, poolKeyId, type SwapPath } from '../../src/protocols/uniswap/paths.js';
 import { findLivePools, prunePaths, quotePaths } from '../../src/protocols/uniswap/quoter.js';
 import { chainEndpoint } from '../helpers/chain-endpoint.js';
 import { testContext } from '../helpers/context.js';
@@ -112,15 +112,10 @@ describe.each(CHAIN_IDS)('uniswap v3 quoting on %s', (chain) => {
         const block = await pinBlock(ctx, chain);
         const real: SwapPath = { tokens: [WETH, USDC], fees: [500] };
         const ghost: SwapPath = { tokens: [WETH, DEAD], fees: [100] };
-        const keys = [real, ghost].flatMap((p) => ({
-          token0: p.tokens[0] as Address,
-          token1: p.tokens[1] as Address,
-          fee: p.fees[0] as number,
-        }));
-        const sorted = keys.map((k) =>
-          BigInt(k.token0) < BigInt(k.token1) ? k : { ...k, token0: k.token1, token1: k.token0 },
+        const keys = [real, ghost].map((p) =>
+          poolKey(p.tokens[0] as Address, p.tokens[1] as Address, p.fees[0] as number),
         );
-        const live = await findLivePools(ctx, chain, sorted, block);
+        const live = await findLivePools(ctx, chain, keys, block);
         expect(prunePaths([ghost, real], live)).toEqual([real]);
       });
     });

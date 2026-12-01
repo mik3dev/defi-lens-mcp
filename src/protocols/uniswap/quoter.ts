@@ -13,7 +13,7 @@ import { AppError, toAppError } from '../../lib/errors.js';
 import { isBigint, isString, type Outcome, success } from '../../lib/multicall.js';
 import { quoterV2Abi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
-import { encodePath, type PoolKey, poolKeyId, type SwapPath } from './paths.js';
+import { encodePath, type PoolKey, poolKey, poolKeyId, type SwapPath } from './paths.js';
 import { isSlot0 } from './pool.js';
 
 export interface LivePool {
@@ -133,8 +133,7 @@ function hopKeys(path: SwapPath): { key: string; tokenIn: Address }[] {
     const a = path.tokens[i];
     const b = path.tokens[i + 1];
     if (a === undefined || b === undefined) return [];
-    const [token0, token1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a];
-    return [{ key: poolKeyId({ token0, token1, fee }), tokenIn: a }];
+    return [{ key: poolKeyId(poolKey(a, b, fee)), tokenIn: a }];
   });
 }
 

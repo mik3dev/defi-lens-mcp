@@ -43,7 +43,8 @@ export function enumeratePaths(
   return [...direct, ...viaHubs];
 }
 
-function poolKey(a: Address, b: Address, fee: number): PoolKey {
+/** The pool of tokens `a` and `b` at `fee`, with token0 < token1 by numeric address. */
+export function poolKey(a: Address, b: Address, fee: number): PoolKey {
   const [token0, token1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a];
   return { token0, token1, fee };
 }
