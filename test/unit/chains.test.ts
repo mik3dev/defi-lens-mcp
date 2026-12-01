@@ -25,8 +25,8 @@ describe('chains', () => {
         nativeSymbol: symbol,
         wrappedNative: wrapped,
         alchemySubdomain: subdomain,
-        hubTokens: [wrapped],
       });
+      expect(m.hubTokens[0]).toBe(wrapped);
       expect(m.viemChain.id).toBe(chainId);
       expect(isAddress(m.wrappedNative)).toBe(true);
     }
