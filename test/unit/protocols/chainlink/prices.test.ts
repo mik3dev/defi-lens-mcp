@@ -6,6 +6,7 @@ import type { PinnedBlock } from '../../../../src/lib/blocks.js';
 import { FEEDS } from '../../../../src/protocols/chainlink/feeds.js';
 import {
   getUsdPrices,
+  hasUsdFeed,
   type Price,
   STALE_GRACE_SECONDS,
   staleWarnings,
@@ -64,6 +65,17 @@ async function counted<T>(fn: () => Promise<T>): Promise<[T, number]> {
   const value = await requestScope.run(store, fn);
   return [value, store.upstreamRequests];
 }
+
+describe('hasUsdFeed', () => {
+  it('is true for configured tokens in any address case and the native sentinel, false otherwise', () => {
+    const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+    expect(hasUsdFeed('ethereum', usdc)).toBe(true);
+    expect(hasUsdFeed('ethereum', usdc.toLowerCase() as Address)).toBe(true);
+    expect(hasUsdFeed('ethereum', NATIVE_ADDRESS)).toBe(true);
+    expect(hasUsdFeed('ethereum', '0x000000000000000000000000000000000000dEaD')).toBe(false);
+    expect(hasUsdFeed('base', usdc)).toBe(false);
+  });
+});
 
 describe('toPrice', () => {
   it('scales the answer by the feed decimals and flags staleness past heartbeat + grace', () => {

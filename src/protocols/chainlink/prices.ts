@@ -102,6 +102,11 @@ function uniqueByFeed(configs: FeedConfig[]): FeedConfig[] {
   return [...new Map(configs.map((c) => [lower(c.feed), c])).values()];
 }
 
+/** True when `token` has a configured Chainlink USD feed on `chain` (no RPC). */
+export function hasUsdFeed(chain: ChainId, token: Address): boolean {
+  return FEEDS[chain][lower(token)] !== undefined;
+}
+
 /**
  * Chainlink USD prices at `block`, keyed by the given addresses. null = no feed for the token or the
  * feed could not be read. One multicall of latestRoundData for the distinct feeds not cached for

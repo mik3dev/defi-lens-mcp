@@ -1,0 +1,148 @@
+# Checks 5-6: free-tier coverage with default settings, and the truncated result on arbitrum and base
+#
+# Re-run after gate finding 1 (the lookback is now converted to blocks with the chain's recent average block time,
+# measured over the 1000 blocks before the response block, instead of the configured blockTimeSeconds).
+# Calls: get_large_movements mode "token" on each chain's native USDC (Circle address), minUsd 100000, no
+# lookbackMinutes (default 60), no limit (default 20); LOGS_MAX_BLOCK_RANGE and LOGS_MAX_REQUESTS unset (defaults 10
+# and 30; MAX_LOGS_SCANNED is the constant 20000). Inspector transcripts: stdio-coverage-<chain>-usdc.txt, between
+# 19:33:10 and 19:33:48 UTC. Ethereum LINK with the same defaults (stdio-coverage-ethereum-link.txt, 19:33:58 UTC)
+# shows a default ethereum window that the request budget covers in full.
+#
+# Inspector call results (from the transcripts):
+# chain     block       requested range (blocks)           covered range (blocks)            requests logsScanned truncated  wall (Inspector, incl. server start)
+# ethereum  26537378    26537081-26537378 (298)            26537169-26537378 (210)           21       20114       true (log cap)   9.89 s
+# base      64816138    64798139-64816138 (18000)          64815839-64816138 (300)           30       1809        true (requests)  9.27 s
+# arbitrum  529243357   529230771-529243357 (12587)        529243058-529243357 (300)         30       1526        true (requests)  8.70 s
+# polygon   98298757    98296358-98298757 (2400)           98298458-98298757 (300)           30       5962        true (requests)  9.50 s
+# ethereum LINK 26537381 26537084-26537381 (298)           26537084-26537381 (298)           30       586         false            9.62 s
+#
+# Server log lines: the Inspector CLI does not show server stderr, so the same four USDC calls were made once more,
+# right after (19:35:02-19:35:33 UTC), with a raw stdio JSON-RPC client (initialize, notifications/initialized,
+# tools/call) against node dist/index.js; first line = summary of the response, second = the server's per-call log
+# line, third = wall clock from server spawn to response. upstreamRequests counts every RPC request of the call: the
+# block pin, the block-time sample block, the token read, the Chainlink read, the log requests and one getBlock per
+# distinct movement block.
+# ethereum native USDC 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48, minUsd 100000, defaults
+block 26537387 scan {"requestedFromBlock":"26537090","fromBlock":"26537178","toBlock":"26537387","requests":21,"logsScanned":20034,"truncated":true} movements 20 top 27991600 warnings ["Scanned blocks 26537178–26537387 of the requested 26537090–26537387: too many logs to scan. Shorten lookbackMinutes."]
+{"tool":"get_large_movements","chain":"ethereum","durationMs":"6900","upstreamRequests":"45","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T19:35:09.865Z"}
+wall clock (server spawn to response): 7.54 s
+# base native USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, minUsd 100000, defaults
+block 64816677 scan {"requestedFromBlock":"64798678","fromBlock":"64816378","toBlock":"64816677","requests":30,"logsScanned":1792,"truncated":true} movements 20 top 1267505.909625396 warnings ["Scanned blocks 64816378–64816677 of the requested 64798678–64816677: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS."]
+{"tool":"get_large_movements","chain":"base","durationMs":"7182","upstreamRequests":"47","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T19:35:17.847Z"}
+wall clock (server spawn to response): 7.71 s
+# arbitrum native USDC 0xaf88d065e77c8cC2239327C5EDb3A432268e5831, minUsd 100000, defaults
+block 529243724 scan {"requestedFromBlock":"529231182","fromBlock":"529243425","toBlock":"529243724","requests":30,"logsScanned":892,"truncated":true} movements 1 top 130826.77017541647 warnings ["Scanned blocks 529243425–529243724 of the requested 529231182–529243724: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS."]
+{"tool":"get_large_movements","chain":"arbitrum","durationMs":"6614","upstreamRequests":"35","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T19:35:25.266Z"}
+wall clock (server spawn to response): 7.15 s
+# polygon native USDC 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359, minUsd 100000, defaults
+block 98298828 scan {"requestedFromBlock":"98296429","fromBlock":"98298529","toBlock":"98298828","requests":30,"logsScanned":5944,"truncated":true} movements 4 top 1184859.7675417187 warnings ["Scanned blocks 98298529–98298828 of the requested 98296429–98298828: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS."]
+{"tool":"get_large_movements","chain":"polygon","durationMs":"7510","upstreamRequests":"38","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T19:35:33.580Z"}
+wall clock (server spawn to response): 8.05 s
+
+## Measured block time and time actually covered: block timestamps (cast block <n> -f timestamp) of the response
+## block (pinned), the sample block (pinned - 1000), the requested and covered first blocks.
+## secondsPerBlock = (ts pinned - ts sample) / 1000; lookback blocks = floor(3600 / secondsPerBlock);
+## requested_s / covered_s = seconds from that first block to the response block.
+ETHEREUM pinned 26537378 ts 1796153591 sample 26536378 ts 1796141531 secondsPerBlock 12.06 lookbackBlocks 298 requestedFrom 26537081 ts 1796150015 requested_s 3576 from 26537169 ts 1796151071 covered_s 2520
+BASE pinned 64816138 ts 1796153603 sample 64815138 ts 1796153403 secondsPerBlock 0.2 lookbackBlocks 18000 requestedFrom 64798139 ts 1796150003 requested_s 3600 from 64815839 ts 1796153543 covered_s 60
+ARBITRUM pinned 529243357 ts 1796153612 sample 529242357 ts 1796153326 secondsPerBlock 0.286 lookbackBlocks 12587 requestedFrom 529230771 ts 1796149993 requested_s 3619 from 529243058 ts 1796153528 covered_s 84
+POLYGON pinned 98298757 ts 1796153620 sample 98297757 ts 1796152120 secondsPerBlock 1.5 lookbackBlocks 2400 requestedFrom 98296358 ts 1796150021 requested_s 3599 from 98298458 ts 1796153171 covered_s 449
+ETHEREUM LINK pinned 26537381 ts 1796153627 sample 26536381 ts 1796141567 secondsPerBlock 12.06 lookbackBlocks 298 requestedFrom 26537084 ts 1796150051 requested_s 3576 from 26537084 ts 1796150051 covered_s 3576
+# Consequence: every requested range now spans about 60 minutes (3576-3619 s); before the fix base asked for about
+# 6 minutes, polygon about 45 and arbitrum about 68. The request budget still caps the covered part (check 6).
+
+## Check 6 arithmetic (arbitrum transcript stdio-coverage-arbitrum-usdc.txt; base transcript the same way)
+# arbitrum: pinned 529243357 = toBlock. secondsPerBlock = (1796153612 - 1796153326) / 1000 = 0.286;
+#   lookbackBlocks = floor(3600 / 0.286) = 12587. requested from = 529243357 - 12587 + 1 = 529230771 (tool 529230771).
+#   covered = 10 x 30 = 300 blocks: from = 529243357 - 300 + 1 = 529243058 (tool 529243058). truncated true; warning
+#   names both ranges.
+# base: pinned 64816138; secondsPerBlock = (1796153603 - 1796153403) / 1000 = 0.2; lookbackBlocks = 18000:
+#   requested from = 64816138 - 18000 + 1 = 64798139 (tool 64798139); covered from = 64816138 - 300 + 1 = 64815839
+#   (tool 64815839).
+# polygon: secondsPerBlock 1.5, 2400 blocks: 98298757 - 2400 + 1 = 98296358; 98298757 - 300 + 1 = 98298458 (both
+#   equal to the tool).
+# ethereum USDC (log cap): secondsPerBlock 12.06, 298 blocks: requested 26537378 - 298 + 1 = 26537081 (tool);
+#   21 requests x 10 = 210 blocks: 26537378 - 210 + 1 = 26537169 (tool); logsScanned 20114 >= 20000, so the "too many
+#   logs" warning.
+
+## Check 6 reference: arbitrum USDC Transfer logs over the covered range 529243058-529243357 with cast, 10-block
+## windows (the projected per-log lines are left out; per-window counts and the five largest transfers kept).
+## Chainlink USDC / USD on arbitrum (0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3) at block 529243357:
+$ cast call --block 529243357 0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3 "latestRoundData()(uint80,int256,uint256,uint256,uint80)"   # answer line
+99983328 [9.998e7]
+scan {'requestedFromBlock': '529230771', 'fromBlock': '529243058', 'toBlock': '529243357', 'requests': 30, 'logsScanned': 1526, 'truncated': True}; cast logs in 529243058-529243357: 1526 (tool logsScanned 1526)
+reference transfers >= 100000 USD: 0; tool movements: 0 (limit n/a)
+tool not in reference: []
+reference not in tool: []
+max relative usd difference tool vs amount*price: 0.000e+00
+largest reference values below the threshold: ['39993.33', '39993.33', '39993.33']
+sorted by usd desc: True
+# the largest transfers in the covered range are 40 000 USDC (39 993.33 USD): none reaches the threshold, none returned (correct)
+
+$ cast logs --from-block 529243348 --to-block 529243357 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 16 logs
+$ cast logs --from-block 529243338 --to-block 529243347 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 20 logs
+$ cast logs --from-block 529243328 --to-block 529243337 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 285 logs
+$ cast logs --from-block 529243318 --to-block 529243327 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 13 logs
+$ cast logs --from-block 529243308 --to-block 529243317 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 266 logs
+$ cast logs --from-block 529243298 --to-block 529243307 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 7 logs
+$ cast logs --from-block 529243288 --to-block 529243297 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 13 logs
+$ cast logs --from-block 529243278 --to-block 529243287 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 7 logs
+$ cast logs --from-block 529243268 --to-block 529243277 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 14 logs
+$ cast logs --from-block 529243258 --to-block 529243267 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 13 logs
+$ cast logs --from-block 529243248 --to-block 529243257 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243238 --to-block 529243247 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 9 logs
+$ cast logs --from-block 529243228 --to-block 529243237 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 14 logs
+$ cast logs --from-block 529243218 --to-block 529243227 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243208 --to-block 529243217 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 7 logs
+$ cast logs --from-block 529243198 --to-block 529243207 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 17 logs
+$ cast logs --from-block 529243188 --to-block 529243197 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243178 --to-block 529243187 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243168 --to-block 529243177 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 6 logs
+$ cast logs --from-block 529243158 --to-block 529243167 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243148 --to-block 529243157 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 10 logs
+$ cast logs --from-block 529243138 --to-block 529243147 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 5 logs
+$ cast logs --from-block 529243128 --to-block 529243137 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 11 logs
+$ cast logs --from-block 529243118 --to-block 529243127 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 151 logs
+$ cast logs --from-block 529243108 --to-block 529243117 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 255 logs
+$ cast logs --from-block 529243098 --to-block 529243107 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 15 logs
+$ cast logs --from-block 529243088 --to-block 529243097 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 125 logs
+$ cast logs --from-block 529243078 --to-block 529243087 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 175 logs
+$ cast logs --from-block 529243068 --to-block 529243077 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 13 logs
+$ cast logs --from-block 529243058 --to-block 529243067 --address 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef --json
+# 9 logs
+# total 1526 logs in blocks 529243058-529243357
+# five largest transfers in the covered range (block txHash logIndex rawAmount, 6 decimals):
+529243262 0xb82adeec2634057802206c9aa83d6eff01161ca9e76c62141c4fadd67b4169c8 12 40000000000
+529243262 0xb82adeec2634057802206c9aa83d6eff01161ca9e76c62141c4fadd67b4169c8 13 40000000000
+529243262 0xb82adeec2634057802206c9aa83d6eff01161ca9e76c62141c4fadd67b4169c8 15 40000000000
+529243088 0x28e7c1ebea4fffed04097de717f119e802e897bed780c3b455c3cb90c7cf346c 53 39990000000
+529243237 0xf6e26465653bbea42086a63294696736f9a587c01ae0e37500ecf9991fa3944f 5 37029782521

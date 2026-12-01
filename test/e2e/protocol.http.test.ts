@@ -68,6 +68,7 @@ describe('http protocol', () => {
       const tool = tools.find((t) => t.name === 'get_pool_state');
       expect(tools.map((t) => t.name)).toEqual([
         'get_aave_positions',
+        'get_large_movements',
         'get_pool_state',
         'get_swap_quote',
         'get_token_balances',
