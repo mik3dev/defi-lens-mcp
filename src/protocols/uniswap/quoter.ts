@@ -13,6 +13,7 @@ import { AppError, toAppError } from '../../lib/errors.js';
 import { isBigint, isString, type Outcome, success } from '../../lib/multicall.js';
 import { quoterV2Abi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
+import { isExecutionRevert } from './collects.js';
 import { encodePath, type PoolKey, poolKey, poolKeyId, type SwapPath } from './paths.js';
 import { isSlot0 } from './pool.js';
 
@@ -145,34 +146,74 @@ export function prunePaths(paths: SwapPath[], live: Map<string, LivePool>): Swap
 const isQuote = (v: unknown): v is readonly [bigint, unknown, unknown, bigint] =>
   Array.isArray(v) && v.length === 4 && isBigint(v[0]) && isBigint(v[3]);
 
+const quoteCall = (chain: ChainId, path: SwapPath, amountIn: bigint) => ({
+  address: UNISWAP_V3[chain].quoterV2,
+  abi: quoterV2Abi,
+  functionName: 'quoteExactInput',
+  args: [encodePath(path), amountIn],
+});
+
+/**
+ * The quote of one outcome; null when that call failed by execution. viem reports a chunk whose
+ * eth_call reverted as a failure of every call in it, so an execution failure is either the path's
+ * own revert or the chunk's (gas cap): both are worth a re-quote alone. A failed request (HTTP,
+ * timeout, network) throws its UPSTREAM_* AppError through `success`.
+ */
+function toQuote(path: SwapPath, outcome: Outcome | undefined): PathQuote | null {
+  if (outcome?.status === 'failure' && isExecutionRevert(outcome.error)) return null;
+  const quote = success(outcome, isQuote);
+  return quote ? { path, amountOut: quote[0], gasEstimate: quote[3] } : null;
+}
+
+/**
+ * One path quoted on its own, in a single-call multicall: a lone swap has the whole eth_call gas
+ * cap. null when it fails (a revert, which is how QuoterV2 reports a path it cannot fill).
+ */
+async function quoteAlone(
+  client: PublicClient,
+  chain: ChainId,
+  path: SwapPath,
+  amountIn: bigint,
+  block: PinnedBlock,
+): Promise<PathQuote | null> {
+  const [outcome] = await multicall(client, block, [quoteCall(chain, path, amountIn)]);
+  return toQuote(path, outcome);
+}
+
+/** One quote per path of `chunk`; a path that failed in the chunk is retried alone (null if it fails again). */
 async function quoteChunk(
   client: PublicClient,
   chain: ChainId,
   chunk: readonly SwapPath[],
   amountIn: bigint,
   block: PinnedBlock,
-): Promise<PathQuote[]> {
+): Promise<(PathQuote | null)[]> {
   const outcomes = await multicall(
     client,
     block,
-    chunk.map((path) => ({
-      address: UNISWAP_V3[chain].quoterV2,
-      abi: quoterV2Abi,
-      functionName: 'quoteExactInput',
-      args: [encodePath(path), amountIn],
-    })),
+    chunk.map((path) => quoteCall(chain, path, amountIn)),
   );
-  return chunk.flatMap((path, i) => {
-    const quote = success(outcomes[i], isQuote);
-    return quote ? [{ path, amountOut: quote[0], gasEstimate: quote[3] }] : [];
-  });
+  return Promise.all(
+    chunk.map(
+      async (path, i) =>
+        toQuote(path, outcomes[i]) ?? quoteAlone(client, chain, path, amountIn, block),
+    ),
+  );
+}
+
+export interface QuotedPaths {
+  quotes: PathQuote[];
+  /** Paths that could not be quoted, even alone. */
+  failed: number;
 }
 
 /**
  * QuoterV2 `quoteExactInput` for each path at the pinned block, in multicalls of QUOTE_CHUNK_SIZE
- * issued one after the other. A path whose sub-call fails is omitted (QuoterV2 reverts on a path it
- * cannot fill, which is expected); a transport error of a chunk fails the call with its UPSTREAM_*
- * code. Results keep the input order.
+ * issued one after the other. The swaps of a multicall share one gas cap, so a path that fails
+ * inside its chunk (or every path of a chunk whose eth_call fails with an execution error) is
+ * quoted again alone, in parallel with the others of its chunk. A path that still fails is left
+ * out and counted in `failed`; a transport error fails the call with its UPSTREAM_* code. Quotes
+ * keep the input order.
  */
 export async function quotePaths(
   ctx: AppContext,
@@ -180,14 +221,15 @@ export async function quotePaths(
   paths: SwapPath[],
   amountIn: bigint,
   block: PinnedBlock,
-): Promise<PathQuote[]> {
+): Promise<QuotedPaths> {
   const client = getClient(ctx, chain);
-  const quotes: PathQuote[] = [];
+  const results: (PathQuote | null)[] = [];
   for (let i = 0; i < paths.length; i += QUOTE_CHUNK_SIZE) {
     const chunk = paths.slice(i, i + QUOTE_CHUNK_SIZE);
-    quotes.push(...(await quoteChunk(client, chain, chunk, amountIn, block)));
+    results.push(...(await quoteChunk(client, chain, chunk, amountIn, block)));
   }
-  return quotes;
+  const quotes = results.filter((q): q is PathQuote => q !== null);
+  return { quotes, failed: results.length - quotes.length };
 }
 
 /**

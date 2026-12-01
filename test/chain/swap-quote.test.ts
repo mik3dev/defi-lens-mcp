@@ -87,7 +87,9 @@ describe('get_swap_quote on ethereum', () => {
     for (const o of outs) expect(independent.has(o.toString())).toBe(true);
     expect(out.data.routesEvaluated).toBeGreaterThanOrEqual(outs.length);
     expect(out.data.best.priceImpactPct).toBeLessThan(1);
-    expect(out.data.best.executionPrice).toMatch(/^\d+(\.\d+)?$/);
+    // 1 WETH in: tokenOut per tokenIn is the best raw output over 10^6 (USDC), trailing zeros trimmed.
+    const expectedPrice = toUnits(maxOut(fixture.wethUsdc).toString(), 6).replace(/\.?0+$/, '');
+    expect(out.data.best.executionPrice).toBe(expectedPrice);
     expect(out.data.amountInUsd).toBeGreaterThan(0);
     expect(out.data.best.amountOutUsd).toBeGreaterThan(0);
     expect(out.data.wrappedNativeUsed).toBe(false);

@@ -64,18 +64,22 @@ export function usdValue(raw: bigint, decimals: number, price: number | null): n
 const MAX_RAW_AMOUNT = 2n ** 128n; // QuoterV2 amounts are uint128-bounded in practice
 const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
 
+/** Throws INVALID_INPUT unless `value` is a plain decimal string (digits, optional fraction). */
+export function assertPlainDecimal(value: string, field: string): void {
+  if (PLAIN_DECIMAL.test(value)) return;
+  throw new AppError(
+    'INVALID_INPUT',
+    `${field} must be a plain decimal number such as "1.5" (no sign, exponent, separator or spaces)`,
+  );
+}
+
 /**
  * Raw units of a plain decimal string (digits with an optional fractional part; no sign, exponent,
  * separator, hex or whitespace). Throws INVALID_INPUT for malformed, zero, over-precise (more than
  * `decimals` decimal places) and too large (raw >= 2^128) values.
  */
 export function parseAmount(value: string, decimals: number, field: string): bigint {
-  if (!PLAIN_DECIMAL.test(value)) {
-    throw new AppError(
-      'INVALID_INPUT',
-      `${field} must be a plain decimal number such as "1.5" (no sign, exponent, separator or spaces)`,
-    );
-  }
+  assertPlainDecimal(value, field);
   const [whole = '', fraction = ''] = value.split('.');
   if (fraction.length > decimals) {
     throw new AppError(

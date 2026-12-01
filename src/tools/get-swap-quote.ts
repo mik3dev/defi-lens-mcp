@@ -5,7 +5,14 @@ import { CHAINS, type ChainId, NATIVE_ADDRESS } from '../chains.js';
 import type { AppContext } from '../context.js';
 import { type PinnedBlock, pinBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
-import { type Amount, formatRatio, parseAmount, toAmount, usdValue } from '../lib/format.js';
+import {
+  type Amount,
+  assertPlainDecimal,
+  formatRatio,
+  parseAmount,
+  toAmount,
+  usdValue,
+} from '../lib/format.js';
 import { getUsdPrices, type Price, staleWarnings } from '../protocols/chainlink/prices.js';
 import { readTokens, type TokenInfo } from '../protocols/erc20/tokens.js';
 import { FEE_TIERS } from '../protocols/uniswap/addresses.js';
@@ -44,6 +51,7 @@ const MAX_SLIPPAGE_BPS = 5000;
 const BPS_DENOMINATOR = 10_000n;
 const MAX_ALTERNATIVES = 3;
 const HIGH_IMPACT_PCT = 5;
+const MAX_AMOUNT_LENGTH = 100;
 
 const DESCRIPTION = [
   'Quote for swapping an exact input amount on Uniswap v3 (Uniswap v3 only) at the latest block:',
@@ -59,6 +67,7 @@ const DESCRIPTION = [
   "quoted output against the pools' mid-price output (fees excluded from the mid price).",
   'amountInUsd and amountOutUsd use Chainlink USD feeds and are null for a token without a feed.',
   'feeTier is in hundredths of a basis point (500 = 0.05%).',
+  'The quote does not account for fee-on-transfer (taxed) tokens: for those the output is overstated.',
   UNTRUSTED_SYMBOLS_NOTE,
 ].join(' ');
 
@@ -70,7 +79,10 @@ const inputSchema = z.object({
   tokenOut: addressSchema.describe(
     'Token to buy (the native token sentinel is quoted as wrapped native)',
   ),
-  amountIn: z.string().describe('Exact amount to sell, a plain decimal in token units, e.g. "1.5"'),
+  amountIn: z
+    .string()
+    .max(MAX_AMOUNT_LENGTH)
+    .describe('Exact amount to sell, a plain decimal in token units, e.g. "1.5"'),
   slippageBps: z
     .number()
     .int()
@@ -160,7 +172,10 @@ export function rankQuotes(quotes: PathQuote[]): PathQuote[] {
 
 function parseInput(input: SwapQuoteInput): ParsedInput {
   const parsed = inputSchema.safeParse(input);
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    assertPlainDecimal(parsed.data.amountIn, 'amountIn'); // shape only: no RPC for garbage
+    return parsed.data;
+  }
   const issues = parsed.error.issues
     .map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message))
     .join('; ');
@@ -231,16 +246,16 @@ function toRoute(quote: PathQuote, rc: RouteContext): Route {
   };
 }
 
-/** Quoted paths, best first; a quote that pays nothing is not a route. */
+/** Quoted paths, best first (a quote that pays nothing is not a route), and how many could not be quoted. */
 async function quoteRanked(
   ctx: AppContext,
   chain: ChainId,
   paths: SwapPath[],
   amountIn: bigint,
   block: PinnedBlock,
-): Promise<PathQuote[]> {
-  const quotes = await quotePaths(ctx, chain, paths, amountIn, block);
-  return rankQuotes(quotes.filter((q) => q.amountOut > 0n));
+): Promise<{ ranked: PathQuote[]; failed: number }> {
+  const { quotes, failed } = await quotePaths(ctx, chain, paths, amountIn, block);
+  return { ranked: rankQuotes(quotes.filter((q) => q.amountOut > 0n)), failed };
 }
 
 /** Descriptors of every token on the returned routes (hubs included), keyed by lowercase address. */
@@ -320,14 +335,19 @@ async function livePaths(
   return { paths, live };
 }
 
-function warningsOf(best: Route, prices: Map<Address, Price | null>, sel: Selection): string[] {
+function warningsOf(
+  best: Route,
+  prices: Map<Address, Price | null>,
+  sel: Selection,
+  unquoted: string[],
+): string[] {
   const symbols = new Map([
     [sel.tokenIn.address, sel.tokenIn.symbol],
     [sel.tokenOut.address, sel.tokenOut.symbol],
   ]);
   const impact =
     best.priceImpactPct > HIGH_IMPACT_PCT ? [`High price impact: ${best.priceImpactPct}%.`] : [];
-  return [...impact, ...staleWarnings(prices, symbols)];
+  return [...impact, ...unquoted, ...staleWarnings(prices, symbols)];
 }
 
 export async function getSwapQuote(
@@ -341,7 +361,7 @@ export async function getSwapQuote(
   const sel = await selectTokens(ctx, chain, addresses, block);
   const amountIn = parseAmount(parsed.amountIn, sel.tokenIn.decimals, 'amountIn');
   const { paths, live } = await livePaths(ctx, chain, sel, block);
-  const ranked = await quoteRanked(ctx, chain, paths, amountIn, block);
+  const { ranked, failed } = await quoteRanked(ctx, chain, paths, amountIn, block);
   const shown = ranked.slice(0, 1 + MAX_ALTERNATIVES);
   if (shown.length === 0) throw noRoute(sel.tokenIn, sel.tokenOut);
   const prices = await getUsdPrices(ctx, chain, [sel.tokenIn.address, sel.tokenOut.address], block);
@@ -372,7 +392,13 @@ export async function getSwapQuote(
     best,
     alternatives,
   };
-  return ok(chain, block, data, warningsOf(best, prices, sel));
+  const unquoted =
+    failed > 0
+      ? [
+          `${failed} of ${paths.length} candidate routes could not be quoted; a better route may exist.`,
+        ]
+      : [];
+  return ok(chain, block, data, warningsOf(best, prices, sel, unquoted));
 }
 
 export function register(server: McpServer, ctx: AppContext): void {

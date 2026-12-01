@@ -25,7 +25,12 @@ import {
   quotePaths,
 } from '../../../../src/protocols/uniswap/quoter.js';
 import { testContext } from '../../../helpers/context.js';
-import { type FakeChain, type FakeContract, startFakeChain } from '../../../helpers/fake-chain.js';
+import {
+  type DirectReply,
+  type FakeChain,
+  type FakeContract,
+  startFakeChain,
+} from '../../../helpers/fake-chain.js';
 import { FACTORY, Q96, USDC, WETH } from '../../../helpers/uniswap-fake.js';
 
 const BLOCK: PinnedBlock = { number: 21_000_000n, timestamp: 1_700_000_000n };
@@ -308,15 +313,17 @@ describe('quotePaths', () => {
 
   it('issues 3 multicalls for 25 paths, in order, at the pinned block', async () => {
     const ctx = await start();
-    const quotes = await quotePaths(ctx, 'ethereum', paths, 1_000n, BLOCK);
+    const { quotes, failed } = await quotePaths(ctx, 'ethereum', paths, 1_000n, BLOCK);
     expect(chain?.callBlocks).toEqual([BLOCK.number, BLOCK.number, BLOCK.number]);
+    expect(failed).toBe(0);
     expect(quotes.map((q) => q.path)).toEqual(paths);
     expect(quotes[0]).toEqual({ path: paths[0], amountOut: 100_000n, gasEstimate: 90_000n });
   });
 
-  it('omits the paths whose call failed and keeps the input order', async () => {
+  it('omits the paths that still fail alone, counts them and keeps the input order', async () => {
     const ctx = await start(new Set([101, 112, 124]));
-    const quotes = await quotePaths(ctx, 'ethereum', paths, 1_000n, BLOCK);
+    const { quotes, failed } = await quotePaths(ctx, 'ethereum', paths, 1_000n, BLOCK);
+    expect(failed).toBe(3);
     expect(quotes.length).toBe(22);
     expect(quotes.map((q) => q.path.fees[0])).toEqual(
       paths.map((p) => p.fees[0]).filter((f) => ![101, 112, 124].includes(f as number)),
@@ -325,7 +332,7 @@ describe('quotePaths', () => {
 
   it('returns nothing and issues no request for no paths', async () => {
     const ctx = await start();
-    expect(await quotePaths(ctx, 'ethereum', [], 1_000n, BLOCK)).toEqual([]);
+    expect(await quotePaths(ctx, 'ethereum', [], 1_000n, BLOCK)).toEqual({ quotes: [], failed: 0 });
     expect(chain?.callBlocks.length).toBe(0);
   });
 
@@ -346,6 +353,72 @@ describe('quotePaths', () => {
     const path = pathN(0);
     await quotePaths(ctx, 'ethereum', [path], 1_000n, BLOCK);
     expect(seen[0]?.toLowerCase()).toContain(encodePath(path).slice(2));
+  });
+
+  /** Fees whose sub-call reverts only when batched with others (the shared gas cap), not alone. */
+  async function startCrowded(batchedFail: ReadonlySet<number>, wholeChunk?: () => DirectReply) {
+    const inner = quoter();
+    let batchSize = 0;
+    chain = await startFakeChain({
+      blockNumber: BLOCK.number,
+      contracts: {
+        [QUOTER]: {
+          respond: (data) => {
+            const { args } = decodeFunctionData({ abi: quoteAbi, data });
+            const fee = Number(BigInt(`0x${(args[0] as Hex).slice(42, 48)}`));
+            return batchSize > 1 && batchedFail.has(fee) ? undefined : inner.respond?.(data);
+          },
+        },
+      },
+      multicall: (calls) => {
+        batchSize = calls.length;
+        return batchSize > 1 ? wholeChunk?.() : undefined;
+      },
+    });
+    return testContext({ ethereum: chain.rpcUrl });
+  }
+  const quoteAbi = [
+    {
+      type: 'function',
+      name: 'quoteExactInput',
+      stateMutability: 'view',
+      inputs: [
+        { name: 'path', type: 'bytes' },
+        { name: 'amountIn', type: 'uint256' },
+      ],
+      outputs: [],
+    },
+  ] as const;
+
+  it('re-quotes a path that failed inside its chunk alone and recovers it', async () => {
+    const ctx = await startCrowded(new Set([103, 104]));
+    const { quotes, failed } = await quotePaths(ctx, 'ethereum', paths.slice(0, 10), 1_000n, BLOCK);
+    expect(failed).toBe(0);
+    expect(quotes.map((q) => q.path)).toEqual(paths.slice(0, 10));
+    expect(quotes[3]?.amountOut).toBe(103_000n);
+    expect(chain?.callBlocks.length).toBe(1 + 2); // the chunk, then one eth_call per failed path
+    expect(chain?.callBlocks.every((b) => b === BLOCK.number)).toBe(true);
+  });
+
+  it('re-quotes each path alone when a whole chunk fails with an execution error', async () => {
+    const reverted = (): DirectReply => ({ error: { code: 3, message: 'execution reverted' } });
+    const ctx = await startCrowded(new Set(), reverted);
+    const { quotes, failed } = await quotePaths(ctx, 'ethereum', paths.slice(0, 4), 1_000n, BLOCK);
+    expect(failed).toBe(0);
+    expect(quotes.map((q) => q.path)).toEqual(paths.slice(0, 4));
+    expect(chain?.callBlocks.length).toBe(1 + 4);
+  });
+
+  it('does not re-quote after a transport error of a chunk (HTTP 500 answer)', async () => {
+    const ctx = await startCrowded(new Set(), () => {
+      throw new Error('boom');
+    });
+    await expect(
+      quotePaths(ctx, 'ethereum', paths.slice(0, 4), 1_000n, BLOCK),
+    ).rejects.toMatchObject({
+      code: 'UPSTREAM_ERROR',
+    });
+    expect(chain?.callBlocks.length).toBeLessThanOrEqual(3); // viem's own retries of the chunk only
   });
 
   it('fails the call on a transport error of a chunk', async () => {

@@ -60,7 +60,9 @@ describe.each(CHAIN_IDS)('uniswap v3 quoting on %s', (chain) => {
     expect(block.number.toString()).toBe(expected.block);
     const usdc = `0x${expected.path.slice(-40)}` as Address;
     const direct: SwapPath = { tokens: [wrapped, usdc], fees: [500] };
-    const [quote] = await quotePaths(ctx, chain, [direct], BigInt(expected.amountIn), block);
+    const {
+      quotes: [quote],
+    } = await quotePaths(ctx, chain, [direct], BigInt(expected.amountIn), block);
     expect(quote?.amountOut).toBe(BigInt(expected.amountOut));
     expect(quote?.gasEstimate).toBeGreaterThan(0n);
   });
@@ -88,7 +90,9 @@ describe.each(CHAIN_IDS)('uniswap v3 quoting on %s', (chain) => {
         if (!hop) throw new Error('fixture has no twoHop');
         const block = await pinBlock(ctx, chain);
         const path: SwapPath = { tokens: hop.tokens, fees: hop.fees };
-        const [quote] = await quotePaths(ctx, chain, [path], BigInt(hop.amountIn), block);
+        const {
+          quotes: [quote],
+        } = await quotePaths(ctx, chain, [path], BigInt(hop.amountIn), block);
         expect(quote?.amountOut).toBe(BigInt(hop.amountOut));
         expect(quote?.gasEstimate).toBeGreaterThan(0n);
       });
@@ -97,13 +101,14 @@ describe.each(CHAIN_IDS)('uniswap v3 quoting on %s', (chain) => {
         const block = await pinBlock(ctx, chain);
         const real: SwapPath = { tokens: [WETH, USDC], fees: [500] };
         const ghost: SwapPath = { tokens: [WETH, DEAD], fees: [100] };
-        const quotes = await quotePaths(
+        const { quotes, failed } = await quotePaths(
           ctx,
           chain,
           [ghost, real],
           BigInt(expected.amountIn),
           block,
         );
+        expect(failed).toBe(1);
         expect(quotes.map((q) => q.path)).toEqual([real]);
         expect(quotes[0]?.amountOut).toBe(BigInt(expected.amountOut));
       });

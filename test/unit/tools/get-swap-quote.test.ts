@@ -23,6 +23,7 @@ import {
 } from '../../../src/tools/get-swap-quote.js';
 import { testContext } from '../../helpers/context.js';
 import { type FakeChain, type FakeContract, startFakeChain } from '../../helpers/fake-chain.js';
+import { startRpcServer } from '../../helpers/rpc-server.js';
 import { FACTORY, fakePool, fakeTokens, POOL, USDC, WETH } from '../../helpers/uniswap-fake.js';
 
 const A: Address = '0x00000000000000000000000000000000000000a1';
@@ -88,6 +89,29 @@ describe('getSwapQuote input rules', () => {
       });
     }
   });
+});
+
+describe('getSwapQuote amountIn shape', () => {
+  const malformed = ['abc', '1e5', '-1', '1,5', ' 1', '0x10', '1.', '.5', '', 'x'.repeat(101)];
+
+  it.each(malformed)(
+    'rejects %j with INVALID_INPUT before any upstream request',
+    async (amountIn) => {
+      let requests = 0;
+      const server = await startRpcServer(() => {
+        requests += 1;
+        return { error: { code: -32601, message: 'unexpected request' } };
+      });
+      try {
+        const ctx = testContext({ ethereum: server.rpcUrl });
+        const input = { chain: 'ethereum', tokenIn: WETH, tokenOut: USDC, amountIn } as const;
+        await expect(getSwapQuote(ctx, input)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+        expect(requests).toBe(0);
+      } finally {
+        await server.stop();
+      }
+    },
+  );
 });
 
 describe('get_swap_quote registration', () => {
@@ -191,6 +215,7 @@ describe('getSwapQuote against a fake chain', () => {
     const ctx = await start([500], () => 2_000_000_000n); // 19.9600% below the mid-price output
     const result = await getSwapQuote(ctx, input());
     expect(result.data.best.priceImpactPct).toBe(19.96);
+    expect(result.data.best.executionPrice).toBe('2000'); // 2 000 000 000 raw USDC / 1 WETH
     expect(result.warnings).toEqual(['High price impact: 19.96%.']);
   });
 
@@ -215,6 +240,21 @@ describe('getSwapQuote against a fake chain', () => {
     expect(data.routesEvaluated).toBe(2);
     expect(data.best.hops.map((h) => h.feeTier)).toEqual([3000]);
     expect(data.alternatives).toEqual([]);
+  });
+
+  it('warns with the counts when some routes could not be quoted', async () => {
+    const ctx = await start([100, 500, 3000], (fee) => (fee === 500 ? MID_OUT : undefined));
+    const { data, warnings } = await getSwapQuote(ctx, input());
+    expect(data.routesEvaluated).toBe(3);
+    expect(warnings).toEqual([
+      '2 of 3 candidate routes could not be quoted; a better route may exist.',
+    ]);
+  });
+
+  it('adds no unquoted-routes warning when every route was quoted', async () => {
+    const ctx = await start([500, 3000], () => MID_OUT);
+    const { warnings } = await getSwapQuote(ctx, input());
+    expect(warnings).toEqual([]);
   });
 
   it('quotes the native sentinel as tokenOut as wrapped native', async () => {
