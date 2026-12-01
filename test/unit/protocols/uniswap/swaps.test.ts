@@ -41,7 +41,7 @@ const ONE = 10n ** 18n;
 
 describe('swapMovements', () => {
   it('decodes legs ordered [token0, token1] with trader-side directions', () => {
-    const [m] = swapMovements([swapLog(ONE, -2_000_000000n)], pool, 2000, 1);
+    const [m] = swapMovements([swapLog(ONE, -2_000_000000n)], pool, 2000, 1.1);
     expect(m).toEqual({
       kind: 'swap',
       txHash: TX,
@@ -58,9 +58,17 @@ describe('swapMovements', () => {
   });
 
   it('uses absolute amounts and sold token1 when token0 is bought', () => {
-    const [m] = swapMovements([swapLog(-ONE, 2_000_000000n)], pool, 2000, 1);
+    const [m] = swapMovements([swapLog(-ONE, 2_000_000000n)], pool, 2000, 1.1);
     expect(m?.legs.map((l) => l.direction)).toEqual(['bought', 'sold']);
-    expect(m?.usd).toBe(2000);
+    // sold token1 (2000 USDC at 1.1) wins over the bought token0 leg (2000)
+    expect(m?.usd).toBeCloseTo(2200, 6);
+  });
+
+  it('uses the sold leg when both legs are priced and differ', () => {
+    const [sold0] = swapMovements([swapLog(ONE, -2_000_000000n)], pool, 2000, 1.1);
+    expect(sold0?.usd).toBe(2000); // bought leg would be 2200
+    const [sold1] = swapMovements([swapLog(-ONE, 2_000_000000n)], pool, 2000, 1.1);
+    expect(sold1?.usd).toBeCloseTo(2200, 6); // bought leg would be 2000
   });
 
   it('falls back to the bought leg when the sold token is unpriced', () => {
