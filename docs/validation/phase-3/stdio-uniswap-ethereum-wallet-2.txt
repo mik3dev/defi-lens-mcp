@@ -1,0 +1,113 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=ethereum --tool-arg address=0xc89590b304B88d0e7CBaDF6C6e7b1cBEe1845847
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 4.39 s, finished 14:43:03 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26528765\",\"blockTimestamp\":\"2026-11-30T14:42:59.000Z\",\"data\":{\"address\":\"0xc89590b304B88d0e7CBaDF6C6e7b1cBEe1845847\",\"totalNfts\":4,\"positions\":[{\"tokenId\":\"1350585\",\"pool\":\"0xc7bBeC68d12a0d1830360F8Ec58fA599bA1b0e9b\",\"token0\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-202745,\"tickUpper\":-195456,\"currentTick\":-202259,\"inRange\":true,\"priceLower\":\"1567.96640194\",\"priceUpper\":\"3249.96118046\",\"priceCurrent\":\"1646.18087831\",\"amount0\":{\"raw\":\"38983830874707465076\",\"formatted\":\"38.983830874707465076\",\"decimals\":18},\"amount1\":{\"raw\":\"5352501327\",\"formatted\":\"5352.501327\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"795733785046068\",\"formatted\":\"0.000795733785046068\",\"decimals\":18},\"unclaimedFees1\":{\"raw\":\"1383000\",\"formatted\":\"1.383\",\"decimals\":6},\"valueUsd\":69514.92473030058,\"unclaimedFeesUsd\":2.6914673427886626},{\"tokenId\":\"1350591\",\"pool\":\"0x4585FE77225b41b697C938B018E2Ac67Ac5a20c0\",\"token0\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"token1\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":500,\"tickLower\":262850,\"tickUpper\":267680,\"currentTick\":266126,\"inRange\":true,\"priceLower\":\"25.9931985006\",\"priceUpper\":\"42.132135341\",\"priceCurrent\":\"36.0703817639\",\"amount0\":{\"raw\":\"39145642\",\"formatted\":\"0.39145642\",\"decimals\":8},\"amount1\":{\"raw\":\"28550716281595552485\",\"formatted\":\"28.550716281595552485\",\"decimals\":18},\"unclaimedFees0\":{\"raw\":\"462\",\"formatted\":\"0.00000462\",\"decimals\":8},\"unclaimedFees1\":{\"raw\":\"76497982196650\",\"formatted\":\"0.00007649798219665\",\"decimals\":18},\"valueUsd\":null,\"unclaimedFeesUsd\":null}],\"totalValueUsd\":69514.92473030058},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26528765",
+    "blockTimestamp": "2026-11-30T14:42:59.000Z",
+    "data": {
+      "address": "0xc89590b304B88d0e7CBaDF6C6e7b1cBEe1845847",
+      "totalNfts": 4,
+      "positions": [
+        {
+          "tokenId": "1350585",
+          "pool": "0xc7bBeC68d12a0d1830360F8Ec58fA599bA1b0e9b",
+          "token0": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -202745,
+          "tickUpper": -195456,
+          "currentTick": -202259,
+          "inRange": true,
+          "priceLower": "1567.96640194",
+          "priceUpper": "3249.96118046",
+          "priceCurrent": "1646.18087831",
+          "amount0": {
+            "raw": "38983830874707465076",
+            "formatted": "38.983830874707465076",
+            "decimals": 18
+          },
+          "amount1": {
+            "raw": "5352501327",
+            "formatted": "5352.501327",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "795733785046068",
+            "formatted": "0.000795733785046068",
+            "decimals": 18
+          },
+          "unclaimedFees1": {
+            "raw": "1383000",
+            "formatted": "1.383",
+            "decimals": 6
+          },
+          "valueUsd": 69514.92473030058,
+          "unclaimedFeesUsd": 2.6914673427886626
+        },
+        {
+          "tokenId": "1350591",
+          "pool": "0x4585FE77225b41b697C938B018E2Ac67Ac5a20c0",
+          "token0": {
+            "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+            "symbol": "WBTC",
+            "decimals": 8
+          },
+          "token1": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "feeTier": 500,
+          "tickLower": 262850,
+          "tickUpper": 267680,
+          "currentTick": 266126,
+          "inRange": true,
+          "priceLower": "25.9931985006",
+          "priceUpper": "42.132135341",
+          "priceCurrent": "36.0703817639",
+          "amount0": {
+            "raw": "39145642",
+            "formatted": "0.39145642",
+            "decimals": 8
+          },
+          "amount1": {
+            "raw": "28550716281595552485",
+            "formatted": "28.550716281595552485",
+            "decimals": 18
+          },
+          "unclaimedFees0": {
+            "raw": "462",
+            "formatted": "0.00000462",
+            "decimals": 8
+          },
+          "unclaimedFees1": {
+            "raw": "76497982196650",
+            "formatted": "0.00007649798219665",
+            "decimals": 18
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        }
+      ],
+      "totalValueUsd": 69514.92473030058
+    },
+    "warnings": []
+  }
+}

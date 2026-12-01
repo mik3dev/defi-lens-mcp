@@ -149,6 +149,7 @@ Uniswap v3 liquidity positions held directly by an address.
 - **How:** enumerate NFTs on the NonfungiblePositionManager (`balanceOf`, `tokenOfOwnerByIndex`, `positions`); read each pool's `slot0`; compute token amounts from liquidity and price range with an in-repo bigint implementation of Uniswap's tick/liquidity math **[call — avoids pulling the Uniswap SDK and its transitive dependencies for ~100 lines of well-specified math; verified against on-chain values in tests]**; unclaimed fees by simulating `collect` with max amounts as the owner.
 - **Output:** per position: `tokenId`, `pool`, `token0`, `token1`, `feeTier`, `tickLower`, `tickUpper`, `currentTick`, `inRange`, `priceLower`/`priceUpper`/`priceCurrent` (token1 per token0), `amount0`, `amount1`, `unclaimedFees0`, `unclaimedFees1`, USD values.
 - **Limits stated in the tool description:** positions staked in third-party contracts are not owned by the wallet and are not found.
+- **Edge cases (amended at the phase 3 gate):** unclaimed fees are `null`, with a warning, for a position whose simulated `collect` reverts; the other positions and all amounts are still returned. When more positions match than `maxPositions`, the most recently indexed ones are kept, not the most valuable.
 
 ### 5.4 `get_pool_state`
 

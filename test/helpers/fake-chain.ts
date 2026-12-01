@@ -25,11 +25,16 @@ export interface FakeContract {
   respond?: (callData: Hex) => Hex | undefined;
 }
 
+/** Answer to a direct eth_call: return data, or a JSON-RPC error such as an execution revert. */
+export type DirectReply = Hex | { error: { code: number; message: string; data?: Hex } };
+
 export interface FakeChain extends Endpoint {
   /** Block number of every eth_call received, in order. */
   callBlocks: bigint[];
   /** Target of every call inside the received multicalls, in order. */
   callTargets: Address[];
+  /** `from`, `to` and calldata of every eth_call that was not a Multicall3 request, in order. */
+  directCalls: { from: Address | undefined; to: Address; data: Hex }[];
 }
 
 const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
@@ -93,9 +98,15 @@ export async function startFakeChain(opts: {
   ethBalances?: Record<Address, bigint>;
   /** Behaviour of every address absent from `contracts` (default: no code). */
   fallback?: FakeContract;
+  /**
+   * Answers eth_calls that do not go to Multicall3; absent = such a call is an RPC error. Throwing
+   * makes the server answer HTTP 500.
+   */
+  direct?: (call: { from: Address | undefined; to: Address; data: Hex }) => DirectReply;
 }): Promise<FakeChain> {
   const callBlocks: bigint[] = [];
   const callTargets: Address[] = [];
+  const directCalls: { from: Address | undefined; to: Address; data: Hex }[] = [];
   const inner = (target: Address, callData: Hex): CallResult => {
     callTargets.push(target);
     const contract = lookup(opts.contracts, target) ?? opts.fallback;
@@ -119,8 +130,14 @@ export async function startFakeChain(opts: {
       return { result: { number: `0x${opts.blockNumber.toString(16)}`, timestamp } };
     }
     if (method !== 'eth_call') return { error: { code: -32601, message: `fake: ${method}` } };
-    const { data } = p[0] as { data: Hex };
+    const { data, to, from } = p[0] as { data: Hex; to: Address; from?: Address };
     callBlocks.push(hexToBigInt(p[1] as Hex));
+    if (!isAddressEqual(to, MULTICALL3)) {
+      if (!opts.direct) return { error: { code: -32601, message: 'fake: direct eth_call' } };
+      directCalls.push({ from, to, data });
+      const reply = opts.direct({ from, to, data });
+      return typeof reply === 'string' ? { result: reply } : reply;
+    }
     const decoded = decodeFunctionData({ abi: multicall3Abi, data });
     const calls = decoded.args[0] as readonly { target: Address; callData: Hex }[];
     const results = calls.map((c) => inner(c.target, c.callData));
@@ -132,5 +149,5 @@ export async function startFakeChain(opts: {
       }),
     };
   });
-  return { ...server, callBlocks, callTargets };
+  return { ...server, callBlocks, callTargets, directCalls };
 }

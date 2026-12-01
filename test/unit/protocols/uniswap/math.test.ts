@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { sqrtPriceX96ToPrices } from '../../../../src/protocols/uniswap/math.js';
+import {
+  getAmountsForLiquidity,
+  getSqrtRatioAtTick,
+  isInRange,
+  MAX_TICK,
+  MIN_TICK,
+  sqrtPriceX96ToPrices,
+  tickToPrices,
+} from '../../../../src/protocols/uniswap/math.js';
 
 const Q96 = 2n ** 96n;
 
@@ -35,5 +43,80 @@ describe('sqrtPriceX96ToPrices', () => {
 
   it('returns 0 / 0 for an uninitialized pool (sqrtPrice 0)', () => {
     expect(sqrtPriceX96ToPrices(0n, 6, 18)).toEqual({ price0In1: '0', price1In0: '0' });
+  });
+});
+
+describe('getSqrtRatioAtTick', () => {
+  it('matches the TickMath reference values at 0 and the bounds', () => {
+    expect(getSqrtRatioAtTick(0)).toBe(79228162514264337593543950336n);
+    expect(getSqrtRatioAtTick(MIN_TICK)).toBe(4295128739n);
+    expect(getSqrtRatioAtTick(MAX_TICK)).toBe(1461446703485210103287273052203988822378723970342n);
+  });
+
+  it('is monotonically increasing', () => {
+    expect(getSqrtRatioAtTick(-1)).toBeLessThan(getSqrtRatioAtTick(0));
+    expect(getSqrtRatioAtTick(1)).toBeGreaterThan(getSqrtRatioAtTick(0));
+  });
+
+  it('throws RangeError outside the tick range and for non-integers', () => {
+    expect(() => getSqrtRatioAtTick(MAX_TICK + 1)).toThrow(RangeError);
+    expect(() => getSqrtRatioAtTick(MIN_TICK - 1)).toThrow(RangeError);
+    expect(() => getSqrtRatioAtTick(1.5)).toThrow(RangeError);
+    expect(() => getSqrtRatioAtTick(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('getAmountsForLiquidity', () => {
+  const lo = getSqrtRatioAtTick(-600);
+  const hi = getSqrtRatioAtTick(600);
+  const L = 10n ** 18n;
+
+  it('is all token0 below the range', () => {
+    const r = getAmountsForLiquidity(getSqrtRatioAtTick(-1200), lo, hi, L);
+    expect(r.amount1).toBe(0n);
+    expect(r.amount0).toBeGreaterThan(0n);
+  });
+
+  it('is all token1 above the range', () => {
+    const r = getAmountsForLiquidity(getSqrtRatioAtTick(1200), lo, hi, L);
+    expect(r.amount0).toBe(0n);
+    expect(r.amount1).toBeGreaterThan(0n);
+  });
+
+  it('holds both tokens in range, equal for a symmetric range at tick 0', () => {
+    const mid = getAmountsForLiquidity(getSqrtRatioAtTick(0), lo, hi, L);
+    expect(mid.amount0).toBeGreaterThan(0n);
+    expect(mid.amount1).toBeGreaterThan(0n);
+    expect(mid.amount0).toBe(mid.amount1);
+  });
+
+  it('returns zero amounts for zero liquidity', () => {
+    expect(getAmountsForLiquidity(getSqrtRatioAtTick(0), lo, hi, 0n)).toEqual({
+      amount0: 0n,
+      amount1: 0n,
+    });
+  });
+
+  it('accepts bounds in either order', () => {
+    const p = getSqrtRatioAtTick(0);
+    expect(getAmountsForLiquidity(p, hi, lo, L)).toEqual(getAmountsForLiquidity(p, lo, hi, L));
+  });
+});
+
+describe('tickToPrices', () => {
+  it('is 1 at tick 0 with equal decimals', () => {
+    expect(tickToPrices(0, 18, 18).price0In1).toBe('1');
+  });
+
+  it('adjusts for decimals', () => {
+    expect(tickToPrices(0, 6, 18).price0In1).toBe('0.000000000001');
+  });
+});
+
+describe('isInRange', () => {
+  it('treats tickLower as inclusive and tickUpper as exclusive', () => {
+    expect(isInRange(10, 0, 10)).toBe(false);
+    expect(isInRange(0, 0, 10)).toBe(true);
+    expect(isInRange(-1, 0, 10)).toBe(false);
   });
 });

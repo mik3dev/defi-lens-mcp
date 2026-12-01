@@ -2,7 +2,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/
 import type { Address } from 'viem';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHAINS } from '../../src/chains.js';
-import { AAVE_WALLETS, DISCOVERY_WALLET } from '../fixtures/wallets.js';
+import { AAVE_WALLETS, DISCOVERY_WALLET, UNISWAP_WALLETS } from '../fixtures/wallets.js';
 import { chainEndpoint } from '../helpers/chain-endpoint.js';
 import { connectStdio, type StdioSession } from '../helpers/mcp-client.js';
 
@@ -38,6 +38,11 @@ const CASES: ToolCase[] = [
       tokens: [CHAINS.ethereum.wrappedNative, DISCOVERY_WALLET.pricedTokens.USDC],
     },
     fixture: 'e2e-token-balances',
+  },
+  {
+    tool: 'get_uniswap_positions',
+    validArgs: { chain: 'ethereum', address: UNISWAP_WALLETS.owner.ethereum },
+    fixture: 'e2e-uniswap-positions',
   },
 ];
 

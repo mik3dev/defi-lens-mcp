@@ -1,0 +1,157 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=ethereum --tool-arg address=0x32A5Fb05B9F5eb0C64F68affcD1c33EBbe763C26
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 5.18 s, finished 14:42:58 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26528764\",\"blockTimestamp\":\"2026-11-30T14:42:47.000Z\",\"data\":{\"address\":\"0x32A5Fb05B9F5eb0C64F68affcD1c33EBbe763C26\",\"totalNfts\":11,\"positions\":[{\"tokenId\":\"1413256\",\"pool\":\"0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF\",\"token0\":{\"address\":\"0xB58E61C3098d85632Df34EecfB899A1Ed80921cB\",\"symbol\":\"ZCHF\",\"decimals\":18},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-274534,\"tickUpper\":-274454,\"currentTick\":-274563,\"inRange\":false,\"priceLower\":\"1.19601320259\",\"priceUpper\":\"1.20561920068\",\"priceCurrent\":\"1.19257816091\",\"amount0\":{\"raw\":\"586437760341628787953890\",\"formatted\":\"586437.76034162878795389\",\"decimals\":18},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":18},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null},{\"tokenId\":\"1413251\",\"pool\":\"0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF\",\"token0\":{\"address\":\"0xB58E61C3098d85632Df34EecfB899A1Ed80921cB\",\"symbol\":\"ZCHF\",\"decimals\":18},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-274706,\"tickUpper\":-274626,\"currentTick\":-274563,\"inRange\":false,\"priceLower\":\"1.17561869078\",\"priceUpper\":\"1.18506088663\",\"priceCurrent\":\"1.19257816091\",\"amount0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":18},\"amount1\":{\"raw\":\"650646749999\",\"formatted\":\"650646.749999\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":18},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null},{\"tokenId\":\"1404174\",\"pool\":\"0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF\",\"token0\":{\"address\":\"0xB58E61C3098d85632Df34EecfB899A1Ed80921cB\",\"symbol\":\"ZCHF\",\"decimals\":18},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":100,\"tickLower\":-274858,\"tickUpper\":-274352,\"currentTick\":-274563,\"inRange\":true,\"priceLower\":\"1.1578852886\",\"priceUpper\":\"1.21797882549\",\"priceCurrent\":\"1.19257816091\",\"amount0\":{\"raw\":\"55519060364701158941253\",\"formatted\":\"55519.060364701158941253\",\"decimals\":18},\"amount1\":{\"raw\":\"92552537570\",\"formatted\":\"92552.53757\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"20128468094332663077\",\"formatted\":\"20.128468094332663077\",\"decimals\":18},\"unclaimedFees1\":{\"raw\":\"22091577\",\"formatted\":\"22.091577\",\"decimals\":6},\"valueUsd\":null,\"unclaimedFeesUsd\":null}],\"totalValueUsd\":null},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26528764",
+    "blockTimestamp": "2026-11-30T14:42:47.000Z",
+    "data": {
+      "address": "0x32A5Fb05B9F5eb0C64F68affcD1c33EBbe763C26",
+      "totalNfts": 11,
+      "positions": [
+        {
+          "tokenId": "1413256",
+          "pool": "0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF",
+          "token0": {
+            "address": "0xB58E61C3098d85632Df34EecfB899A1Ed80921cB",
+            "symbol": "ZCHF",
+            "decimals": 18
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -274534,
+          "tickUpper": -274454,
+          "currentTick": -274563,
+          "inRange": false,
+          "priceLower": "1.19601320259",
+          "priceUpper": "1.20561920068",
+          "priceCurrent": "1.19257816091",
+          "amount0": {
+            "raw": "586437760341628787953890",
+            "formatted": "586437.76034162878795389",
+            "decimals": 18
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 18
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        },
+        {
+          "tokenId": "1413251",
+          "pool": "0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF",
+          "token0": {
+            "address": "0xB58E61C3098d85632Df34EecfB899A1Ed80921cB",
+            "symbol": "ZCHF",
+            "decimals": 18
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -274706,
+          "tickUpper": -274626,
+          "currentTick": -274563,
+          "inRange": false,
+          "priceLower": "1.17561869078",
+          "priceUpper": "1.18506088663",
+          "priceCurrent": "1.19257816091",
+          "amount0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 18
+          },
+          "amount1": {
+            "raw": "650646749999",
+            "formatted": "650646.749999",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 18
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        },
+        {
+          "tokenId": "1404174",
+          "pool": "0x8E4318E2cb1ae291254B187001a59a1f8ac78cEF",
+          "token0": {
+            "address": "0xB58E61C3098d85632Df34EecfB899A1Ed80921cB",
+            "symbol": "ZCHF",
+            "decimals": 18
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": -274858,
+          "tickUpper": -274352,
+          "currentTick": -274563,
+          "inRange": true,
+          "priceLower": "1.1578852886",
+          "priceUpper": "1.21797882549",
+          "priceCurrent": "1.19257816091",
+          "amount0": {
+            "raw": "55519060364701158941253",
+            "formatted": "55519.060364701158941253",
+            "decimals": 18
+          },
+          "amount1": {
+            "raw": "92552537570",
+            "formatted": "92552.53757",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "20128468094332663077",
+            "formatted": "20.128468094332663077",
+            "decimals": 18
+          },
+          "unclaimedFees1": {
+            "raw": "22091577",
+            "formatted": "22.091577",
+            "decimals": 6
+          },
+          "valueUsd": null,
+          "unclaimedFeesUsd": null
+        }
+      ],
+      "totalValueUsd": null
+    },
+    "warnings": []
+  }
+}

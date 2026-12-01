@@ -54,3 +54,35 @@ export const AAVE_WALLETS: {
   supplierEthereum: '0x83d8b74721fa3B0b7FdfC1F93238a8A0dEF50C0B',
   unusedEthereum: '0xd0123bfa0Bc20306fbecDa51FD802f796042CAe7',
 };
+
+/**
+ * Reference wallets for Uniswap v3 positions (test/chain/uniswap-positions.test.ts); expected values
+ * are in test/fixtures/uniswap-positions.<chain>.json. Each owner was found with `eth_getLogs` for the
+ * position manager's `IncreaseLiquidity` in 10-block windows (the provider's eth_getLogs range limit)
+ * just before the pinned block. For each token id, `ownerOf` at the pinned block gave the owner,
+ * which had to be an EOA (no code) with at most 12 NFTs; the owner's NFTs were then classified at the
+ * pinned block (liquidity or tokens owed, pool tick from slot0) and the first owner fitting the role
+ * was kept:
+ *
+ * - ethereum: one wallet with both an in-range and an out-of-range open position (the search kept the
+ *   first owner with both and at most four open NFTs). `IncreaseLiquidity` in blocks 26_499_624–26_499_633
+ *   (event at 26_499_633, token 1411437). Four NFTs: one in range (1404174), two out of range
+ *   (1411409 holds only token0, 1411437 only token1) and one closed (1411411).
+ * - base: an owner with exactly one open position; `IncreaseLiquidity` in blocks 62_609_382–62_609_391
+ *   (event at 62_609_390, token 6691004). Three NFTs, two of them closed.
+ * - arbitrum: same rule; `IncreaseLiquidity` in blocks 527_781_025–527_781_034 (event at 527_781_030,
+ *   token 5786617). Six NFTs, five of them closed.
+ * - polygon: same rule; `IncreaseLiquidity` in blocks 98_004_251–98_004_260 (event at 98_004_251,
+ *   token 3007967). One NFT.
+ * - emptyEthereum: the freshly generated random address already used as `AAVE_WALLETS.unusedEthereum`
+ *   (no code, nonce 0, no NFTs).
+ */
+export const UNISWAP_WALLETS: { owner: Record<ChainId, Address>; emptyEthereum: Address } = {
+  owner: {
+    ethereum: '0x32A5Fb05B9F5eb0C64F68affcD1c33EBbe763C26',
+    base: '0x430988e53A91B166Ca6a5c318D6dB2AC72CfB894',
+    arbitrum: '0xA41e19CE5268B7D44F5c179c36B3756cE0988807',
+    polygon: '0x042ECee4d4CD87242f089f8fa18fDCb345645951',
+  },
+  emptyEthereum: AAVE_WALLETS.unusedEthereum,
+};

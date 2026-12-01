@@ -1,0 +1,157 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_uniswap_positions --tool-arg chain=ethereum --tool-arg address=0xcA9B664DA69e4871bd01cb5EaB7E02b1E9B34448 --tool-arg includeClosed=true
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.95 s, finished 14:43:18 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26528766\",\"blockTimestamp\":\"2026-11-30T14:43:11.000Z\",\"data\":{\"address\":\"0xcA9B664DA69e4871bd01cb5EaB7E02b1E9B34448\",\"totalNfts\":3,\"positions\":[{\"tokenId\":\"1411815\",\"pool\":\"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":500,\"tickLower\":200670,\"tickUpper\":203030,\"currentTick\":202275,\"inRange\":true,\"priceLower\":\"0.00051826472245\",\"priceUpper\":\"0.000656205734675\",\"priceCurrent\":\"0.000608514662815\",\"amount0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":18},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":18},\"valueUsd\":0,\"unclaimedFeesUsd\":0},{\"tokenId\":\"1411808\",\"pool\":\"0x3416cF6C708Da44DB2624D63ea0AAef7113527C6\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":100,\"tickLower\":8,\"tickUpper\":15,\"currentTick\":10,\"inRange\":true,\"priceLower\":\"1.00080028005\",\"priceUpper\":\"1.00150105045\",\"priceCurrent\":\"1.00106056514\",\"amount0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":0,\"unclaimedFeesUsd\":0},{\"tokenId\":\"1411474\",\"pool\":\"0x7858E59e0C01EA06Df3aF3D20aC7B0003275D4Bf\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"feeTier\":500,\"tickLower\":-20,\"tickUpper\":40,\"currentTick\":7,\"inRange\":true,\"priceLower\":\"0.99800209846\",\"priceUpper\":\"1.00400780988\",\"priceCurrent\":\"1.00070041047\",\"amount0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"amount1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees0\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"unclaimedFees1\":{\"raw\":\"0\",\"formatted\":\"0\",\"decimals\":6},\"valueUsd\":0,\"unclaimedFeesUsd\":0}],\"totalValueUsd\":0},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26528766",
+    "blockTimestamp": "2026-11-30T14:43:11.000Z",
+    "data": {
+      "address": "0xcA9B664DA69e4871bd01cb5EaB7E02b1E9B34448",
+      "totalNfts": 3,
+      "positions": [
+        {
+          "tokenId": "1411815",
+          "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "feeTier": 500,
+          "tickLower": 200670,
+          "tickUpper": 203030,
+          "currentTick": 202275,
+          "inRange": true,
+          "priceLower": "0.00051826472245",
+          "priceUpper": "0.000656205734675",
+          "priceCurrent": "0.000608514662815",
+          "amount0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 18
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 18
+          },
+          "valueUsd": 0,
+          "unclaimedFeesUsd": 0
+        },
+        {
+          "tokenId": "1411808",
+          "pool": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 100,
+          "tickLower": 8,
+          "tickUpper": 15,
+          "currentTick": 10,
+          "inRange": true,
+          "priceLower": "1.00080028005",
+          "priceUpper": "1.00150105045",
+          "priceCurrent": "1.00106056514",
+          "amount0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": 0,
+          "unclaimedFeesUsd": 0
+        },
+        {
+          "tokenId": "1411474",
+          "pool": "0x7858E59e0C01EA06Df3aF3D20aC7B0003275D4Bf",
+          "token0": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "token1": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "feeTier": 500,
+          "tickLower": -20,
+          "tickUpper": 40,
+          "currentTick": 7,
+          "inRange": true,
+          "priceLower": "0.99800209846",
+          "priceUpper": "1.00400780988",
+          "priceCurrent": "1.00070041047",
+          "amount0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "amount1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees0": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "unclaimedFees1": {
+            "raw": "0",
+            "formatted": "0",
+            "decimals": 6
+          },
+          "valueUsd": 0,
+          "unclaimedFeesUsd": 0
+        }
+      ],
+      "totalValueUsd": 0
+    },
+    "warnings": []
+  }
+}
