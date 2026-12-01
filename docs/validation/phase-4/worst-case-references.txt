@@ -1,0 +1,43 @@
+# Check 4: worst-case quote, both tokens non-hub, on a chain with 6 hubs (polygon; arbitrum also has 6)
+#
+# Pair: polygon WETH (PoS bridged, 0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619) -> LINK (0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39),
+# amountIn 1. Neither token is a polygon hub (WPOL, USDC, USDT0, DAI, WBTC, USDC.e), so the tool enumerates every
+# path: 4 direct + 6 hubs x 16 fee pairs = 100 paths over 52 pool keys. Chosen as the pair with the most live paths
+# among the non-hub pairs tried before the gate calls (polygon WETH->LINK 55, WETH->AAVE 55, WETH->wstETH 19;
+# arbitrum ARB->LINK 55, wstETH->ARB 54, ARB->GMX 49).
+# Independent count at the Inspector call's block 98288124 (cast-references.txt, impact-references.txt):
+#   100 paths, 52 pool keys, 50 pools exist, 40 live (liquidity > 0), 55 live paths = routesEvaluated 55;
+#   all 55 quote alone (none reverts), so no re-quote and no "could not be quoted" warning; best = max over all paths.
+# Inspector transcript: stdio-swap-polygon-worst-case.txt, 5.32 s wall clock (Inspector start to exit, server start included).
+#
+# Server log lines (stderr of node dist/index.js; the Inspector CLI does not show server stderr), from the same call
+# made with a raw stdio JSON-RPC client (initialize, notifications/initialized, tools/call) at 15:26 UTC, after the
+# checks 1-3 reference reads and before the check 4 reads, three times in a row; wall clock is server spawn to response:
+block 98288850 routesEvaluated 55 best 185181843361430077499 via LINK/500 impact 0.0226 warnings []
+{"tool":"get_swap_quote","chain":"polygon","durationMs":"3114","upstreamRequests":"12","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T15:26:03.254Z"}
+wall clock (server spawn to response): 3.90 s
+block 98288853 routesEvaluated 55 best 185181843361430077499 via LINK/500 impact 0.0226 warnings []
+{"tool":"get_swap_quote","chain":"polygon","durationMs":"2835","upstreamRequests":"12","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T15:26:06.825Z"}
+wall clock (server spawn to response): 3.32 s
+block 98288855 routesEvaluated 55 best 185181843361430077499 via LINK/500 impact 0.0226 warnings []
+{"tool":"get_swap_quote","chain":"polygon","durationMs":"2954","upstreamRequests":"12","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T15:26:10.518Z"}
+wall clock (server spawn to response): 3.45 s
+# arbitrum ARB (0x912CE59144191C1204E64559FE8253a0e49E6548) -> LINK (0xf97f4df75117a78c1A5a0DBb814Af92458539FB4), 100 ARB:
+block 529189994 routesEvaluated 55 best 1278555905821493313 via WETH/500 > LINK/500 impact 0.0015 warnings []
+{"tool":"get_swap_quote","chain":"arbitrum","durationMs":"2610","upstreamRequests":"12","outcome":"ok","level":"info","msg":"tool call","time":"2026-12-01T15:26:13.849Z"}
+wall clock (server spawn to response): 3.09 s
+#
+# The 12 upstream requests, all sequential: eth_getBlockByNumber (pin), 1 multicall of symbol/decimals for the two
+# tokens, 1 multicall of factory.getPool for the 52 keys, 1 multicall of slot0 + liquidity for the existing pools,
+# 6 QuoterV2 multicalls (55 paths in chunks of 10), 1 multicall of Chainlink latestRoundData/decimals, 1 multicall of
+# symbol/decimals for the hub tokens on the returned routes. No HTTP 429.
+#
+# Theoretical worst case (all from the code at 87c0e36: QUOTE_CHUNK_SIZE 10, RPC timeout 15 s, retryCount 2 with
+# viem's default 150 ms exponential backoff):
+#   paths: 100 (6 hubs, both tokens non-hub), all live -> 10 chunks, issued one after another;
+#   every path failing inside its chunk and again alone -> 10 chunk calls + 100 single re-quotes (in parallel per chunk);
+#   requests: 1 block + 1-2 token reads (bytes32 symbol retry) + 1 getPool + 1 slot0/liquidity + 10 + 100 + 1 prices
+#             + 0-2 hub-token reads = up to 118 requests, each up to 3 attempts -> up to 354 HTTP requests;
+#   sequential steps: 1 + 1-2 + 1 + 1 + 10 x 2 (chunk, then its re-quotes) + 1 + 0-2 = 26-28;
+#   each step up to 3 x 15 s + 0.15 s + 0.3 s = 45.45 s if every attempt times out -> 26-28 x 45.45 s = about 20-21 minutes.
+#   (When every path reverts alone the call ends in NOT_FOUND after the same requests.)

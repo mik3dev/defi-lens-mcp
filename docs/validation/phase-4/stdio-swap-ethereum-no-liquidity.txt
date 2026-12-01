@@ -1,0 +1,13 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_swap_quote --tool-arg chain=ethereum --tool-arg tokenIn=0xe3818504c1B32bF1557b16C238B2E01Fd3149C17 --tool-arg tokenOut=0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 --tool-arg 'amountIn="1000"'
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.12 s, finished 15:07:56 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"code\":\"NOT_FOUND\",\"message\":\"No Uniswap v3 route with liquidity from PLR to WETH\",\"retryable\":false}"
+    }
+  ],
+  "isError": true
+}

@@ -1,0 +1,225 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_swap_quote --tool-arg chain=ethereum --tool-arg tokenIn=0xc00e94Cb662C3520282E6f5717214004A7f26888 --tool-arg tokenOut=0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599 --tool-arg 'amountIn="10"'
+# env: TRANSPORT=stdio, RPC_URL_ETHEREUM/BASE/ARBITRUM/POLYGON and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.60 s, finished 15:07:37 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26536054\",\"blockTimestamp\":\"2026-12-01T15:07:23.000Z\",\"data\":{\"tokenIn\":{\"address\":\"0xc00e94Cb662C3520282E6f5717214004A7f26888\",\"symbol\":\"COMP\",\"decimals\":18},\"tokenOut\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"amountIn\":{\"raw\":\"10000000000000000000\",\"formatted\":\"10\",\"decimals\":18},\"amountInUsd\":null,\"slippageBps\":50,\"wrappedNativeUsed\":false,\"routesEvaluated\":12,\"best\":{\"hops\":[{\"tokenIn\":{\"address\":\"0xc00e94Cb662C3520282E6f5717214004A7f26888\",\"symbol\":\"COMP\",\"decimals\":18},\"tokenOut\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":3000,\"pool\":\"0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6\"},{\"tokenIn\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"tokenOut\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"feeTier\":100,\"pool\":\"0xe6ff8b9A37B0fab776134636D9981Aa778c4e718\"}],\"amountOut\":{\"raw\":\"298638\",\"formatted\":\"0.00298638\",\"decimals\":8},\"minAmountOut\":{\"raw\":\"297144\",\"formatted\":\"0.00297144\",\"decimals\":8},\"amountOutUsd\":null,\"executionPrice\":\"0.000298638\",\"priceImpactPct\":0.6735,\"gasEstimate\":\"209326\"},\"alternatives\":[{\"hops\":[{\"tokenIn\":{\"address\":\"0xc00e94Cb662C3520282E6f5717214004A7f26888\",\"symbol\":\"COMP\",\"decimals\":18},\"tokenOut\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":3000,\"pool\":\"0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6\"},{\"tokenIn\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"tokenOut\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"feeTier\":500,\"pool\":\"0x4585FE77225b41b697C938B018E2Ac67Ac5a20c0\"}],\"amountOut\":{\"raw\":\"298553\",\"formatted\":\"0.00298553\",\"decimals\":8},\"minAmountOut\":{\"raw\":\"297060\",\"formatted\":\"0.0029706\",\"decimals\":8},\"amountOutUsd\":null,\"executionPrice\":\"0.000298553\",\"priceImpactPct\":0.6602,\"gasEstimate\":\"194109\"},{\"hops\":[{\"tokenIn\":{\"address\":\"0xc00e94Cb662C3520282E6f5717214004A7f26888\",\"symbol\":\"COMP\",\"decimals\":18},\"tokenOut\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":3000,\"pool\":\"0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6\"},{\"tokenIn\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"tokenOut\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"feeTier\":3000,\"pool\":\"0xCBCdF9626bC03E24f779434178A73a0B4bad62eD\"}],\"amountOut\":{\"raw\":\"298553\",\"formatted\":\"0.00298553\",\"decimals\":8},\"minAmountOut\":{\"raw\":\"297060\",\"formatted\":\"0.0029706\",\"decimals\":8},\"amountOutUsd\":null,\"executionPrice\":\"0.000298553\",\"priceImpactPct\":0.6605,\"gasEstimate\":\"194145\"},{\"hops\":[{\"tokenIn\":{\"address\":\"0xc00e94Cb662C3520282E6f5717214004A7f26888\",\"symbol\":\"COMP\",\"decimals\":18},\"tokenOut\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"feeTier\":10000,\"pool\":\"0x4786BB29A1589854204A4E62DcbE26a571224c0F\"},{\"tokenIn\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"tokenOut\":{\"address\":\"0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599\",\"symbol\":\"WBTC\",\"decimals\":8},\"feeTier\":500,\"pool\":\"0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16\"}],\"amountOut\":{\"raw\":\"296096\",\"formatted\":\"0.00296096\",\"decimals\":8},\"minAmountOut\":{\"raw\":\"294615\",\"formatted\":\"0.00294615\",\"decimals\":8},\"amountOutUsd\":null,\"executionPrice\":\"0.000296096\",\"priceImpactPct\":0.1464,\"gasEstimate\":\"188786\"}]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26536054",
+    "blockTimestamp": "2026-12-01T15:07:23.000Z",
+    "data": {
+      "tokenIn": {
+        "address": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+        "symbol": "COMP",
+        "decimals": 18
+      },
+      "tokenOut": {
+        "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+        "symbol": "WBTC",
+        "decimals": 8
+      },
+      "amountIn": {
+        "raw": "10000000000000000000",
+        "formatted": "10",
+        "decimals": 18
+      },
+      "amountInUsd": null,
+      "slippageBps": 50,
+      "wrappedNativeUsed": false,
+      "routesEvaluated": 12,
+      "best": {
+        "hops": [
+          {
+            "tokenIn": {
+              "address": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+              "symbol": "COMP",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "feeTier": 3000,
+            "pool": "0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6"
+          },
+          {
+            "tokenIn": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+              "symbol": "WBTC",
+              "decimals": 8
+            },
+            "feeTier": 100,
+            "pool": "0xe6ff8b9A37B0fab776134636D9981Aa778c4e718"
+          }
+        ],
+        "amountOut": {
+          "raw": "298638",
+          "formatted": "0.00298638",
+          "decimals": 8
+        },
+        "minAmountOut": {
+          "raw": "297144",
+          "formatted": "0.00297144",
+          "decimals": 8
+        },
+        "amountOutUsd": null,
+        "executionPrice": "0.000298638",
+        "priceImpactPct": 0.6735,
+        "gasEstimate": "209326"
+      },
+      "alternatives": [
+        {
+          "hops": [
+            {
+              "tokenIn": {
+                "address": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+                "symbol": "COMP",
+                "decimals": 18
+              },
+              "tokenOut": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "feeTier": 3000,
+              "pool": "0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6"
+            },
+            {
+              "tokenIn": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "tokenOut": {
+                "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+                "symbol": "WBTC",
+                "decimals": 8
+              },
+              "feeTier": 500,
+              "pool": "0x4585FE77225b41b697C938B018E2Ac67Ac5a20c0"
+            }
+          ],
+          "amountOut": {
+            "raw": "298553",
+            "formatted": "0.00298553",
+            "decimals": 8
+          },
+          "minAmountOut": {
+            "raw": "297060",
+            "formatted": "0.0029706",
+            "decimals": 8
+          },
+          "amountOutUsd": null,
+          "executionPrice": "0.000298553",
+          "priceImpactPct": 0.6602,
+          "gasEstimate": "194109"
+        },
+        {
+          "hops": [
+            {
+              "tokenIn": {
+                "address": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+                "symbol": "COMP",
+                "decimals": 18
+              },
+              "tokenOut": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "feeTier": 3000,
+              "pool": "0xea4Ba4CE14fdd287f380b55419B1C5b6c3f22ab6"
+            },
+            {
+              "tokenIn": {
+                "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                "symbol": "WETH",
+                "decimals": 18
+              },
+              "tokenOut": {
+                "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+                "symbol": "WBTC",
+                "decimals": 8
+              },
+              "feeTier": 3000,
+              "pool": "0xCBCdF9626bC03E24f779434178A73a0B4bad62eD"
+            }
+          ],
+          "amountOut": {
+            "raw": "298553",
+            "formatted": "0.00298553",
+            "decimals": 8
+          },
+          "minAmountOut": {
+            "raw": "297060",
+            "formatted": "0.0029706",
+            "decimals": 8
+          },
+          "amountOutUsd": null,
+          "executionPrice": "0.000298553",
+          "priceImpactPct": 0.6605,
+          "gasEstimate": "194145"
+        },
+        {
+          "hops": [
+            {
+              "tokenIn": {
+                "address": "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+                "symbol": "COMP",
+                "decimals": 18
+              },
+              "tokenOut": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "feeTier": 10000,
+              "pool": "0x4786BB29A1589854204A4E62DcbE26a571224c0F"
+            },
+            {
+              "tokenIn": {
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "decimals": 6
+              },
+              "tokenOut": {
+                "address": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+                "symbol": "WBTC",
+                "decimals": 8
+              },
+              "feeTier": 500,
+              "pool": "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16"
+            }
+          ],
+          "amountOut": {
+            "raw": "296096",
+            "formatted": "0.00296096",
+            "decimals": 8
+          },
+          "minAmountOut": {
+            "raw": "294615",
+            "formatted": "0.00294615",
+            "decimals": 8
+          },
+          "amountOutUsd": null,
+          "executionPrice": "0.000296096",
+          "priceImpactPct": 0.1464,
+          "gasEstimate": "188786"
+        }
+      ]
+    },
+    "warnings": []
+  }
+}
