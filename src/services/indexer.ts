@@ -127,6 +127,12 @@ export interface AssetTransfers {
   truncated: boolean;
   /** alchemy_getAssetTransfers requests made, both directions. */
   requests: number;
+  /**
+   * Oldest block whose transfers are complete in both directions: the requested fromBlock unless a
+   * direction hit the page cap; then one past the oldest block on that direction's fetched pages
+   * (the largest such bound over truncated directions). Transfers older than this are dropped.
+   */
+  coveredFromBlock: bigint;
 }
 
 const hexQuantity = z.string().regex(/^0x[0-9a-fA-F]{1,64}$/);
@@ -157,6 +163,8 @@ interface DirectionResult {
   transfers: IndexedTransfer[];
   truncated: boolean;
   requests: number;
+  /** Oldest blockNum on the fetched pages, every entry counted; undefined when they were empty. */
+  oldestBlock?: bigint;
 }
 
 async function fetchTransferPage(
@@ -208,16 +216,43 @@ async function collectDirection(
   };
   const transfers: IndexedTransfer[] = [];
   let pageKey: string | undefined;
+  let oldestBlock: bigint | undefined;
   for (let requests = 1; requests <= ASSET_TRANSFER_MAX_PAGES; requests += 1) {
     const page = await fetchTransferPage(
       client,
       pageKey === undefined ? base : { ...base, pageKey },
     );
     transfers.push(...transfersOf(page));
+    oldestBlock = oldestOf(page, oldestBlock);
     pageKey = page.pageKey ?? undefined;
-    if (pageKey === undefined) return { transfers, truncated: false, requests };
+    if (pageKey === undefined) return { transfers, truncated: false, requests, oldestBlock };
   }
-  return { transfers, truncated: true, requests: ASSET_TRANSFER_MAX_PAGES };
+  return { transfers, truncated: true, requests: ASSET_TRANSFER_MAX_PAGES, oldestBlock };
+}
+
+/** Smallest blockNum on `page` and `current`, counting entries transfersOf skips. */
+function oldestOf(page: TransferPage, current: bigint | undefined): bigint | undefined {
+  return page.transfers.reduce<bigint | undefined>((oldest, t) => {
+    const n = BigInt(t.blockNum);
+    return oldest === undefined || n < oldest ? n : oldest;
+  }, current);
+}
+
+/**
+ * First block both directions cover. A capped direction covers only the blocks after the oldest on
+ * its fetched pages (a page boundary can split that block); with no entry at all it covers nothing.
+ */
+function coveredFrom(
+  results: readonly DirectionResult[],
+  fromBlock: bigint,
+  toBlock: bigint,
+): bigint {
+  let covered = fromBlock;
+  for (const r of results.filter((d) => d.truncated)) {
+    const bound = r.oldestBlock === undefined ? toBlock + 1n : r.oldestBlock + 1n;
+    if (bound > covered) covered = bound;
+  }
+  return covered;
 }
 
 /** Newest block first, then uniqueId for a stable order. */
@@ -226,20 +261,26 @@ function byRecency(a: IndexedTransfer, b: IndexedTransfer): number {
   return a.uniqueId < b.uniqueId ? -1 : a.uniqueId > b.uniqueId ? 1 : 0;
 }
 
-function merge(results: readonly DirectionResult[]): AssetTransfers {
+function merge(results: readonly DirectionResult[], coveredFromBlock: bigint): AssetTransfers {
   const unique = new Map<string, IndexedTransfer>();
   for (const t of results.flatMap((r) => r.transfers)) unique.set(t.uniqueId, t);
   return {
-    transfers: [...unique.values()].sort(byRecency),
+    transfers: [...unique.values()]
+      .filter((t) => t.blockNumber >= coveredFromBlock)
+      .sort(byRecency),
     truncated: results.some((r) => r.truncated),
     requests: results.reduce((sum, r) => sum + r.requests, 0),
+    coveredFromBlock,
   };
 }
 
 /**
  * Native and ERC-20 transfers from or to `address` in blocks fromBlock..toBlock, newest first, from
  * the chain's indexer. Each direction is read for at most ASSET_TRANSFER_MAX_PAGES pages; `truncated`
- * is set when either still had a next page. A self-transfer appears once. Throws
+ * is set when either still had a next page. Then only blocks coveredFromBlock..toBlock are complete:
+ * coveredFromBlock is one past the oldest block on a capped direction's fetched pages (the largest
+ * such bound), and transfers of both directions older than it are dropped, so the result never
+ * mixes a complete direction with a partial one. A self-transfer appears once. Throws
  * AppError('INDEXER_NOT_CONFIGURED') without an indexer client; provider failures become AppErrors
  * through toAppError.
  */
@@ -262,7 +303,7 @@ export async function getAssetTransfers(
     const results = await Promise.all(
       directions.map((d) => collectDirection(client, d, address, fromBlock, toBlock)),
     );
-    return merge(results);
+    return merge(results, coveredFrom(results, fromBlock, toBlock));
   } catch (e) {
     throw toAppError(e);
   }

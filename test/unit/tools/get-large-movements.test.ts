@@ -171,7 +171,10 @@ interface Scripted {
   calls: unknown[];
 }
 
-/** An indexer answering alchemy_getAssetTransfers with `transfers` (fromAddress side only). */
+/**
+ * An indexer answering alchemy_getAssetTransfers with `transfers` (fromAddress side only); with
+ * `alwaysMore`, the fromAddress side always has a next page, so it hits the page cap.
+ */
 function scriptedIndexer(transfers: unknown[], alwaysMore = false): Scripted {
   const calls: unknown[] = [];
   const client = createPublicClient({
@@ -182,7 +185,7 @@ function scriptedIndexer(transfers: unknown[], alwaysMore = false): Scripted {
           if (method !== 'alchemy_getAssetTransfers') throw new Error(`unexpected ${method}`);
           calls.push(params[0]);
           const p = params[0] as { fromAddress?: string };
-          const more = alwaysMore ? { pageKey: 'next' } : {};
+          const more = alwaysMore && p.fromAddress ? { pageKey: 'next' } : {};
           return { transfers: p.fromAddress ? transfers : [], ...more };
         },
       },
@@ -431,8 +434,12 @@ describe('getLargeMovements against a fake chain', () => {
     expect(out.warnings).toEqual([]);
   });
 
-  it('warns when the indexer page limit cut the wallet transfers short', async () => {
-    const { client } = scriptedIndexer([indexed(null, 1n, `${HASH(1)}:external`)], true);
+  it('reports the blocks covered when the indexer page limit cut the transfers short', async () => {
+    const transfers = [
+      indexed(USDC, 5_000_000_000n, `${HASH(1)}:log:1`, LATEST - 1n),
+      indexed(USDC, 6_000_000_000n, `${HASH(2)}:log:2`, LATEST - 10n),
+    ];
+    const { client } = scriptedIndexer(transfers, true);
     const ctx = ctxFor(await start(), {}, client);
     const out = await getLargeMovements(ctx, {
       chain: 'ethereum',
@@ -440,9 +447,17 @@ describe('getLargeMovements against a fake chain', () => {
       address: ALICE,
       minUsd: 1,
     });
-    expect(out.data.scan.truncated).toBe(true);
-    expect(out.warnings).toContain(
-      'More transfers exist than the indexer page limit; older ones in the window were not evaluated.',
-    );
+    // The capped direction's last page ends at LATEST-10; that block may be split, so it is dropped.
+    const [covered, requested] = [LATEST - 9n, LATEST - 299n];
+    expect(out.data.scan).toMatchObject({
+      requestedFromBlock: requested.toString(),
+      fromBlock: covered.toString(),
+      toBlock: LATEST.toString(),
+      truncated: true,
+    });
+    expect(out.data.movements.map((m) => m.blockNumber)).toEqual([(LATEST - 1n).toString()]);
+    expect(out.warnings).toEqual([
+      `More transfers exist than the indexer page limit: evaluated blocks ${covered}–${LATEST} of the requested ${requested}–${LATEST}.`,
+    ]);
   });
 });

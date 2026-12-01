@@ -54,9 +54,6 @@ export interface ModeResult {
   warnings: string[];
 }
 
-export const PAGE_LIMIT_WARNING =
-  'More transfers exist than the indexer page limit; older ones in the window were not evaluated.';
-
 const NATIVE_LOG_INDEX = -1;
 const LOG_ID = /:log:(\d+)$/;
 
@@ -244,27 +241,37 @@ export async function walletMode(
   const evaluable = found.transfers.filter((t) => priced.has(lower(t.token)));
   const skipped = found.transfers.length - evaluable.length;
   const movements = evaluable.map((t) => toMovement(t, priced.get(lower(t.token)) as Priced));
+  // Only blocks coveredFromBlock..toBlock are complete when the page cap was hit.
+  const scan: ScanReport = {
+    requestedFromBlock: range.fromBlock,
+    fromBlock: found.coveredFromBlock,
+    toBlock: range.toBlock,
+    requests: found.requests,
+    logsScanned: found.transfers.length,
+    truncated: found.truncated,
+  };
   return {
     source: 'indexer',
     subject: { address: q.subject.address },
     threshold: q.threshold,
     thresholdData: q.threshold,
     movements,
-    scan: {
-      requestedFromBlock: range.fromBlock,
-      fromBlock: range.fromBlock,
-      toBlock: range.toBlock,
-      requests: found.requests,
-      logsScanned: found.transfers.length,
-      truncated: found.truncated,
-    },
+    scan,
     prices,
     symbols: new Map([...priced.values()].map((p) => [p.info.address, p.info.symbol])),
-    warnings: [
-      ...(found.truncated ? [PAGE_LIMIT_WARNING] : []),
-      ...(skipped > 0
-        ? [`${skipped} transfers of tokens without a USD price were not evaluated.`]
-        : []),
-    ],
+    warnings: walletWarnings(scan, skipped),
   };
+}
+
+function walletWarnings(scan: ScanReport, skipped: number): string[] {
+  const { fromBlock, toBlock, requestedFromBlock } = scan;
+  const pageLimit = scan.truncated
+    ? [
+        'More transfers exist than the indexer page limit: evaluated blocks ' +
+          `${fromBlock}–${toBlock} of the requested ${requestedFromBlock}–${toBlock}.`,
+      ]
+    : [];
+  const unpriced =
+    skipped > 0 ? [`${skipped} transfers of tokens without a USD price were not evaluated.`] : [];
+  return [...pageLimit, ...unpriced];
 }

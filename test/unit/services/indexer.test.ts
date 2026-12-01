@@ -338,16 +338,19 @@ describe('getAssetTransfers', () => {
   });
 
   it('orders the merged list by block descending, then uniqueId', async () => {
-    const a = raw(5, { blockNum: '0x10', uniqueId: 'b' });
-    const b = raw(6, { blockNum: '0x10', uniqueId: 'a' });
-    const c = raw(7, { blockNum: '0x20', uniqueId: 'z' });
+    const a = raw(5, { blockNum: '0x70', uniqueId: 'b' });
+    const b = raw(6, { blockNum: '0x70', uniqueId: 'a' });
+    const c = raw(7, { blockNum: '0x80', uniqueId: 'z' });
     const { client } = scriptedTransfers({ from: [[a, b]], to: [[c]] });
     const { transfers } = await run(client);
     expect(transfers.map((t) => t.uniqueId)).toEqual(['z', 'a', 'b']);
   });
 
   it('follows pageKey up to the page cap per direction and reports truncation', async () => {
-    const pages = Array.from({ length: ASSET_TRANSFER_MAX_PAGES + 3 }, (_, i) => [raw(i)]);
+    // Newest first, one transfer per page in blocks 200, 199, … like the provider's desc order.
+    const pages = Array.from({ length: ASSET_TRANSFER_MAX_PAGES + 3 }, (_, i) => [
+      raw(i, { blockNum: `0x${(200 - i).toString(16)}` }),
+    ]);
     const { client, calls } = scriptedTransfers({ from: pages });
     const result = await run(client);
     expect(ASSET_TRANSFER_MAX_PAGES).toBe(5);
@@ -355,7 +358,35 @@ describe('getAssetTransfers', () => {
     expect(calls.filter((c) => c.toAddress)).toHaveLength(1);
     expect(result.requests).toBe(6);
     expect(result.truncated).toBe(true);
-    expect(result.transfers).toHaveLength(5);
+    // The last fetched page ends at block 196; a page boundary can split it, so 196 is not covered.
+    expect(result.coveredFromBlock).toBe(197n);
+    expect(result.transfers.map((t) => t.blockNumber)).toEqual([200n, 199n, 198n, 197n]);
+  });
+
+  it('covers the whole range when no direction is truncated', async () => {
+    const { client } = scriptedTransfers({ from: [[raw(1, { blockNum: '0x64' })]] });
+    const result = await run(client, 100n, 200n);
+    expect(result.truncated).toBe(false);
+    expect(result.coveredFromBlock).toBe(100n);
+    expect(result.transfers).toHaveLength(1);
+  });
+
+  it('drops transfers older than the truncated direction covers, from both directions', async () => {
+    const block = (i: number, n: number) => raw(i, { blockNum: `0x${n.toString(16)}` });
+    const sent = [190, 180, 170, 160, 150, 140].map((n, i) => [block(i, n)]);
+    const received = [[block(20, 175), block(21, 151), block(22, 150), block(23, 120)]];
+    const { client } = scriptedTransfers({ from: sent, to: received });
+    const result = await run(client, 100n, 200n);
+    expect(result.truncated).toBe(true);
+    expect(result.coveredFromBlock).toBe(151n);
+    expect(result.transfers.map((t) => t.blockNumber)).toEqual([
+      190n,
+      180n,
+      175n,
+      170n,
+      160n,
+      151n,
+    ]);
   });
 
   it('is not truncated when the last allowed page has no pageKey', async () => {
