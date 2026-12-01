@@ -18,9 +18,9 @@
 | Live provider suite | `pnpm test:live` | Not applicable: phase 4 added no live tests (`test/live/` does not exist) |
 | Secret scan | Script comparing every `.env` value of 8 characters or more (and each URL without its scheme) against every tracked file; prints variable names and counts only. Run after `git add` before each gate commit. Plus a check for the local home path in `docs/validation/phase-4/` | 0 secret hits. The only matches are `HOST` (a localhost value) and `TENDERLY_PROJECT` (the public package name `defi-lens-mcp`). 0 home-path hits |
 | Docs/README gate item (design §10.4): tool reference and README section | `README.md` | Pending (phase 8): `README.md` does not exist yet, and no other user document lists the tools. The `get_swap_quote` description is written and appears in `tools/list` (`phase-4/stdio-tools-list.txt`). Plan (task 4.2 interface and step 3, task 4.3 warnings, description and input/output details) and design §5.5 amended to the code at the gate (`b3cf277`) |
-| CI green on the phase pull request | — | Pending: no pull request yet (the branch is not pushed) |
+| CI green on the phase pull request | [PR #8](https://github.com/mik3dev/defi-lens-mcp/pull/8), Actions run 46694259328 (head `6f107c5`) | Pass: lint, typecheck, build, coverage and audit green |
 | Code review of the phase diff | Final whole-branch review `64f1c4d..d946011`; per-task reviews in the controller ledger | No critical findings. One important finding, fixed in `87c0e36` and re-reviewed: quotes that failed inside a multicall chunk were dropped silently, and since the swaps of one chunk share one `eth_call` gas cap, a large trade could lose its best route that way; failed paths are now re-quoted alone and the remainder is reported in a warning (deviation 4). Minors fixed in the same wave: exact `executionPrice` assertions in the unit and chain tests (M1), the fee-on-transfer sentence in the description (M2), the `amountIn` shape check before any RPC and its 100-character cap (M4). M3 is parked to phase 7; M5 and M6 are gate items (checks 4 and 6). The fix wave `d946011..87c0e36` was re-reviewed: all 5 items addressed, no new breakage. Per-task reviews: 4.1 approved; 4.2 one important (pool key ordering duplicated between `paths.ts` and `quoter.ts`; fixed in `2acc22d`); 4.3 one important (no end-to-end unit test of `getSwapQuote` against a fake chain; fixed in `d946011`, each new test shown to fail when its behavior is broken). Remaining findings under Open findings |
-| Owner sign-off | — | Pending (see the end of this document) |
+| Owner sign-off | — | Approved (see the end of this document) |
 
 ## Validation
 
@@ -37,7 +37,7 @@ Tool calls are live (no fork), through the built server over stdio (`node dist/i
 | 3 | Large trade, ethereum, 10 000 WETH → USDC, block 26536055 | same; impact from `slot0` of `0x8ad5…e6D8` | Maximum over 52 paths `14019141339534` (direct 0.3 %); impact `17.3493` % (both variants). All 52 paths quote alone, so none should be reported as unquoted | best: direct 0.3 % `0x8ad5…e6D8`, `14019141339534` (14 019 141.339534 USDC), impact `17.3493`, warning `High price impact: 17.3493%.`; no `could not be quoted` warning; routesEvaluated 52 | impact ±0.5 pp; amountOut exact | Pass |
 | 4 | Worst-case quote (both tokens non-hub) on the free tier: requests and wall time | Server log line (`phase-4/worst-case-references.txt`); live paths counted with `cast` | polygon WETH → LINK, 1 WETH: 100 enumerated paths, 52 keys, 40 live pools, 55 live paths, all quote alone | `upstreamRequests` 12 in each of 3 runs; `durationMs` 3114, 2835, 2954; wall clock 3.90, 3.32, 3.45 s (server spawn to response); Inspector call 5.32 s (block 98288124, routesEvaluated 55). Arbitrum ARB → LINK: 12 requests, 2610 ms. No HTTP 429 | recorded; note if near the rate limit | Pass (recorded; far from the limit, see notes) |
 | 5 | Pair with no liquidity returns `NOT_FOUND` with a readable message | `getPool`/`liquidity` for all 36 pool keys and QuoterV2 for all 68 paths at block 26536057 (`phase-4/no-liquidity-references.txt`) | PLR (`0xe381…9C17`, 18 decimals): of its 20 pool keys only WETH/PLR 1 % (`0x8ac7…E238`) exists, with liquidity 0; 0 live paths; all 68 lone quotes revert | `{"code":"NOT_FOUND","message":"No Uniswap v3 route with liquidity from PLR to WETH","retryable":false}`, `isError: true` | — | Pass |
-| 6 | Agent-readability: a client asked "how much USDC would I get for 2 ETH on Base, and through which pools?" answers from the tool output correctly | Transcript (may run in Claude Code, deviation 10) | — | — | — | Pending: owner |
+| 6 | Agent-readability: a client asked "how much USDC would I get for 2 ETH on Base, and through which pools?" answers from the tool output correctly | Transcript `phase-4/check-6-transcript.md` (client: Claude Code, deviation 10) | — | At block 64770728, 3 368.030755 USDC through the WETH/USDC 0.01 % pool `0xb4CB…00e5`, minimum 3 351.190601 at 0.5 % slippage, impact 0.07 %, three direct alternatives with their pools, ETH quoted as WETH, 4 of 28 routes skipped — all from the tool output | — | Pass |
 
 Notes on checks 1–3:
 
@@ -55,6 +55,12 @@ Notes on check 4:
 - Polygon and arbitrum both have 6 hubs. Both tokens non-hub means 4 + 6 × 16 = 100 enumerated paths. Among the non-hub pairs tried before the calls, the most live paths was 55 (polygon WETH → LINK and WETH → AAVE, arbitrum ARB → LINK); WETH → LINK was used.
 - The 12 requests are sequential: block, token reads, `getPool`, `slot0`/`liquidity`, 6 quote chunks, Chainlink, hub-token reads. About 3 s and 4 requests per second, no HTTP 429: far from the free tier's compute-units-per-second limit, which the phase 0 spike reached only with four cold anvil forks in parallel (spike Q7). The burst that could reach it is the failure path, with up to 10 parallel re-quotes per chunk (open finding 2).
 - Theoretical worst case (`phase-4/worst-case-references.txt`): 100 live paths, every one failing in its chunk and again alone, every attempt timing out: up to 118 requests (354 HTTP requests with retries) over 26–28 sequential steps of up to 45.45 s each (15 s timeout × 3 attempts plus backoff), about 20–21 minutes. There is no tool deadline yet (phase 7). Open finding 2.
+
+Notes on check 6:
+
+- Prompt: **"How much USDC would I get for 2 ETH on Base, and through which pools?"**
+- Run after the phase 4 pull request was merged, against `dist/` built from `main` at `d00502f` (same `src/` as `6f107c5`).
+- Result: the answer gave the output, minimum, execution price, impact and gas of the best route, the pool address and fee tier of each hop, and the three alternatives with their pools. It said ETH is quoted as WETH, and it passed on the skipped-routes warning and the informational caveat. All three alternatives were native USDC routes, so the USDC/USDC.e symbol ambiguity (final review M6) did not arise on base. Transcript in `phase-4/check-6-transcript.md`.
 
 ## Demonstration
 
@@ -130,4 +136,4 @@ Remaining deferred minors (all "leave" in the final-review triage), one line eac
 
 ## Owner sign-off
 
-- [ ] Approved by mik3dev on YYYY-MM-DD
+- [x] Approved by mik3dev on 2026-12-01
