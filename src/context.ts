@@ -26,10 +26,15 @@ function countUpstreamRequest(): void {
   if (store) store.upstreamRequests += 1;
 }
 
-/** A chain client with the server's transport settings (no batching, retries, request counting). */
+/**
+ * A chain client with the server's transport settings (no batching, retries, request counting).
+ * CCIP-Read is off: an `OffchainLookup` revert from an untrusted contract would otherwise make the
+ * server fetch URLs the contract chooses (server-side request forgery).
+ */
 export function createClient(chain: ChainId, url: string): PublicClient {
   return createPublicClient({
     chain: CHAINS[chain].viemChain,
+    ccipRead: false,
     // batch off: one JSON-RPC request per HTTP request, so requests are deterministic and replayable.
     transport: http(url, {
       batch: false,

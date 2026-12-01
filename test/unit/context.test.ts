@@ -1,17 +1,26 @@
+import { encodeErrorResult, parseAbi } from 'viem';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getClient } from '../../src/chains.js';
 import { requestScope } from '../../src/context.js';
 import { TtlCache } from '../../src/lib/cache.js';
 import { testContext } from '../helpers/context.js';
-import { type Endpoint, startReplayServer } from '../helpers/rpc-server.js';
+import { type Endpoint, startReplayServer, startRpcServer } from '../helpers/rpc-server.js';
 
 const recording = [{ method: 'eth_blockNumber', params: [], result: '0x10' }];
 
 let ep: Endpoint | undefined;
+let gateway: Endpoint | undefined;
 afterEach(async () => {
   await ep?.stop();
+  await gateway?.stop();
   ep = undefined;
+  gateway = undefined;
 });
+
+const LOOKUP_TARGET = '0x00000000000000000000000000000000000000AA';
+const offchainLookupAbi = parseAbi([
+  'error OffchainLookup(address sender, string[] urls, bytes callData, bytes4 callbackFunction, bytes extraData)',
+]);
 
 describe('createContext', () => {
   it('creates a client only for configured chains', () => {
@@ -60,5 +69,26 @@ describe('createContext', () => {
     ep = await startReplayServer(recording);
     const ctx = testContext({ ethereum: ep.rpcUrl });
     await expect(getClient(ctx, 'ethereum').getBlockNumber({ cacheTime: 0 })).resolves.toBe(16n);
+  });
+
+  it('never follows an OffchainLookup revert to a contract-chosen URL (CCIP-Read off)', async () => {
+    let gatewayHits = 0;
+    gateway = await startRpcServer(() => {
+      gatewayHits += 1;
+      return { result: '0x' };
+    });
+    const revertData = encodeErrorResult({
+      abi: offchainLookupAbi,
+      errorName: 'OffchainLookup',
+      args: [LOOKUP_TARGET, [gateway.rpcUrl], '0x', '0x12345678', '0x'],
+    });
+    ep = await startRpcServer(() => ({
+      error: { code: 3, message: 'execution reverted', data: revertData },
+    }));
+    const ctx = testContext({ ethereum: ep.rpcUrl });
+    await expect(
+      getClient(ctx, 'ethereum').call({ to: LOOKUP_TARGET, data: '0x12345678' }),
+    ).rejects.toThrow();
+    expect(gatewayHits).toBe(0);
   });
 });
