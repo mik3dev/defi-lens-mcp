@@ -1,4 +1,4 @@
-import { parseAbi } from 'viem';
+import { parseAbi, parseAbiItem } from 'viem';
 
 export const erc20Abi = parseAbi([
   'function symbol() view returns (string)',
@@ -13,3 +13,7 @@ export const erc20Bytes32Abi = parseAbi(['function symbol() view returns (bytes3
 export const multicall3EthBalanceAbi = parseAbi([
   'function getEthBalance(address addr) view returns (uint256 balance)',
 ]);
+
+export const transferEvent = parseAbiItem(
+  'event Transfer(address indexed from, address indexed to, uint256 value)',
+);
