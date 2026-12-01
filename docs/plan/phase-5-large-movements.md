@@ -38,9 +38,10 @@ Part of the [development plan](../development-plan.md). Spec: [design.md](../des
 
 - [ ] **Step 1: Write the failing tests.**
   ```ts
-  expect(lookbackToFromBlock(1000n, 60, 12)).toBe(700n);
+  // (amended at the final review) the window is inclusive: 60 min at 12 s = 300 blocks, 701..1000
+  expect(lookbackToFromBlock(1000n, 60, 12)).toBe(701n);
   expect(lookbackToFromBlock(100n, 60, 12)).toBe(0n);
-  expect(lookbackToFromBlock(1_000_000n, 60, 0.25)).toBe(985_600n);
+  expect(lookbackToFromBlock(1_000_000n, 60, 0.25)).toBe(985_601n);
   // scanLogs, range 0–99, fake fetchRange recording its calls and returning one log per call
   it('walks newest first in full windows', …);    // budget {10, 100, 1000}: calls [90,99],[80,89],…,[0,9]; truncated false; fromBlock 0n; requests 10
   it('stops at the request budget', …);           // budget {10, 3, 1000}: calls [90,99],[80,89],[70,79]; truncated true; fromBlock 70n
@@ -176,7 +177,7 @@ Part of the [development plan](../development-plan.md). Spec: [design.md](../des
   ```
 - Block timestamps are fetched only for the blocks of the returned movements and cached `forever`.
 - Wallet mode: `getAssetTransfers` over the same block range, token metadata re-read on-chain with `readTokens`, prices from Chainlink; transfers of unpriced or unreadable tokens cannot be evaluated against `minUsd` and are counted.
-- Warnings, exact text: `Scanned blocks <fromBlock>–<toBlock> of the requested <requestedFromBlock>–<toBlock>: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.` · `<n> transfers of tokens without a USD price were not evaluated.` · `More transfers exist than the indexer page limit; older ones in the window were not evaluated.` · stale-price warnings.
+- Warnings, exact text: `Scanned blocks <fromBlock>–<toBlock> of the requested <requestedFromBlock>–<toBlock>: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.` (request budget reached) · `Scanned blocks <fromBlock>–<toBlock> of the requested <requestedFromBlock>–<toBlock>: too many logs to scan. Shorten lookbackMinutes.` (log cap reached or a single block over the provider's range limit; added at the final review) · `<n> transfers of tokens without a USD price were not evaluated.` · `More transfers exist than the indexer page limit: evaluated blocks <fromBlock>–<toBlock> of the requested <requestedFromBlock>–<toBlock>.` (amended at the final review: wallet `scan.fromBlock` is the oldest block both indexer directions cover, and older transfers are dropped) · stale-price warnings.
 - Description states: on-demand scan of a recent window, not a live feed; the window may be cut short and `scan` says by how much; USD uses current prices; `minAmount` in pool mode refers to the pool's token0; wallet mode data comes from an indexer.
 
 - [ ] **Step 1: Write the failing tests.**
