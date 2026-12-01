@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type Address, isAddressEqual } from 'viem';
 import { z } from 'zod/v4';
-import type { ChainId } from '../chains.js';
+import { CHAINS, type ChainId, NATIVE_ADDRESS } from '../chains.js';
 import type { AppContext } from '../context.js';
 import { pinBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
@@ -34,6 +34,7 @@ const DESCRIPTION = [
   'reserves.usd0, reserves.usd1 and tvlUsd come from Chainlink USD feeds at the same block;',
   'a USD field is null when its token has no feed (never estimated), and tvlUsd is null unless',
   'both sides are priced.',
+  "The native token sentinel is not accepted: pass the chain's wrapped native token instead.",
   'Identify the pool either by `pool`, or by `tokenA` + `tokenB` + `feeTier` (in either token order).',
   UNTRUSTED_SYMBOLS_NOTE,
 ].join(' ');
@@ -120,6 +121,14 @@ function parseInput(input: PoolStateInput): ParsedInput {
   if (pool && hasPair) throw invalid('Give either pool, or tokenA, tokenB and feeTier, not both');
   if (!pool && (!tokenA || !tokenB || feeTier === undefined)) {
     throw invalid('Give either pool, or all of tokenA, tokenB and feeTier');
+  }
+  for (const token of [tokenA, tokenB]) {
+    if (token && isAddressEqual(token, NATIVE_ADDRESS)) {
+      const wrapped = CHAINS[parsed.data.chain].wrappedNative;
+      throw invalid(
+        `Use the wrapped native token (${wrapped}) instead of the native token sentinel`,
+      );
+    }
   }
   if (tokenA && tokenB && isAddressEqual(tokenA, tokenB)) {
     throw invalid('tokenA and tokenB must be different tokens');

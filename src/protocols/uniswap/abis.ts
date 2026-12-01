@@ -25,3 +25,12 @@ export const positionManagerAbi = parseAbi([
   'function collect((uint256 tokenId, address recipient, uint128 amount0Max, uint128 amount1Max) params) payable returns (uint256 amount0, uint256 amount1)',
   'function multicall(bytes[] data) payable returns (bytes[] results)',
 ]);
+
+/**
+ * QuoterV2. `quoteExactInput` is non-view in the contract (it runs the swap and reverts to read the
+ * result), but it is safe to `eth_call`; it is declared `view` here so viem lets it go through
+ * `multicall`.
+ */
+export const quoterV2Abi = parseAbi([
+  'function quoteExactInput(bytes path, uint256 amountIn) view returns (uint256 amountOut, uint160[] sqrtPriceX96AfterList, uint32[] initializedTicksCrossedList, uint256 gasEstimate)',
+]);

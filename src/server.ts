@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from './context.js';
 import { register as registerGetAavePositions } from './tools/get-aave-positions.js';
 import { register as registerGetPoolState } from './tools/get-pool-state.js';
+import { register as registerGetSwapQuote } from './tools/get-swap-quote.js';
 import { register as registerGetTokenBalances } from './tools/get-token-balances.js';
 import { register as registerGetUniswapPositions } from './tools/get-uniswap-positions.js';
 
@@ -12,6 +13,7 @@ export function buildServer(ctx: AppContext, version: string): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version });
   registerGetAavePositions(server, ctx);
   registerGetPoolState(server, ctx);
+  registerGetSwapQuote(server, ctx);
   registerGetTokenBalances(server, ctx);
   registerGetUniswapPositions(server, ctx);
   return server;

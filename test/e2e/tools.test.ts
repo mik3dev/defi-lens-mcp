@@ -31,6 +31,16 @@ const CASES: ToolCase[] = [
     fixture: 'e2e-pool-state',
   },
   {
+    tool: 'get_swap_quote',
+    validArgs: {
+      chain: 'ethereum',
+      tokenIn: CHAINS.ethereum.wrappedNative,
+      tokenOut: DISCOVERY_WALLET.pricedTokens.USDC,
+      amountIn: '1',
+    },
+    fixture: 'e2e-swap-quote',
+  },
+  {
     tool: 'get_token_balances',
     validArgs: {
       chain: 'ethereum',

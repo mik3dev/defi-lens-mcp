@@ -103,6 +103,11 @@ export async function startFakeChain(opts: {
    * makes the server answer HTTP 500.
    */
   direct?: (call: { from: Address | undefined; to: Address; data: Hex }) => DirectReply;
+  /**
+   * Called with the calls of every Multicall3 request; a returned reply (such as a JSON-RPC error)
+   * answers the whole eth_call instead of the per-call table. Throwing makes the server answer HTTP 500.
+   */
+  multicall?: (calls: readonly { target: Address; callData: Hex }[]) => DirectReply | undefined;
 }): Promise<FakeChain> {
   const callBlocks: bigint[] = [];
   const callTargets: Address[] = [];
@@ -140,6 +145,8 @@ export async function startFakeChain(opts: {
     }
     const decoded = decodeFunctionData({ abi: multicall3Abi, data });
     const calls = decoded.args[0] as readonly { target: Address; callData: Hex }[];
+    const whole = opts.multicall?.(calls);
+    if (whole !== undefined) return typeof whole === 'string' ? { result: whole } : whole;
     const results = calls.map((c) => inner(c.target, c.callData));
     return {
       result: encodeFunctionResult({
