@@ -82,13 +82,15 @@ function budgetOf(ctx: AppContext): ScanBudget {
   };
 }
 
-function scanWarnings(scan: ScanReport): string[] {
+/** Scan-budget warning for a truncated log scan; the advice depends on what stopped it. */
+export function scanWarnings(scan: ScanReport): string[] {
   if (!scan.truncated) return [];
   const { fromBlock, toBlock, requestedFromBlock } = scan;
-  return [
-    `Scanned blocks ${fromBlock}–${toBlock} of the requested ${requestedFromBlock}–${toBlock}: ` +
-      'scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.',
-  ];
+  const scanned = `Scanned blocks ${fromBlock}–${toBlock} of the requested ${requestedFromBlock}–${toBlock}`;
+  if (scan.stoppedBy === 'requests') {
+    return [`${scanned}: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.`];
+  }
+  return [`${scanned}: too many logs to scan. Shorten lookbackMinutes.`];
 }
 
 /** minAmount in `token` units (must be > 0) or minUsd as given. */
@@ -249,6 +251,7 @@ export async function walletMode(
     requests: found.requests,
     logsScanned: found.transfers.length,
     truncated: found.truncated,
+    stoppedBy: found.truncated ? 'requests' : null, // the per-direction page cap
   };
   return {
     source: 'indexer',

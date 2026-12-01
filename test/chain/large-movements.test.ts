@@ -131,10 +131,14 @@ describe('get_large_movements on ethereum', () => {
       const want = eth.pool.expected.map((e) => `${e.txHash}:${abs(e.amount0)}:${abs(e.amount1)}`);
       expect(sorted(got)).toEqual(sorted(want));
       expect(out.data.scan.logsScanned).toBe(eth.pool.logsInRange);
+      // A positive Swap amount is what the pool received: the trader sold that token.
+      const side = (signed: string) => (signed.startsWith('-') ? 'bought' : 'sold');
       for (const m of out.data.movements) {
         expect(m.kind).toBe('swap');
         expect(m.legs.map((l) => l.token.symbol)).toEqual(['USDC', 'WETH']);
-        expect(sorted(m.legs.map((l) => l.direction ?? ''))).toEqual(['bought', 'sold']);
+        const log = eth.pool.expected.find((e) => e.txHash === m.txHash);
+        if (!log) throw new Error(`unexpected swap ${m.txHash}`);
+        expect(m.legs.map((l) => l.direction)).toEqual([side(log.amount0), side(log.amount1)]);
       }
     }
   });

@@ -129,6 +129,7 @@ describe('scanLogs', () => {
       requests: 10,
       logsScanned: 10,
       truncated: false,
+      stoppedBy: null,
     });
   });
 
@@ -158,6 +159,7 @@ describe('scanLogs', () => {
     expect(report.truncated).toBe(true);
     expect(report.fromBlock).toBe(70n);
     expect(report.requests).toBe(3);
+    expect(report.stoppedBy).toBe('requests');
   });
 
   it('is not truncated when the budget is reached exactly as fromBlock is covered', async () => {
@@ -165,6 +167,7 @@ describe('scanLogs', () => {
     const { report } = await scanLogs(r.fetch, range, budget({ maxRequests: 10 }));
     expect(report.truncated).toBe(false);
     expect(report.fromBlock).toBe(0n);
+    expect(report.stoppedBy).toBeNull();
     const r2 = recorder(() => 5);
     const out = await scanLogs(r2.fetch, { fromBlock: 80n, toBlock: 99n }, budget({ maxLogs: 10 }));
     expect(out.report.truncated).toBe(false);
@@ -179,6 +182,7 @@ describe('scanLogs', () => {
     expect(report.logsScanned).toBe(10);
     expect(report.truncated).toBe(true);
     expect(report.fromBlock).toBe(80n);
+    expect(report.stoppedBy).toBe('logs');
   });
 
   it('halves the window on a range error', async () => {
@@ -238,6 +242,7 @@ describe('scanLogs', () => {
     expect(report.requests).toBe(3);
     expect(report.truncated).toBe(true);
     expect(report.fromBlock).toBe(8n);
+    expect(report.stoppedBy).toBe('range');
   });
 
   it('propagates other errors', async () => {

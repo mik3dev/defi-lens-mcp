@@ -19,14 +19,16 @@ import { FEEDS } from '../../../src/protocols/chainlink/feeds.js';
 import { transferEvent } from '../../../src/protocols/erc20/abi.js';
 import { computePoolAddress } from '../../../src/protocols/uniswap/pool.js';
 import {
+  blockTimestamps,
   getLargeMovements,
   type LargeMovementsInput,
   parseMovementQuery,
   register,
 } from '../../../src/tools/get-large-movements.js';
-import { logIndexOf } from '../../../src/tools/large-movements-modes.js';
+import { logIndexOf, scanWarnings } from '../../../src/tools/large-movements-modes.js';
 import { testContext } from '../../helpers/context.js';
 import { type FakeChain, type FakeContract, startFakeChain } from '../../helpers/fake-chain.js';
+import type { RecordedReply } from '../../helpers/rpc-recording.js';
 import { fakePool, USDC } from '../../helpers/uniswap-fake.js';
 
 const FOO: Address = getAddress('0x00000000000000000000000000000000000000f1');
@@ -102,6 +104,73 @@ describe('logIndexOf', () => {
   });
 });
 
+describe('scanWarnings', () => {
+  const report = {
+    requestedFromBlock: 700n,
+    fromBlock: 980n,
+    toBlock: 999n,
+    requests: 2,
+    logsScanned: 20,
+    truncated: true,
+  };
+
+  it('advises a larger request budget only when the request budget stopped the scan', () => {
+    expect(scanWarnings({ ...report, stoppedBy: 'requests' })).toEqual([
+      'Scanned blocks 980–999 of the requested 700–999: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.',
+    ]);
+  });
+
+  it.each(['logs', 'range'] as const)(
+    'advises a shorter window when %s stopped the scan',
+    (stop) => {
+      expect(scanWarnings({ ...report, stoppedBy: stop })).toEqual([
+        'Scanned blocks 980–999 of the requested 700–999: too many logs to scan. Shorten lookbackMinutes.',
+      ]);
+    },
+  );
+
+  it('warns about nothing for a complete scan', () => {
+    expect(scanWarnings({ ...report, fromBlock: 700n, truncated: false, stoppedBy: null })).toEqual(
+      [],
+    );
+  });
+});
+
+describe('blockTimestamps', () => {
+  it('fetches each distinct block once, at most 10 at a time, and caches the result', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const requested: bigint[] = [];
+    const client = createPublicClient({
+      chain: mainnet,
+      transport: custom(
+        {
+          async request({ method, params }: { method: string; params: unknown[] }) {
+            if (method !== 'eth_getBlockByNumber') throw new Error(`unexpected ${method}`);
+            const n = BigInt(params[0] as Hex);
+            requested.push(n);
+            inFlight += 1;
+            peak = Math.max(peak, inFlight);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            inFlight -= 1;
+            return { number: toHex(n), timestamp: toHex(1_700_000_000n + n) };
+          },
+        },
+        { retryCount: 0 },
+      ),
+    }) as PublicClient;
+    const ctx: AppContext = { ...testContext({}), clients: { ethereum: client } };
+    const blocks = Array.from({ length: 30 }, (_, i) => 100n + BigInt(i % 25));
+    const out = await blockTimestamps(ctx, 'ethereum', blocks);
+    expect(peak).toBeLessThanOrEqual(10);
+    expect(requested).toHaveLength(25);
+    expect(new Set(requested).size).toBe(25);
+    expect(out.get(101n)).toBe(new Date((1_700_000_000 + 101) * 1000).toISOString());
+    await blockTimestamps(ctx, 'ethereum', blocks);
+    expect(requested).toHaveLength(25);
+  });
+});
+
 describe('get_large_movements registration', () => {
   it('advertises schemas, read-only annotations and the scope statements', async () => {
     const server = new McpServer({ name: 'test', version: '0.0.0' });
@@ -116,7 +185,16 @@ describe('get_large_movements registration', () => {
     expect(tool?.inputSchema.type).toBe('object');
     expect(tool?.outputSchema?.type).toBe('object');
     expect(tool?.annotations?.readOnlyHint).toBe(true);
-    for (const phrase of ['not a live feed', 'cut short', 'current', 'token0', 'indexer']) {
+    for (const phrase of [
+      'not a live feed',
+      'cut short',
+      'current',
+      'token0',
+      'indexer',
+      'only tokens with a Chainlink USD feed',
+      'top-level',
+      'called the pool',
+    ]) {
       expect(tool?.description).toContain(phrase);
     }
   });
@@ -207,11 +285,14 @@ const indexed = (token: Address | null, value: bigint, id: string, block = LATES
 describe('getLargeMovements against a fake chain', () => {
   let chain: FakeChain | undefined;
   let getLogsCalls: { fromBlock: string; toBlock: string }[] = [];
+  /** Replaces the eth_getLogs answer for a range when set (e.g. a provider range error). */
+  let fakeLogs: ((from: bigint, to: bigint) => RecordedReply) | undefined;
 
   afterEach(async () => {
     await chain?.stop();
     chain = undefined;
     getLogsCalls = [];
+    fakeLogs = undefined;
   });
 
   const POOL_FOO_BAR = computePoolAddress('ethereum', FOO, BAR, 3000);
@@ -233,6 +314,7 @@ describe('getLargeMovements against a fake chain', () => {
           const filter = params[0] as { fromBlock: Hex; toBlock: Hex };
           getLogsCalls.push({ fromBlock: filter.fromBlock, toBlock: filter.toBlock });
           const [from, to] = [BigInt(filter.fromBlock), BigInt(filter.toBlock)];
+          if (fakeLogs) return fakeLogs(from, to);
           return {
             result: logs
               .map(rpcLog)
@@ -338,6 +420,26 @@ describe('getLargeMovements against a fake chain', () => {
     });
     expect(out.warnings).toEqual([
       `Scanned blocks ${from}–${LATEST} of the requested ${requested}–${LATEST}: scan budget reached. Shorten lookbackMinutes or raise LOGS_MAX_REQUESTS.`,
+    ]);
+  });
+
+  it('advises a shorter window when one block has more logs than the provider returns', async () => {
+    const fake = await start();
+    const tooMany = { error: { code: -32000, message: 'block range is too wide' } };
+    const ok = { result: [] };
+    // Any range that includes LATEST-10 is rejected, down to that single block.
+    const ctx = ctxFor(fake);
+    fakeLogs = (from, to) => (from <= LATEST - 10n && to >= LATEST - 10n ? tooMany : ok);
+    const out = await getLargeMovements(ctx, {
+      chain: 'ethereum',
+      mode: 'token',
+      token: FOO,
+      minAmount: '1',
+    });
+    const [covered, requested] = [LATEST - 9n, LATEST - 299n];
+    expect(out.data.scan).toMatchObject({ fromBlock: covered.toString(), truncated: true });
+    expect(out.warnings).toEqual([
+      `Scanned blocks ${covered}–${LATEST} of the requested ${requested}–${LATEST}: too many logs to scan. Shorten lookbackMinutes.`,
     ]);
   });
 

@@ -16,7 +16,14 @@ export interface ScanReport {
   requests: number;
   logsScanned: number;
   truncated: boolean;
+  /**
+   * Why the scan stopped short (null when it covered the range): the request budget, the log
+   * budget, or a single block whose logs the provider refuses to return in one request.
+   */
+  stoppedBy: ScanStop | null;
 }
+
+export type ScanStop = 'requests' | 'logs' | 'range';
 
 const INVALID_REQUEST_CODE = -32600;
 const ALCHEMY_RANGE_TEXT = /block range/i;
@@ -78,8 +85,16 @@ export async function scanLogs<T>(
   let requests = 0;
   let window = BigInt(Math.max(1, Math.floor(budget.maxBlockRange)));
   let cursor = range.toBlock; // newest block not yet covered
+  let stoppedBy: ScanStop | null = null;
   while (cursor >= range.fromBlock) {
-    if (requests >= budget.maxRequests || logs.length >= budget.maxLogs) break;
+    if (logs.length >= budget.maxLogs) {
+      stoppedBy = 'logs';
+      break;
+    }
+    if (requests >= budget.maxRequests) {
+      stoppedBy = 'requests';
+      break;
+    }
     const from = cursor - window + 1n > range.fromBlock ? cursor - window + 1n : range.fromBlock;
     requests += 1;
     try {
@@ -87,7 +102,10 @@ export async function scanLogs<T>(
       cursor = from - 1n;
     } catch (e) {
       if (!isLogRangeError(e)) throw e;
-      if (from === cursor) break; // a single block is over the limit: halving cannot help
+      if (from === cursor) {
+        stoppedBy = 'range'; // a single block is over the limit: halving cannot help
+        break;
+      }
       window = window > 1n ? window / 2n : 1n;
     }
   }
@@ -101,6 +119,7 @@ export async function scanLogs<T>(
       requests,
       logsScanned: logs.length,
       truncated: covered > range.fromBlock,
+      stoppedBy,
     },
   };
 }

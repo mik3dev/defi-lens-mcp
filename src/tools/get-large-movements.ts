@@ -6,6 +6,7 @@ import type { AppContext } from '../context.js';
 import { type PinnedBlock, pinBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
 import { type Amount, assertPlainDecimal, toAmount } from '../lib/format.js';
+import { createLimiter } from '../lib/limiter.js';
 import { staleWarnings } from '../protocols/chainlink/prices.js';
 import type { TokenInfo } from '../protocols/erc20/tokens.js';
 import {
@@ -42,6 +43,8 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const MAX_AMOUNT_LENGTH = 100;
 const ZERO_DECIMAL = /^0+(\.0+)?$/;
+/** Most getBlock calls in flight for one response's timestamps. */
+const MAX_TIMESTAMP_REQUESTS = 10;
 
 const DESCRIPTION = [
   'Large token transfers or Uniswap v3 swaps in a bounded recent window ending at the latest block,',
@@ -59,6 +62,11 @@ const DESCRIPTION = [
   "price at each movement's time; usd is null for a token without a feed.",
   `At most \`limit\` movements are returned (1-${MAX_LIMIT}, default ${DEFAULT_LIMIT}).`,
   'Swap legs give each token from the trader side (direction sold or bought).',
+  "A swap's `from` is the address that called the pool (usually a router), not necessarily the",
+  "trader's wallet.",
+  'Wallet mode evaluates only tokens with a Chainlink USD feed; transfers of other tokens are',
+  'counted in a warning. Its native transfers are top-level transactions only, so native value',
+  'sent by contracts (for example router payouts) is not included.',
   UNTRUSTED_SYMBOLS_NOTE,
 ].join(' ');
 
@@ -236,19 +244,25 @@ export function parseMovementQuery(input: LargeMovementsInput): MovementQuery {
   };
 }
 
-/** ISO timestamps of `blocks`: one getBlock per distinct block, cached forever. */
-async function blockTimestamps(
+/**
+ * ISO timestamps of `blocks`: one getBlock per distinct block, at most MAX_TIMESTAMP_REQUESTS at a
+ * time, cached forever under `blockts:<chain>:<n>`.
+ */
+export async function blockTimestamps(
   ctx: AppContext,
   chain: ChainId,
   blocks: bigint[],
 ): Promise<Map<bigint, string>> {
   const distinct = [...new Set(blocks)];
+  const limit = createLimiter(MAX_TIMESTAMP_REQUESTS);
   const seconds = await Promise.all(
     distinct.map((n) =>
-      ctx.cache.wrap(`blockts:${chain}:${n}`, 'forever', async () => {
-        const block = await getClient(ctx, chain).getBlock({ blockNumber: n });
-        return Number(block.timestamp);
-      }),
+      ctx.cache.wrap(`blockts:${chain}:${n}`, 'forever', () =>
+        limit(async () => {
+          const block = await getClient(ctx, chain).getBlock({ blockNumber: n });
+          return Number(block.timestamp);
+        }),
+      ),
     ),
   );
   return new Map(distinct.map((n, i) => [n, new Date((seconds[i] ?? 0) * 1000).toISOString()]));
