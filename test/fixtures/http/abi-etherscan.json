@@ -1,0 +1,13 @@
+[
+  {
+    "note": "HAND-WRITTEN, not recorded: ETHERSCAN_API_KEY was empty when this task ran, so the status-1 getabi shape was written by hand from the Etherscan V2 docs. Replace by recording (RECORD=1 LIVE=1 with a key) against a contract Etherscan has verified.",
+    "method": "GET",
+    "url": "https://api.etherscan.io/v2/api?action=getabi&address=0x000000000035B5e5ad9019092C665357240f594e&chainid=1&module=contract",
+    "status": 200,
+    "body": {
+      "status": "1",
+      "message": "OK",
+      "result": "[{\"type\":\"function\",\"name\":\"transfer\",\"stateMutability\":\"nonpayable\",\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}]}]"
+    }
+  }
+]
