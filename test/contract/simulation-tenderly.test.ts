@@ -143,14 +143,24 @@ describe('createTenderlyBackend', () => {
     });
 
     /** Simulates a body whose only asset changes are `changes` and sender balance moves by `delta`. */
-    async function nativeDiffFor(changes: unknown[], delta: bigint): Promise<bigint | undefined> {
+    async function nativeDiffFor(
+      changes: unknown[],
+      delta: bigint | null,
+    ): Promise<bigint | undefined> {
       const body = await swapBody();
       const info = (body.transaction as { transaction_info: Record<string, unknown> })
         .transaction_info;
       info.asset_changes = changes;
-      info.balance_diff = [
-        { address: FROM, original: (10n * ETH).toString(), dirty: (10n * ETH + delta).toString() },
-      ];
+      info.balance_diff =
+        delta === null
+          ? []
+          : [
+              {
+                address: FROM,
+                original: (10n * ETH).toString(),
+                dirty: (10n * ETH + delta).toString(),
+              },
+            ];
       const s = stub(() => json(200, body));
       const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
       return sim.balanceDiffs?.find((d) => d.token === NATIVE_ADDRESS)?.diff;
@@ -166,6 +176,10 @@ describe('createTenderlyBackend', () => {
 
     it('is -value for a plain value send', async () => {
       expect(await nativeDiffFor([native(FROM, OTHER, '5')], -5n)).toBe(-5n);
+    });
+
+    it('uses the value flow when there is no balance_diff entry for the sender', async () => {
+      expect(await nativeDiffFor([native(FROM, OTHER, '5')], null)).toBe(-5n);
     });
 
     it('includes an inbound native flow to the sender (WETH unwrap)', async () => {

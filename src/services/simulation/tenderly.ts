@@ -119,7 +119,8 @@ function nativeDiffs(
       (sameAddress(c.to, owner) ? amount : 0n) - (sameAddress(c.from, owner) ? amount : 0n);
   }
   const entry = (info.balance_diff ?? []).find((d) => sameAddress(d.address, owner));
-  const balanceNet = entry ? BigInt(entry.dirty) - BigInt(entry.original) : 0n;
+  if (!entry) return [{ token: NATIVE_ADDRESS, diff: assetNet }]; // nothing to cross-check
+  const balanceNet = BigInt(entry.dirty) - BigInt(entry.original);
   const incomplete = native.some((c) => c.raw_amount == null && touches(c, owner));
   const gap = balanceNet - assetNet;
   const unexplained = gap > 0n || gap < -FEE_DISCREPANCY_BOUND_WEI;
