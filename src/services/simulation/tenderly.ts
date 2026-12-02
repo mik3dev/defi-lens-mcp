@@ -91,17 +91,39 @@ function erc20Diffs(changes: readonly AssetChange[], owner: Address): BalanceDif
 }
 
 /**
- * Net native value flow of `owner`, from the NativeCurrency asset changes. `balance_diff` is not
- * used: it also carries fees (the OP-stack L1 data fee), which asset changes exclude.
+ * Largest unexplained native outflow (balance_diff beyond the asset changes) still attributed to
+ * fees. ponytail: an L1 data fee above 0.001 ETH shows up as a backend disagreement, because the
+ * balance change is then reported as is.
  */
-function nativeDiffs(changes: readonly AssetChange[], owner: Address): BalanceDiff[] {
-  let net = 0n;
-  for (const c of changes) {
-    if (c.token_info.standard !== NATIVE_STANDARD || c.raw_amount == null) continue;
+export const FEE_DISCREPANCY_BOUND_WEI = 10n ** 15n;
+
+const touches = (c: AssetChange, owner: Address): boolean =>
+  sameAddress(c.from, owner) || sameAddress(c.to, owner);
+
+/**
+ * Native diff of `owner`: the net of the NativeCurrency asset changes (value flows, no fees), which
+ * matches the rpc backend. It fails closed to the real balance change when a flow is incomplete or
+ * the balance moved by more than fees can explain (any gain, or a loss beyond the bound).
+ */
+function nativeDiffs(
+  info: TenderlySim['transaction_info'],
+  changes: readonly AssetChange[],
+  owner: Address,
+): BalanceDiff[] {
+  const native = changes.filter((c) => c.token_info.standard === NATIVE_STANDARD);
+  let assetNet = 0n;
+  for (const c of native) {
+    if (c.raw_amount == null) continue;
     const amount = BigInt(c.raw_amount);
-    net += (sameAddress(c.to, owner) ? amount : 0n) - (sameAddress(c.from, owner) ? amount : 0n);
+    assetNet +=
+      (sameAddress(c.to, owner) ? amount : 0n) - (sameAddress(c.from, owner) ? amount : 0n);
   }
-  return [{ token: NATIVE_ADDRESS, diff: net }];
+  const entry = (info.balance_diff ?? []).find((d) => sameAddress(d.address, owner));
+  const balanceNet = entry ? BigInt(entry.dirty) - BigInt(entry.original) : 0n;
+  const incomplete = native.some((c) => c.raw_amount == null && touches(c, owner));
+  const gap = balanceNet - assetNet;
+  const unexplained = gap > 0n || gap < -FEE_DISCREPANCY_BOUND_WEI;
+  return [{ token: NATIVE_ADDRESS, diff: incomplete || unexplained ? balanceNet : assetNet }];
 }
 
 function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): NormalizedSim {
@@ -118,7 +140,7 @@ function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): Normalized
     logs: toLogs(info),
     nativeTransfers: toNativeTransfers(changes),
     balanceDiffs: normalizeBalanceDiffs([
-      ...nativeDiffs(changes, tx.from),
+      ...nativeDiffs(info, changes, tx.from),
       ...erc20Diffs(changes, tx.from),
     ]),
   };

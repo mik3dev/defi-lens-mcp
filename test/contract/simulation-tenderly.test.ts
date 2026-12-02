@@ -6,6 +6,7 @@ import type { AppError } from '../../src/lib/errors.js';
 import { getBackend } from '../../src/services/simulation/index.js';
 import {
   createTenderlyBackend,
+  FEE_DISCREPANCY_BOUND_WEI,
   TENDERLY_TIMEOUT_MS,
 } from '../../src/services/simulation/tenderly.js';
 import type { SimTx } from '../../src/services/simulation/types.js';
@@ -131,19 +132,66 @@ describe('createTenderlyBackend', () => {
     expect(sim.balanceDiffs).toHaveLength(2);
   });
 
-  it('ignores fee-like balance_diff entries for the sender (value flows only)', async () => {
-    const body = await swapBody();
-    const info = (
-      body.transaction as {
-        transaction_info: { balance_diff: { address: string; original: string; dirty: string }[] };
-      }
-    ).transaction_info;
-    const mine = info.balance_diff.find((d) => d.address.toLowerCase() === FROM.toLowerCase());
-    if (mine === undefined) throw new Error('fixture has no sender balance_diff');
-    mine.dirty = (BigInt(mine.dirty) - 471320841n).toString(); // an L1 data fee on top of the value
-    const s = stub(() => json(200, body));
-    const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
-    expect(sim.balanceDiffs).toContainEqual({ token: NATIVE_ADDRESS, diff: -100000000000000000n });
+  describe('native diff of the sender', () => {
+    const ETH = 10n ** 18n;
+    const native = (from: string, to: string, raw: string | null): unknown => ({
+      token_info: { standard: 'NativeCurrency', contract_address: null },
+      type: 'Transfer',
+      from,
+      to,
+      raw_amount: raw,
+    });
+
+    /** Simulates a body whose only asset changes are `changes` and sender balance moves by `delta`. */
+    async function nativeDiffFor(changes: unknown[], delta: bigint): Promise<bigint | undefined> {
+      const body = await swapBody();
+      const info = (body.transaction as { transaction_info: Record<string, unknown> })
+        .transaction_info;
+      info.asset_changes = changes;
+      info.balance_diff = [
+        { address: FROM, original: (10n * ETH).toString(), dirty: (10n * ETH + delta).toString() },
+      ];
+      const s = stub(() => json(200, body));
+      const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
+      return sim.balanceDiffs?.find((d) => d.token === NATIVE_ADDRESS)?.diff;
+    }
+
+    const OTHER = '0x1111111111111111111111111111111111111111';
+
+    it('uses the value flow when balance_diff only adds a small fee (L1 data fee)', async () => {
+      expect(await nativeDiffFor([native(FROM, ROUTER, ETH.toString())], -ETH - 471320841n)).toBe(
+        -ETH,
+      );
+    });
+
+    it('is -value for a plain value send', async () => {
+      expect(await nativeDiffFor([native(FROM, OTHER, '5')], -5n)).toBe(-5n);
+    });
+
+    it('includes an inbound native flow to the sender (WETH unwrap)', async () => {
+      const changes = [
+        native(FROM, ROUTER, ETH.toString()),
+        native(ROUTER, FROM, (ETH / 4n).toString()),
+      ];
+      expect(await nativeDiffFor(changes, -ETH + ETH / 4n)).toBe(-ETH + ETH / 4n);
+    });
+
+    it('reports the balance change when a native flow is missing', async () => {
+      expect(await nativeDiffFor([], -ETH)).toBe(-ETH);
+    });
+
+    it('reports the balance change when it exceeds the value flow (a gain)', async () => {
+      expect(await nativeDiffFor([native(FROM, OTHER, '5')], 7n)).toBe(7n);
+    });
+
+    it('reports the balance change when a flow touching the sender has no amount', async () => {
+      expect(await nativeDiffFor([native(FROM, OTHER, null)], -3n)).toBe(-3n);
+    });
+
+    it('reports the balance change when the unexplained loss exceeds the bound', async () => {
+      const loss = -ETH - FEE_DISCREPANCY_BOUND_WEI - 1n;
+      expect(await nativeDiffFor([native(FROM, ROUTER, ETH.toString())], loss)).toBe(loss);
+    });
   });
 
   it('maps a reverted simulation', async () => {

@@ -60,15 +60,8 @@ function netDiffs(from: Address, value: bigint, moved: Moved[]): Record<string, 
   );
 }
 
-async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expected: Expected }> {
-  const client = getClient(contextFor('rpc'), tx.chain);
-  const [mined, receipt] = await Promise.all([
-    client.getTransaction({ hash: tx.hash }),
-    client.getTransactionReceipt({ hash: tx.hash }),
-  ]);
-  const me = mined.from.toLowerCase();
-  const logs = parseEventLogs({ abi: ERC20_EVENTS, logs: receipt.logs as Log[], strict: false });
-  const transfers = logs.flatMap((l) =>
+function erc20Transfers(logs: ReturnType<typeof decodeLogs>): Moved[] {
+  return logs.flatMap((l) =>
     l.eventName === 'Transfer' && l.args.from && l.args.to && l.args.value !== undefined
       ? [
           {
@@ -80,8 +73,10 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
         ]
       : [],
   );
-  const involving = transfers.filter((t) => t.from === me || t.to === me);
-  const approvals = logs.flatMap((l) =>
+}
+
+function ownerApprovals(logs: ReturnType<typeof decodeLogs>, me: string): Granted[] {
+  return logs.flatMap((l) =>
     l.eventName === 'Approval' && l.args.owner?.toLowerCase() === me && l.args.spender
       ? [
           {
@@ -93,7 +88,22 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
         ]
       : [],
   );
-  const status = receipt.status === 'success' ? 'success' : 'reverted';
+}
+
+function decodeLogs(raw: readonly Log[]) {
+  return parseEventLogs({ abi: ERC20_EVENTS, logs: raw as Log[], strict: false });
+}
+
+async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expected: Expected }> {
+  const client = getClient(contextFor('rpc'), tx.chain);
+  const [mined, receipt] = await Promise.all([
+    client.getTransaction({ hash: tx.hash }),
+    client.getTransactionReceipt({ hash: tx.hash }),
+  ]);
+  const me = mined.from.toLowerCase();
+  const logs = decodeLogs(receipt.logs);
+  const involving = erc20Transfers(logs).filter((t) => t.from === me || t.to === me);
+  const ok = receipt.status === 'success';
   const input = {
     chain: tx.chain,
     from: mined.from,
@@ -102,18 +112,15 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
     value: mined.value.toString(),
     blockNumber: (receipt.blockNumber - 1n).toString(),
   };
-  const diffs = status === 'success' ? netDiffs(mined.from, mined.value, involving) : {};
-  return {
-    input,
-    expected: {
-      status,
-      gasUsed: receipt.gasUsed,
-      from: mined.from,
-      transfers: status === 'success' ? involving : [],
-      approvals: status === 'success' ? approvals : [],
-      diffs,
-    },
+  const expected: Expected = {
+    status: ok ? 'success' : 'reverted',
+    gasUsed: receipt.gasUsed,
+    from: mined.from,
+    transfers: ok ? involving : [],
+    approvals: ok ? ownerApprovals(logs, me) : [],
+    diffs: ok ? netDiffs(mined.from, mined.value, involving) : {},
   };
+  return { input, expected };
 }
 
 type Input = Parameters<typeof simulateTransaction>[1];
@@ -140,7 +147,7 @@ function observed(data: SimulationData, from: Address): Omit<Expected, 'gasUsed'
   const diffs = Object.fromEntries(
     (data.assetChanges ?? []).map((c) => [c.token.address.toLowerCase(), c.diff.raw]),
   );
-  return { status: data.status, transfers, approvals, diffs };
+  return { status: data.status, transfers: byJson(transfers), approvals: byJson(approvals), diffs };
 }
 
 function expectMatchesReceipt(data: SimulationData, expected: Expected): void {
