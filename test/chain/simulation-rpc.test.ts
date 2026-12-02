@@ -83,8 +83,7 @@ describe('RPC simulation backend on ethereum', () => {
     expect(sim.logs?.[0]?.address).toBe(USDC);
     expect(sim.logs?.[0]?.topics[0]).toBe(TRANSFER);
     expect(sim.nativeTransfers).toEqual([]);
-    expect(sim.balanceDiffs).toContainEqual({ token: USDC, diff: -USDC_AMOUNT });
-    expect(sim.balanceDiffs).toContainEqual({ token: NATIVE_ADDRESS, diff: 0n });
+    expect(sim.balanceDiffs).toEqual([{ token: USDC, diff: -USDC_AMOUNT }]);
   });
 
   it('transfer above balance reverts', async () => {
@@ -92,7 +91,7 @@ describe('RPC simulation backend on ethereum', () => {
     expect(sim.status).toBe('reverted');
     expect(sim.degraded).toBe(false);
     expect(sim.revertData?.startsWith(ERROR_STRING)).toBe(true);
-    expect(sim.balanceDiffs).toContainEqual({ token: USDC, diff: 0n });
+    expect(sim.balanceDiffs).toEqual([]);
   });
 
   it('simulates at an explicit historical block', async () => {

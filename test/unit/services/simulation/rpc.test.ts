@@ -205,12 +205,20 @@ describe('createRpcBackend', () => {
       logs: [{ address: TOKEN, topics: tokenLog.topics, data: tokenLog.data }],
       nativeTransfers: [{ from: FROM, to: TOKEN, value: 10n ** 18n }],
       balanceDiffs: [
-        { token: NATIVE_ADDRESS, diff: -(10n ** 18n) },
         { token: TOKEN, diff: -100n },
+        { token: NATIVE_ADDRESS, diff: -(10n ** 18n) },
       ],
     });
     expect(count(seen, 'eth_simulateV1')).toBe(2);
     expect(count(seen, 'eth_call')).toBe(2);
+  });
+
+  it('returns no balance diffs for a successful zero-value call such as approve', async () => {
+    const approve: Scenario = { ...OK, logs: [], tokenPost: TOKEN_PRE, value: 0n };
+    const { ctx } = scriptedCtx(nodeFor(approve));
+    const sim = await createRpcBackend(ctx).simulate('ethereum', tx({ value: 0n }));
+    expect(sim.status).toBe('success');
+    expect(sim.balanceDiffs).toEqual([]);
   });
 
   it('maps a reverted simulation', async () => {
@@ -220,10 +228,7 @@ describe('createRpcBackend', () => {
     expect(sim.revertData).toBe(REVERT_DATA);
     expect(sim.degraded).toBe(false);
     expect(sim.gasUsed).toBe(0x8d15n);
-    expect(sim.balanceDiffs).toEqual([
-      { token: NATIVE_ADDRESS, diff: 0n },
-      { token: TOKEN, diff: 0n },
-    ]);
+    expect(sim.balanceDiffs).toEqual([]);
   });
 
   it('keeps non-native logs of the polygon native transfer, such as LogTransfer', async () => {
@@ -243,7 +248,7 @@ describe('createRpcBackend', () => {
   it('maps the native asset change to NATIVE_ADDRESS on polygon', async () => {
     const { ctx } = scriptedCtx(nodeFor(OK), 'polygon');
     const sim = await createRpcBackend(ctx).simulate('polygon', tx());
-    expect(sim.balanceDiffs?.[0]).toEqual({ token: NATIVE_ADDRESS, diff: -(10n ** 18n) });
+    expect(sim.balanceDiffs).toContainEqual({ token: NATIVE_ADDRESS, diff: -(10n ** 18n) });
   });
 
   it('passes the pinned block when no blockNumber is given', async () => {

@@ -41,7 +41,7 @@ export interface NormalizedSim {
   logs: SimLog[] | null;
   /** null when degraded */
   nativeTransfers: NativeTransfer[] | null;
-  /** Diffs for tx.from; native is NATIVE_ADDRESS; null when degraded */
+  /** Diffs for tx.from; native is NATIVE_ADDRESS; non-zero only, sorted by token; null when degraded */
   balanceDiffs: BalanceDiff[] | null;
 }
 

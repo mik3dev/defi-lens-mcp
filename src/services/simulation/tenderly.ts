@@ -4,7 +4,8 @@ import { CHAINS, type ChainId, NATIVE_ADDRESS } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import { pinBlock } from '../../lib/blocks.js';
 import { AppError } from '../../lib/errors.js';
-import { requestJson } from '../abi/http.js';
+import { isBodyTooLarge, requestJson } from '../abi/http.js';
+import { normalizeBalanceDiffs } from './normalize.js';
 import type {
   BalanceDiff,
   NativeTransfer,
@@ -30,7 +31,7 @@ const hex = z.string().regex(/^0x([0-9a-fA-F]{2})*$/);
 const uint = z.string().regex(/^\d+$/);
 
 const assetChange = z.object({
-  token_info: z.object({ standard: z.string(), contract_address: address.optional() }),
+  token_info: z.object({ standard: z.string(), contract_address: address.nullish() }),
   from: address.nullish(),
   to: address.nullish(),
   raw_amount: uint.nullish(),
@@ -109,7 +110,10 @@ function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): Normalized
     degraded: false,
     logs: toLogs(info),
     nativeTransfers: toNativeTransfers(changes),
-    balanceDiffs: [...nativeDiffs(info, tx.from), ...erc20Diffs(changes, tx.from)],
+    balanceDiffs: normalizeBalanceDiffs([
+      ...nativeDiffs(info, tx.from),
+      ...erc20Diffs(changes, tx.from),
+    ]),
   };
 }
 
@@ -139,7 +143,7 @@ function transportError(e: unknown): AppError {
   if (isAbort(e)) {
     return new AppError('UPSTREAM_TIMEOUT', 'Tenderly request timed out', { retryable: true });
   }
-  const tooLarge = e instanceof Error && /too large/i.test(e.message);
+  const tooLarge = isBodyTooLarge(e);
   return new AppError(
     'UPSTREAM_ERROR',
     tooLarge ? 'Tenderly response too large' : 'Tenderly request failed',

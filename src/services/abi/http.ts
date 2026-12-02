@@ -14,6 +14,11 @@ class BodyTooLarge extends Error {
   }
 }
 
+/** True for the error requestJson throws when a body passes the size cap. */
+export function isBodyTooLarge(e: unknown): boolean {
+  return e instanceof BodyTooLarge;
+}
+
 export interface RequestLimits {
   timeoutMs: number;
   maxBodyBytes: number;

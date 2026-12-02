@@ -150,6 +150,29 @@ describe('createTenderlyBackend', () => {
     expect(sim.balanceDiffs).toEqual([]);
   });
 
+  it('returns no balance diffs for a zero-value call and a net-zero in/out token', async () => {
+    const body = await swapBody();
+    const info = (body.transaction as { transaction_info: Record<string, unknown> })
+      .transaction_info;
+    const erc20 = (type: string, from: string, to: string): unknown => ({
+      token_info: { standard: 'ERC20', contract_address: USDC.toLowerCase() },
+      type,
+      from,
+      to,
+      raw_amount: '5',
+    });
+    info.balance_diff = [];
+    info.asset_changes = [
+      erc20('Transfer', '0x1111111111111111111111111111111111111111', FROM),
+      erc20('Transfer', FROM, '0x1111111111111111111111111111111111111111'),
+      { token_info: { standard: 'NativeCurrency', contract_address: null }, raw_amount: '0' },
+    ];
+    const s = stub(() => json(200, body));
+    const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
+    expect(sim.status).toBe('success');
+    expect(sim.balanceDiffs).toEqual([]);
+  });
+
   it('maps 401 to SIMULATION_UNAVAILABLE without leaking the key', async () => {
     const s = stub(() => json(401, { error: { message: `bad key ${KEY}` } }));
     const err = await errorOf(createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX));

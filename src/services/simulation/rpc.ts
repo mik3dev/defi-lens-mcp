@@ -12,6 +12,7 @@ import { type ChainId, getClient, NATIVE_ADDRESS } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import { pinBlock } from '../../lib/blocks.js';
 import { AppError, toAppError } from '../../lib/errors.js';
+import { normalizeBalanceDiffs } from './normalize.js';
 import type { NativeTransfer, NormalizedSim, SimLog, SimTx, SimulationBackend } from './types.js';
 
 const METHOD_NOT_FOUND = -32601;
@@ -134,13 +135,15 @@ async function simulatePrimary(
     blockNumber,
     degraded: false,
     ...splitLogs(result.logs ?? []),
-    balanceDiffs: res.assetChanges.map((c) => ({
-      token:
-        c.token.address.toLowerCase() === VIEM_NATIVE
-          ? NATIVE_ADDRESS
-          : getAddress(c.token.address),
-      diff: c.value.diff,
-    })),
+    balanceDiffs: normalizeBalanceDiffs(
+      res.assetChanges.map((c) => ({
+        token:
+          c.token.address.toLowerCase() === VIEM_NATIVE
+            ? NATIVE_ADDRESS
+            : getAddress(c.token.address),
+        diff: c.value.diff,
+      })),
+    ),
   };
 }
 
