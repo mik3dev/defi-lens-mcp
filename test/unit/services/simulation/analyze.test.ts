@@ -227,6 +227,11 @@ describe('decodeRevert', () => {
     const long = decodeRevert(enc('y'.repeat(1000)), abi);
     expect(long?.length).toBeLessThanOrEqual(256);
   });
+  it('falls back to the selector when the error name sanitizes to empty', () => {
+    const abi = [{ type: 'error', name: '\u0007', inputs: [] }] as const;
+    const data = encodeErrorResult({ abi, errorName: '\u0007' });
+    expect(decodeRevert(data, abi)).toBe(`Custom error ${data.slice(0, 10)}`);
+  });
   it('falls back to the selector for unknown errors', () => {
     expect(decodeRevert('0xdeadbeef')).toBe('Custom error 0xdeadbeef');
     expect(decodeRevert('0xdeadbeef00', parseAbi(['error Nope()']))).toBe(
@@ -268,6 +273,36 @@ describe('riskFlags', () => {
     expect(riskFlags(sim({ balanceDiffs: null }), A, [], target)).not.toContain(
       'NET_OUTFLOW_NO_INFLOW',
     );
+  });
+  it('counts only priced inflows when valuedTokens is given', () => {
+    const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as Address;
+    const SPAM = '0x4444444444444444444444444444444444444444' as Address;
+    const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as Address;
+    const diffs = (d: Array<[Address, bigint]>): NormalizedSim =>
+      sim({ balanceDiffs: d.map(([token, diff]) => ({ token, diff })) });
+    const spamAirdrop = diffs([
+      [WETH, -5n],
+      [SPAM, 1000n],
+    ]);
+    expect(riskFlags(spamAirdrop, A, [], target, new Set([WETH]))).toContain(
+      'NET_OUTFLOW_NO_INFLOW',
+    );
+    expect(riskFlags(spamAirdrop, A, [], target, new Set([WETH, SPAM]))).not.toContain(
+      'NET_OUTFLOW_NO_INFLOW',
+    );
+    expect(
+      riskFlags(
+        diffs([
+          [WETH, -5n],
+          [USDC, 3n],
+        ]),
+        A,
+        [],
+        target,
+        new Set([WETH, USDC]),
+      ),
+    ).not.toContain('NET_OUTFLOW_NO_INFLOW');
+    expect(riskFlags(spamAirdrop, A, [], target)).not.toContain('NET_OUTFLOW_NO_INFLOW');
   });
   it('flags UNVERIFIED_CONTRACT', () => {
     expect(riskFlags(sim(), A, [], { hasCode: true, abiSource: null })).toContain(

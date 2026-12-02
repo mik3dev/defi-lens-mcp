@@ -159,8 +159,9 @@ function formatArg(value: unknown): string {
 function decodeCustomError(revertData: Hex, abi: Abi): string | null {
   try {
     const { errorName, args } = decodeErrorResult({ abi, data: revertData });
+    if (sanitizeText(errorName, MAX_REVERT_LENGTH) === '') return null;
     const text = `${errorName}(${(args ?? []).map(formatArg).join(', ')})`;
-    return sanitizeText(text, MAX_REVERT_LENGTH);
+    return sanitizeText(text, MAX_REVERT_LENGTH) || null;
   } catch {
     return null;
   }
@@ -196,17 +197,26 @@ function sameAddress(a: Address, b: Address): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-function hasNetOutflowOnly(sim: NormalizedSim): boolean {
+function hasNetOutflowOnly(sim: NormalizedSim, valuedTokens?: ReadonlySet<string>): boolean {
   const diffs = sim.balanceDiffs;
   if (diffs === null) return false;
-  return diffs.some((d) => d.diff < 0n) && !diffs.some((d) => d.diff > 0n);
+  const countsAsInflow = (d: { token: Address; diff: bigint }): boolean =>
+    d.diff > 0n && (valuedTokens === undefined || valuedTokens.has(d.token.toLowerCase()));
+  return diffs.some((d) => d.diff < 0n) && !diffs.some(countsAsInflow);
 }
 
+/**
+ * Risk flags for a simulation. NET_OUTFLOW_NO_INFLOW means `from` loses an asset and no asset
+ * with a known USD price comes back: with `valuedTokens` (lowercase addresses, native included)
+ * only positive diffs of those tokens count as inflow, so an airdropped worthless token cannot
+ * hide an outflow; without it any positive diff counts.
+ */
 export function riskFlags(
   sim: NormalizedSim,
   from: Address,
   approvals: ApprovalRecord[],
   target: { hasCode: boolean; abiSource: AbiSource | null },
+  valuedTokens?: ReadonlySet<string>,
 ): RiskFlag[] {
   const byFrom = approvals.filter((a) => sameAddress(a.owner, from));
   const flags: Array<[boolean, RiskFlag]> = [
@@ -214,7 +224,7 @@ export function riskFlags(
     [sim.degraded, 'DEGRADED_SIMULATION'],
     [byFrom.some((a) => a.standard === 'erc20' && a.unlimited), 'UNLIMITED_APPROVAL'],
     [byFrom.some((a) => a.standard === 'all' && a.approved === true), 'APPROVAL_FOR_ALL'],
-    [hasNetOutflowOnly(sim), 'NET_OUTFLOW_NO_INFLOW'],
+    [hasNetOutflowOnly(sim, valuedTokens), 'NET_OUTFLOW_NO_INFLOW'],
     [
       target.hasCode && (target.abiSource === null || target.abiSource === 'signature-db'),
       'UNVERIFIED_CONTRACT',
