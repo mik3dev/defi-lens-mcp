@@ -118,6 +118,13 @@ describe('simulate_transaction target inspection', () => {
     expect((await run('0xa9059cbb')).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
   });
 
+  it('an unverified proxy whose implementation decodes via Sourcify is still flagged', async () => {
+    mocks.decodeCall.mockResolvedValue(decoded('sourcify'));
+    const { data } = await run('0xa9059cbb');
+    expect(data.decodedCall?.abiSource).toBe('sourcify');
+    expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+  });
+
   it('data that does not decode is flagged', async () => {
     expect((await run('0xdeadbeef')).data.riskFlags).toContain('UNVERIFIED_CONTRACT');
   });

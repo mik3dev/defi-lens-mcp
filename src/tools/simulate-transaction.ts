@@ -208,18 +208,12 @@ const CUSTOM_ERROR_PREFIX = 'Custom error ';
 /**
  * Whether `to` is verified, decided apart from decoding: the generic ERC-20 ABI decodes any
  * token-like contract, so `decodedCall.abiSource` says nothing about verification. Known protocol
- * contracts count as 'builtin'; otherwise only a Sourcify/Etherscan ABI (or an implementation ABI
- * that decoded the call) verifies it.
+ * contracts count as 'builtin'; otherwise only a Sourcify/Etherscan ABI of the target address itself
+ * verifies it: an implementation reached through a proxy slot says nothing about an unverified proxy.
  */
-function verifiedSource(
-  known: boolean,
-  decodedCall: DecodedCall | null,
-  resolved: { source: AbiSource } | null,
-): AbiSource | null {
+function verifiedSource(known: boolean, resolved: { source: AbiSource } | null): AbiSource | null {
   if (known) return 'builtin';
-  if (resolved && VERIFIED_SOURCES.includes(resolved.source)) return resolved.source;
-  const via = decodedCall?.abiSource;
-  return via !== undefined && VERIFIED_SOURCES.includes(via) ? via : null;
+  return resolved && VERIFIED_SOURCES.includes(resolved.source) ? resolved.source : null;
 }
 
 /** Decoded call, code presence (at the simulated block), verification and revert text. */
@@ -241,7 +235,7 @@ async function inspectTarget(
     resolved = resolved ?? (await resolveAbi(ctx, chain, tx.to)); // only custom errors need an ABI
     revertReason = decodeRevert(sim.revertData, resolved?.abi);
   }
-  const abiSource = hasCode ? verifiedSource(known, decodedCall, resolved) : null;
+  const abiSource = hasCode ? verifiedSource(known, resolved) : null;
   return { hasCode, decodedCall, abiSource, revertReason };
 }
 
