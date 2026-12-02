@@ -131,6 +131,21 @@ describe('createTenderlyBackend', () => {
     expect(sim.balanceDiffs).toHaveLength(2);
   });
 
+  it('ignores fee-like balance_diff entries for the sender (value flows only)', async () => {
+    const body = await swapBody();
+    const info = (
+      body.transaction as {
+        transaction_info: { balance_diff: { address: string; original: string; dirty: string }[] };
+      }
+    ).transaction_info;
+    const mine = info.balance_diff.find((d) => d.address.toLowerCase() === FROM.toLowerCase());
+    if (mine === undefined) throw new Error('fixture has no sender balance_diff');
+    mine.dirty = (BigInt(mine.dirty) - 471320841n).toString(); // an L1 data fee on top of the value
+    const s = stub(() => json(200, body));
+    const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
+    expect(sim.balanceDiffs).toContainEqual({ token: NATIVE_ADDRESS, diff: -100000000000000000n });
+  });
+
   it('maps a reverted simulation', async () => {
     const body = await swapBody();
     const tx = body.transaction as { status: boolean; transaction_info: Record<string, unknown> };

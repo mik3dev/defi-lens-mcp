@@ -32,8 +32,6 @@ interface Granted {
 }
 
 interface Expected {
-  /** Receipt l1Fee (OP-stack chains), else 0. */
-  l1Fee: bigint;
   status: 'success' | 'reverted';
   gasUsed: bigint;
   from: Address;
@@ -95,11 +93,6 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
         ]
       : [],
   );
-  const raw = (await client.request({
-    method: 'eth_getTransactionReceipt',
-    params: [tx.hash],
-  })) as { l1Fee?: string } | null;
-  const l1Fee = BigInt(raw?.l1Fee ?? 0);
   const status = receipt.status === 'success' ? 'success' : 'reverted';
   const input = {
     chain: tx.chain,
@@ -113,7 +106,6 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
   return {
     input,
     expected: {
-      l1Fee,
       status,
       gasUsed: receipt.gasUsed,
       from: mined.from,
@@ -126,10 +118,7 @@ async function expectedFor(tx: ReplayTransaction): Promise<{ input: Input; expec
 
 type Input = Parameters<typeof simulateTransaction>[1];
 
-function observed(
-  data: SimulationData,
-  from: Address,
-): Omit<Expected, 'gasUsed' | 'from' | 'l1Fee'> {
+function observed(data: SimulationData, from: Address): Omit<Expected, 'gasUsed' | 'from'> {
   const me = from.toLowerCase();
   const transfers = data.transfers
     .filter((t) => t.standard === 'erc20')
@@ -170,22 +159,6 @@ function expectMatchesReceipt(data: SimulationData, expected: Expected): void {
   expect(drift).toBeLessThanOrEqual(GAS_TOLERANCE);
 }
 
-/**
- * KNOWN DEVIATION (task 6.6 finding): on OP-stack chains the Tenderly backend reports the L1 data
- * fee as a negative native asset change although asset changes should exclude gas; the rpc backend
- * does not. Bound the extra entry by the receipt's l1Fee and drop it so everything else is compared
- * exactly. Remove this when the Tenderly backend stops reporting it.
- */
-function withoutTenderlyL1Fee(data: SimulationData, l1Fee: bigint): SimulationData {
-  const changes = data.assetChanges ?? [];
-  const native = changes.find((c) => c.token.address.toLowerCase() === NATIVE);
-  if (native === undefined) return data;
-  const diff = BigInt(native.diff.raw);
-  expect(diff).toBeLessThan(0n);
-  expect(-diff).toBeLessThanOrEqual(2n * l1Fee);
-  return { ...data, assetChanges: changes.filter((c) => c !== native) };
-}
-
 // Free Tenderly plan: 60 simulations/minute; the fixtures replay sequentially.
 describe.skipIf(!process.env.LIVE)('mined-transaction replay (live)', () => {
   for (const tx of REPLAY_TRANSACTIONS) {
@@ -198,12 +171,8 @@ describe.skipIf(!process.env.LIVE)('mined-transaction replay (live)', () => {
           const out = await simulateTransaction(contextFor(backend), input);
           expect(out.data.backend).toBe(backend);
           expect(out.data.simulatedAtBlock).toBe(input.blockNumber);
-          const data =
-            backend === 'tenderly' && tx.tenderlyL1FeeDeviation
-              ? withoutTenderlyL1Fee(out.data, expected.l1Fee)
-              : out.data;
-          expectMatchesReceipt(data, expected);
-          results.push(data);
+          expectMatchesReceipt(out.data, expected);
+          results.push(out.data);
         }
         const [rpc, tenderly] = results.map((d) => observed(d, expected.from));
         expect(tenderly).toEqual(rpc);

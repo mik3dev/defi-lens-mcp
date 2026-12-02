@@ -90,11 +90,18 @@ function erc20Diffs(changes: readonly AssetChange[], owner: Address): BalanceDif
     .map(([token, diff]) => ({ token: getAddress(token), diff }));
 }
 
-function nativeDiffs(info: TenderlySim['transaction_info'], owner: Address): BalanceDiff[] {
-  const entry = (info.balance_diff ?? []).find((d) => sameAddress(d.address, owner));
-  return entry
-    ? [{ token: NATIVE_ADDRESS, diff: BigInt(entry.dirty) - BigInt(entry.original) }]
-    : [];
+/**
+ * Net native value flow of `owner`, from the NativeCurrency asset changes. `balance_diff` is not
+ * used: it also carries fees (the OP-stack L1 data fee), which asset changes exclude.
+ */
+function nativeDiffs(changes: readonly AssetChange[], owner: Address): BalanceDiff[] {
+  let net = 0n;
+  for (const c of changes) {
+    if (c.token_info.standard !== NATIVE_STANDARD || c.raw_amount == null) continue;
+    const amount = BigInt(c.raw_amount);
+    net += (sameAddress(c.to, owner) ? amount : 0n) - (sameAddress(c.from, owner) ? amount : 0n);
+  }
+  return [{ token: NATIVE_ADDRESS, diff: net }];
 }
 
 function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): NormalizedSim {
@@ -111,7 +118,7 @@ function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): Normalized
     logs: toLogs(info),
     nativeTransfers: toNativeTransfers(changes),
     balanceDiffs: normalizeBalanceDiffs([
-      ...nativeDiffs(info, tx.from),
+      ...nativeDiffs(changes, tx.from),
       ...erc20Diffs(changes, tx.from),
     ]),
   };

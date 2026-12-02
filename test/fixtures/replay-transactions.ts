@@ -12,8 +12,6 @@ export interface ReplayTransaction {
   index: number;
   /** Why this transaction is safe to replay against the parent block's state. */
   why: string;
-  /** Tenderly adds the OP-stack L1 data fee as a native asset change on this chain (known deviation). */
-  tenderlyL1FeeDeviation?: true;
 }
 
 const FIRST_TOUCH =
@@ -59,7 +57,6 @@ export const REPLAY_TRANSACTIONS: readonly ReplayTransaction[] = [
     hash: '0x1ac7545cc52cf57381d7672cb002fc2d830e7e89cc9b12cc074a8c4332d58cc3',
     block: 64987394,
     index: 4,
-    tenderlyL1FeeDeviation: true,
     why: `Uniswap SwapRouter02 exactInputSingle on Base from an EOA, value 0; ${FIRST_TOUCH}.`,
   },
 ];
