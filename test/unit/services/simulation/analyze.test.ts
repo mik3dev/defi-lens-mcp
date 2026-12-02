@@ -6,6 +6,8 @@ import {
   encodeEventTopics,
   type Hex,
   parseAbi,
+  parseAbiItem,
+  toEventSelector,
   zeroHash,
 } from 'viem';
 import { describe, expect, it } from 'vitest';
@@ -25,17 +27,27 @@ const B = '0x3333333333333333333333333333333333333333' as Address;
 const MAX256 = 2n ** 256n - 1n;
 const MAX96 = 2n ** 96n - 1n;
 
-const eventAbi = parseAbi([
-  'event Transfer(address indexed from, address indexed to, uint256 value)',
-  'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
-  'event Approval(address indexed owner, address indexed spender, uint256 value)',
-  'event Approval(address indexed owner, address indexed spender, uint256 indexed tokenId)',
-  'event ApprovalForAll(address indexed owner, address indexed operator, bool approved)',
-]);
+const ABI = {
+  transferErc20: parseAbiItem(
+    'event Transfer(address indexed from, address indexed to, uint256 value)',
+  ),
+  transferErc721: parseAbiItem(
+    'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
+  ),
+  approvalErc20: parseAbiItem(
+    'event Approval(address indexed owner, address indexed spender, uint256 value)',
+  ),
+  approvalErc721: parseAbiItem(
+    'event Approval(address indexed owner, address indexed spender, uint256 indexed tokenId)',
+  ),
+  approvalForAll: parseAbiItem(
+    'event ApprovalForAll(address indexed owner, address indexed operator, bool approved)',
+  ),
+} as const;
 
 function erc20Transfer(from: Address, to: Address, value: bigint): SimLog {
   const topics = encodeEventTopics({
-    abi: [eventAbi[0]!],
+    abi: [ABI.transferErc20],
     eventName: 'Transfer',
     args: { from, to },
   });
@@ -47,7 +59,7 @@ function erc20Transfer(from: Address, to: Address, value: bigint): SimLog {
 }
 function erc721Transfer(from: Address, to: Address, tokenId: bigint): SimLog {
   const topics = encodeEventTopics({
-    abi: [eventAbi[1]!],
+    abi: [ABI.transferErc721],
     eventName: 'Transfer',
     args: { from, to, tokenId },
   });
@@ -55,7 +67,7 @@ function erc721Transfer(from: Address, to: Address, tokenId: bigint): SimLog {
 }
 function erc20Approval(owner: Address, spender: Address, value: bigint): SimLog {
   const topics = encodeEventTopics({
-    abi: [eventAbi[2]!],
+    abi: [ABI.approvalErc20],
     eventName: 'Approval',
     args: { owner, spender },
   });
@@ -67,7 +79,7 @@ function erc20Approval(owner: Address, spender: Address, value: bigint): SimLog 
 }
 function erc721Approval(owner: Address, spender: Address, tokenId: bigint): SimLog {
   const topics = encodeEventTopics({
-    abi: [eventAbi[3]!],
+    abi: [ABI.approvalErc721],
     eventName: 'Approval',
     args: { owner, spender, tokenId },
   });
@@ -75,7 +87,7 @@ function erc721Approval(owner: Address, spender: Address, tokenId: bigint): SimL
 }
 function approvalForAll(owner: Address, operator: Address, approved: boolean): SimLog {
   const topics = encodeEventTopics({
-    abi: [eventAbi[4]!],
+    abi: [ABI.approvalForAll],
     eventName: 'ApprovalForAll',
     args: { owner, operator },
   });
@@ -101,7 +113,7 @@ function sim(overrides: Partial<NormalizedSim> = {}): NormalizedSim {
   };
 }
 
-const TRANSFER_TOPIC = erc20Transfer(A, B, 1n).topics[0]!;
+const TRANSFER_TOPIC = toEventSelector('Transfer(address,address,uint256)');
 
 describe('extractTransfers', () => {
   it('decodes an ERC-20 Transfer', () => {
@@ -207,6 +219,14 @@ describe('decodeRevert', () => {
     const data = encodeErrorResult({ abi, errorName: 'Nope', args: [A, 3n] });
     expect(decodeRevert(data, abi)).toBe(`Nope(${A}, 3)`);
   });
+  it('sanitizes and caps custom error arguments', () => {
+    const abi = parseAbi(['error Msg(string reason)']);
+    const enc = (reason: string): Hex =>
+      encodeErrorResult({ abi, errorName: 'Msg', args: [reason] });
+    expect(decodeRevert(enc('a\u0000\u001b[31mb\n'), abi)).toBe('Msg(a[31mb)');
+    const long = decodeRevert(enc('y'.repeat(1000)), abi);
+    expect(long?.length).toBeLessThanOrEqual(256);
+  });
   it('falls back to the selector for unknown errors', () => {
     expect(decodeRevert('0xdeadbeef')).toBe('Custom error 0xdeadbeef');
     expect(decodeRevert('0xdeadbeef00', parseAbi(['error Nope()']))).toBe(
@@ -229,16 +249,16 @@ describe('riskFlags', () => {
     ).toContain('DEGRADED_SIMULATION');
   });
   it('flags UNLIMITED_APPROVAL only when granted by from', () => {
-    const [approval] = extractApprovals(sim({ logs: [erc20Approval(A, B, MAX256)] }));
-    expect(riskFlags(sim(), A, [approval!], target)).toContain('UNLIMITED_APPROVAL');
-    expect(riskFlags(sim(), B, [approval!], target)).not.toContain('UNLIMITED_APPROVAL');
+    const approvals = extractApprovals(sim({ logs: [erc20Approval(A, B, MAX256)] }));
+    expect(riskFlags(sim(), A, approvals, target)).toContain('UNLIMITED_APPROVAL');
+    expect(riskFlags(sim(), B, approvals, target)).not.toContain('UNLIMITED_APPROVAL');
   });
   it('flags APPROVAL_FOR_ALL only when from sets it true', () => {
-    const [on] = extractApprovals(sim({ logs: [approvalForAll(A, B, true)] }));
-    const [off] = extractApprovals(sim({ logs: [approvalForAll(A, B, false)] }));
-    expect(riskFlags(sim(), A, [on!], target)).toContain('APPROVAL_FOR_ALL');
-    expect(riskFlags(sim(), B, [on!], target)).not.toContain('APPROVAL_FOR_ALL');
-    expect(riskFlags(sim(), A, [off!], target)).not.toContain('APPROVAL_FOR_ALL');
+    const on = extractApprovals(sim({ logs: [approvalForAll(A, B, true)] }));
+    const off = extractApprovals(sim({ logs: [approvalForAll(A, B, false)] }));
+    expect(riskFlags(sim(), A, on, target)).toContain('APPROVAL_FOR_ALL');
+    expect(riskFlags(sim(), B, on, target)).not.toContain('APPROVAL_FOR_ALL');
+    expect(riskFlags(sim(), A, off, target)).not.toContain('APPROVAL_FOR_ALL');
   });
   it('flags NET_OUTFLOW_NO_INFLOW', () => {
     const diffs = (d: bigint[]): NormalizedSim =>

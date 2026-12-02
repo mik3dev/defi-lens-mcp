@@ -159,7 +159,8 @@ function formatArg(value: unknown): string {
 function decodeCustomError(revertData: Hex, abi: Abi): string | null {
   try {
     const { errorName, args } = decodeErrorResult({ abi, data: revertData });
-    return `${errorName}(${(args ?? []).map(formatArg).join(', ')})`;
+    const text = `${errorName}(${(args ?? []).map(formatArg).join(', ')})`;
+    return sanitizeText(text, MAX_REVERT_LENGTH);
   } catch {
     return null;
   }
