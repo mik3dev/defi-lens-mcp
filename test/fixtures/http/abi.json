@@ -1,6 +1,26 @@
 [
   {
     "method": "GET",
+    "url": "https://api.4byte.sourcify.dev/signature-database/v1/lookup?filter=true&function=0x5b0fc9c3",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "result": {
+        "function": {
+          "0x5b0fc9c3": [
+            {
+              "name": "setOwner(bytes32,address)",
+              "filtered": false,
+              "hasVerifiedContract": true
+            }
+          ]
+        },
+        "event": {}
+      }
+    }
+  },
+  {
+    "method": "GET",
     "url": "https://api.4byte.sourcify.dev/signature-database/v1/lookup?filter=true&function=0xa9059cbb",
     "status": 200,
     "body": {

@@ -30,7 +30,16 @@ const TRANSFER: Hex = encodeFunctionData({
   functionName: 'transfer',
   args: [ALICE, 5n],
 });
-const TEST_KEY = 'test-etherscan-key';
+// Verified on Etherscan (checked live 2026-12-02); the test hides its Sourcify match.
+const ENS_REGISTRY: Address = '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e';
+const SET_OWNER: Hex = encodeFunctionData({
+  abi: parseAbi(['function setOwner(bytes32 node, address owner)']),
+  functionName: 'setOwner',
+  args: [`0x${'11'.repeat(32)}`, ALICE],
+});
+// Recording needs the real key; replay never sends it (cleanUrl drops apikey from stored URLs).
+const RECORDING = process.env.RECORD === '1' && process.env.LIVE === '1';
+const TEST_KEY = (RECORDING ? process.env.ETHERSCAN_API_KEY : undefined) ?? 'test-etherscan-key';
 
 type Endpoint = Awaited<ReturnType<typeof chainEndpoint>>;
 
@@ -135,20 +144,40 @@ describe('ABI resolution on ethereum', () => {
   });
 
   it('skips Etherscan without a key and uses it with one', async () => {
-    const etherscan = replayFetch('abi-etherscan', { record: false });
+    const etherscan = replayFetch('abi-etherscan');
     const urls: string[] = [];
     const routed = (async (input, init) => {
       const url = String(input);
       urls.push(url);
       return url.includes('api.etherscan.io') ? etherscan(input, init) : http(input, init);
     }) as typeof fetch;
-    const without = await decodeCall(ctxOf(routed), 'ethereum', UNVERIFIED, TRANSFER);
+    const forgetful = sourcifyForgets(routed, ENS_REGISTRY);
+    const without = await decodeCall(ctxOf(forgetful), 'ethereum', ENS_REGISTRY, SET_OWNER);
     expect(without?.abiSource).toBe('signature-db');
     expect(urls.some((u) => u.includes('etherscan'))).toBe(false);
-    const withKey = await decodeCall(ctxOf(routed, TEST_KEY), 'ethereum', UNVERIFIED, TRANSFER);
+    const withKey = await decodeCall(
+      ctxOf(forgetful, TEST_KEY),
+      'ethereum',
+      ENS_REGISTRY,
+      SET_OWNER,
+    );
     expect(withKey?.abiSource).toBe('etherscan');
-    expect(withKey?.args.map((a) => a.name)).toEqual(['_to', '_value']);
+    expect(withKey?.functionName).toBe('setOwner');
+    expect(withKey?.args.map((a) => a.name)).toEqual(['node', 'owner']);
     expect(urls.some((u) => u.includes('api.etherscan.io/v2/api?chainid=1'))).toBe(true);
+  });
+
+  it('falls through to the signature database when Etherscan has no verified source', async () => {
+    const etherscan = replayFetch('abi-etherscan');
+    const routed = (async (input, init) =>
+      String(input).includes('api.etherscan.io')
+        ? etherscan(input, init)
+        : http(input, init)) as typeof fetch;
+    const decoded = await decodeCall(ctxOf(routed, TEST_KEY), 'ethereum', UNVERIFIED, TRANSFER);
+    expect(decoded?.abiSource).toBe('signature-db');
+    expect(
+      (await resolveAbi(ctxOf(routed, TEST_KEY), 'ethereum', UNVERIFIED))?.source,
+    ).toBeUndefined();
   });
 
   it('resolves through an EIP-1967 proxy', async () => {
