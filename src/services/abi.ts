@@ -1,7 +1,7 @@
 import { type Abi, type Address, getAddress, type Hex, isHex, size, zeroAddress } from 'viem';
 import { type ChainId, getClient } from '../chains.js';
 import type { AppContext } from '../context.js';
-import { builtinLookup } from './abi/builtin.js';
+import { builtinLookup, isKnownProtocolContract } from './abi/builtin.js';
 import { decodeWithAbi, decodeWithSignatures, selectorOf } from './abi/decode.js';
 import { etherscanLookup, signatureLookup, sourcifyLookup } from './abi/sources.js';
 import type { AbiHit, DecodedCall } from './abi/types.js';
@@ -10,6 +10,7 @@ import type { AbiSource } from './simulation/types.js';
 export { ARGS_BYTE_CAP, formatArg } from './abi/format.js';
 export { ABI_FETCH_TIMEOUT_MS } from './abi/http.js';
 export type { DecodedArg, DecodedCall } from './abi/types.js';
+export { isKnownProtocolContract };
 
 /** Storage slot of the EIP-1967 implementation address. */
 const EIP1967_IMPLEMENTATION_SLOT: Hex =

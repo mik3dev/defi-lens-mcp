@@ -175,6 +175,15 @@ describe('toSimulationData', () => {
   });
 });
 
+describe('toSimulationData usd of unreadable tokens', () => {
+  it('is null for the UNKNOWN placeholder even when a price is given', () => {
+    const sim: NormalizedSim = { ...SIM, balanceDiffs: [{ token: TOKEN, diff: 5n }] };
+    const usd = new Map([[TOKEN.toLowerCase(), 1]]);
+    const { data } = toSimulationData(base({ sim, usd }));
+    expect(data.assetChanges?.[0]?.usd).toBeNull();
+  });
+});
+
 describe('simulate_transaction registration', () => {
   it('advertises schemas, read-only annotation and the scope statements', async () => {
     const server = new McpServer({ name: 'test', version: '0.0.0' });

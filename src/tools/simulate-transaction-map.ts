@@ -120,10 +120,11 @@ function toAssetChanges(input: MapInput): AssetChange[] | null {
   if (balanceDiffs === null) return null;
   return balanceDiffs.map((d) => {
     const token = tokenOf(input.tokens, d.token);
+    const known = input.tokens.has(lower(d.token)); // placeholder decimals would give a wrong USD value
     return {
       token,
       diff: toAmount(d.diff, token.decimals),
-      usd: usdValue(d.diff, token.decimals, input.usd.get(lower(d.token)) ?? null),
+      usd: known ? usdValue(d.diff, token.decimals, input.usd.get(lower(d.token)) ?? null) : null,
     };
   });
 }

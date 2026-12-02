@@ -2,7 +2,7 @@ import { type Address, encodeFunctionData, erc20Abi, maxUint256, parseAbi } from
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CHAINS } from '../../src/chains.js';
 import type { AppContext } from '../../src/context.js';
-import { SWAP_ROUTER_02 } from '../../src/protocols/uniswap/addresses.js';
+import { SWAP_ROUTER_02, UNISWAP_V3 } from '../../src/protocols/uniswap/addresses.js';
 import { simulateTransaction } from '../../src/tools/simulate-transaction.js';
 import { PINNED } from '../fixtures/blocks.js';
 import { chainEndpoint } from '../helpers/chain-endpoint.js';
@@ -106,6 +106,48 @@ describe('simulate_transaction on ethereum', () => {
     expect(diffs.some((d) => d.diff.raw.startsWith('-'))).toBe(true);
     expect(diffs.some((d) => !d.diff.raw.startsWith('-'))).toBe(true);
     expect(data.riskFlags).not.toContain('NET_OUTFLOW_NO_INFLOW');
+  });
+
+  it('flags a token call whose contract has no verified ABI although the builtin ERC-20 decodes it', async () => {
+    const noMatch: typeof fetch = async () => new Response('{}', { status: 404 });
+    // Fresh context: the ABI lookups of the other tests are cached per context.
+    const unverified = {
+      ...testContext({ ethereum: endpoint?.rpcUrl ?? '' }),
+      fetch: noMatch,
+    };
+    const calldata = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [SPENDER, 1n],
+    });
+    const { data } = await simulateTransaction(unverified, {
+      chain: 'ethereum',
+      from: SENDER,
+      to: USDC,
+      data: calldata,
+    });
+    expect(data.decodedCall?.abiSource).toBe('builtin');
+    expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+  });
+
+  it('does not flag a call to the Uniswap position manager', async () => {
+    const calldata = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'balanceOf',
+      args: [SENDER],
+    });
+    const { data } = await run({ to: UNISWAP_V3.ethereum.positionManager, data: calldata });
+    expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
+  });
+
+  it('does not flag an approve on a Sourcify-verified token', async () => {
+    const calldata = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [SPENDER, 1n],
+    });
+    const { data } = await run({ to: USDC, data: calldata });
+    expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
   });
 
   it('pins simulatedAtBlock to the fork block when given', async () => {

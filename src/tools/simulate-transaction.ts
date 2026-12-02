@@ -7,7 +7,12 @@ import { type PinnedBlock, pinBlock } from '../lib/blocks.js';
 import { AppError } from '../lib/errors.js';
 import { getUsdPrices, type Price, staleWarnings } from '../protocols/chainlink/prices.js';
 import { readTokens, type TokenInfo } from '../protocols/erc20/tokens.js';
-import { type DecodedCall, decodeCall, resolveAbi } from '../services/abi.js';
+import {
+  type DecodedCall,
+  decodeCall,
+  isKnownProtocolContract,
+  resolveAbi,
+} from '../services/abi.js';
 import {
   type ApprovalRecord,
   decodeRevert,
@@ -192,11 +197,32 @@ function toSimTx(p: ParsedInput): SimTx {
 interface Target {
   hasCode: boolean;
   decodedCall: DecodedCall | null;
+  /** Provenance of a verified ABI for the target, independent of how the call was decoded. */
   abiSource: AbiSource | null;
   revertReason: string | null;
 }
 
-/** Decoded call, code presence, ABI provenance and revert text for the target. */
+const VERIFIED_SOURCES: readonly AbiSource[] = ['sourcify', 'etherscan'];
+const CUSTOM_ERROR_PREFIX = 'Custom error ';
+
+/**
+ * Whether `to` is verified, decided apart from decoding: the generic ERC-20 ABI decodes any
+ * token-like contract, so `decodedCall.abiSource` says nothing about verification. Known protocol
+ * contracts count as 'builtin'; otherwise only a Sourcify/Etherscan ABI (or an implementation ABI
+ * that decoded the call) verifies it.
+ */
+function verifiedSource(
+  known: boolean,
+  decodedCall: DecodedCall | null,
+  resolved: { source: AbiSource } | null,
+): AbiSource | null {
+  if (known) return 'builtin';
+  if (resolved && VERIFIED_SOURCES.includes(resolved.source)) return resolved.source;
+  const via = decodedCall?.abiSource;
+  return via !== undefined && VERIFIED_SOURCES.includes(via) ? via : null;
+}
+
+/** Decoded call, code presence (at the simulated block), verification and revert text. */
 async function inspectTarget(
   ctx: AppContext,
   chain: ChainId,
@@ -205,19 +231,18 @@ async function inspectTarget(
 ): Promise<Target> {
   const [decodedCall, code] = await Promise.all([
     decodeCall(ctx, chain, tx.to, tx.data),
-    getClient(ctx, chain).getCode({ address: tx.to }),
+    getClient(ctx, chain).getCode({ address: tx.to, blockNumber: sim.blockNumber }),
   ]);
   const hasCode = code !== undefined && code !== '0x';
-  const plainSend = tx.data === '0x';
-  const needsAbi = hasCode && (plainSend || sim.status === 'reverted');
-  const resolved = needsAbi ? await resolveAbi(ctx, chain, tx.to) : null;
-  const abiSource = decodedCall?.abiSource ?? (plainSend ? (resolved?.source ?? null) : null);
-  return {
-    hasCode,
-    decodedCall,
-    abiSource,
-    revertReason: decodeRevert(sim.revertData, resolved?.abi),
-  };
+  const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
+  let resolved = hasCode && !known ? await resolveAbi(ctx, chain, tx.to) : null;
+  let revertReason = decodeRevert(sim.revertData);
+  if (hasCode && revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
+    resolved = resolved ?? (await resolveAbi(ctx, chain, tx.to)); // only custom errors need an ABI
+    revertReason = decodeRevert(sim.revertData, resolved?.abi);
+  }
+  const abiSource = hasCode ? verifiedSource(known, decodedCall, resolved) : null;
+  return { hasCode, decodedCall, abiSource, revertReason };
 }
 
 interface Priced {
@@ -276,8 +301,9 @@ export async function simulateTransaction(
   const tx = toSimTx(parsed);
   const sim = await simulate(ctx, chain, tx);
   const target = await inspectTarget(ctx, chain, tx, sim);
-  const transfers = extractTransfers(sim);
-  const approvals = extractApprovals(sim);
+  // A reverted transaction rolls its logs back: nothing it emitted happened.
+  const transfers = sim.status === 'reverted' ? [] : extractTransfers(sim);
+  const approvals = sim.status === 'reverted' ? [] : extractApprovals(sim);
   const diffTokens = (sim.balanceDiffs ?? []).map((d) => d.token);
   const meta = await readMetadata(
     ctx,

@@ -26,6 +26,18 @@ async function isAavePool(ctx: AppContext, chain: ChainId, address: Address): Pr
   }
 }
 
+/**
+ * True for the contracts whose ABI is hard-coded here: the Uniswap position manager, SwapRouter02
+ * and the Aave pool of `chain`. Unlike the ERC-20 ABI this is not duck typing: it is address-based.
+ */
+export async function isKnownProtocolContract(
+  ctx: AppContext,
+  chain: ChainId,
+  address: Address,
+): Promise<boolean> {
+  return knownAddressAbi(chain, address) !== undefined || (await isAavePool(ctx, chain, address));
+}
+
 async function isToken(ctx: AppContext, chain: ChainId, address: Address): Promise<boolean> {
   try {
     const tokens = await readTokens(ctx, chain, [address], await pinBlock(ctx, chain));

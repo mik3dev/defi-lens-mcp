@@ -441,7 +441,7 @@
     "method": "eth_getCode",
     "params": [
       "0x000000000000000000000000000000000000dEaD",
-      "latest"
+      "0x1945ab3"
     ],
     "result": "0x"
   },
