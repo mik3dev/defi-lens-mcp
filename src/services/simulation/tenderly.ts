@@ -1,0 +1,203 @@
+import { type Address, getAddress, type Hex } from 'viem';
+import { z } from 'zod/v4';
+import { CHAINS, type ChainId, NATIVE_ADDRESS } from '../../chains.js';
+import type { AppContext } from '../../context.js';
+import { pinBlock } from '../../lib/blocks.js';
+import { AppError } from '../../lib/errors.js';
+import { requestJson } from '../abi/http.js';
+import type {
+  BalanceDiff,
+  NativeTransfer,
+  NormalizedSim,
+  SimLog,
+  SimTx,
+  SimulationBackend,
+} from './types.js';
+
+/**
+ * Longer than other upstream calls: Tenderly answers a wrong key with 403 only after about 50 s,
+ * and a shorter timeout would surface rejected credentials as UPSTREAM_TIMEOUT.
+ */
+export const TENDERLY_TIMEOUT_MS = 60_000;
+/** Quick-mode responses are about 65 KB. */
+const MAX_BODY_BYTES = 2_000_000;
+const API = 'https://api.tenderly.co/api/v1';
+const NATIVE_STANDARD = 'NativeCurrency';
+const ERC20_STANDARD = 'ERC20';
+
+const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+const hex = z.string().regex(/^0x([0-9a-fA-F]{2})*$/);
+const uint = z.string().regex(/^\d+$/);
+
+const assetChange = z.object({
+  token_info: z.object({ standard: z.string(), contract_address: address.optional() }),
+  from: address.nullish(),
+  to: address.nullish(),
+  raw_amount: uint.nullish(),
+});
+
+const responseSchema = z.object({
+  transaction: z.object({
+    status: z.boolean(),
+    gas_used: z.number().int().nonnegative(),
+    transaction_info: z.object({
+      logs: z
+        .array(z.object({ raw: z.object({ address, topics: z.array(hex), data: hex }) }))
+        .nullish(),
+      asset_changes: z.array(assetChange).nullish(),
+      balance_diff: z.array(z.object({ address, original: uint, dirty: uint })).nullish(),
+      call_trace: z.object({ output: hex.nullish() }).nullish(),
+    }),
+  }),
+});
+
+type TenderlySim = z.infer<typeof responseSchema>['transaction'];
+type AssetChange = z.infer<typeof assetChange>;
+
+const sameAddress = (a: string | null | undefined, b: string): boolean =>
+  a != null && a.toLowerCase() === b.toLowerCase();
+
+function toLogs(info: TenderlySim['transaction_info']): SimLog[] {
+  return (info.logs ?? []).map(({ raw }) => ({
+    address: getAddress(raw.address),
+    topics: raw.topics as Hex[],
+    data: raw.data as Hex,
+  }));
+}
+
+function toNativeTransfers(changes: readonly AssetChange[]): NativeTransfer[] {
+  return changes.flatMap((c) =>
+    c.token_info.standard === NATIVE_STANDARD && c.from && c.to && c.raw_amount != null
+      ? [{ from: getAddress(c.from), to: getAddress(c.to), value: BigInt(c.raw_amount) }]
+      : [],
+  );
+}
+
+/** Non-zero net ERC-20 movement for `owner` per token, in first-seen order. */
+function erc20Diffs(changes: readonly AssetChange[], owner: Address): BalanceDiff[] {
+  const net = new Map<string, bigint>();
+  for (const c of changes) {
+    const token = c.token_info.contract_address;
+    if (c.token_info.standard !== ERC20_STANDARD || !token || c.raw_amount == null) continue;
+    const amount = BigInt(c.raw_amount);
+    const delta =
+      (sameAddress(c.to, owner) ? amount : 0n) - (sameAddress(c.from, owner) ? amount : 0n);
+    net.set(token.toLowerCase(), (net.get(token.toLowerCase()) ?? 0n) + delta);
+  }
+  return [...net]
+    .filter(([, diff]) => diff !== 0n)
+    .map(([token, diff]) => ({ token: getAddress(token), diff }));
+}
+
+function nativeDiffs(info: TenderlySim['transaction_info'], owner: Address): BalanceDiff[] {
+  const entry = (info.balance_diff ?? []).find((d) => sameAddress(d.address, owner));
+  return entry
+    ? [{ token: NATIVE_ADDRESS, diff: BigInt(entry.dirty) - BigInt(entry.original) }]
+    : [];
+}
+
+function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): NormalizedSim {
+  const info = sim.transaction_info;
+  const changes = info.asset_changes ?? [];
+  const output = info.call_trace?.output;
+  return {
+    backend: 'tenderly',
+    status: sim.status ? 'success' : 'reverted',
+    revertData: !sim.status && output && output !== '0x' ? (output as Hex) : null,
+    gasUsed: BigInt(sim.gas_used),
+    blockNumber,
+    degraded: false,
+    logs: toLogs(info),
+    nativeTransfers: toNativeTransfers(changes),
+    balanceDiffs: [...nativeDiffs(info, tx.from), ...erc20Diffs(changes, tx.from)],
+  };
+}
+
+function requestBody(chain: ChainId, tx: SimTx, blockNumber: bigint): string {
+  return JSON.stringify({
+    network_id: String(CHAINS[chain].chainId),
+    from: tx.from,
+    to: tx.to,
+    input: tx.data,
+    value: tx.value.toString(),
+    ...(tx.gas === undefined ? {} : { gas: Number(tx.gas) }),
+    gas_price: '0',
+    // Runs at the start of block_number, i.e. on top of `blockNumber`.
+    block_number: Number(blockNumber + 1n),
+    save: false,
+    save_if_fails: false,
+    simulation_type: 'quick',
+  });
+}
+
+function isAbort(e: unknown): boolean {
+  return e instanceof Error && (e.name === 'AbortError' || e.name === 'TimeoutError');
+}
+
+/** Errors carry no cause: the request headers hold the access key. */
+function transportError(e: unknown): AppError {
+  if (isAbort(e)) {
+    return new AppError('UPSTREAM_TIMEOUT', 'Tenderly request timed out', { retryable: true });
+  }
+  const tooLarge = e instanceof Error && /too large/i.test(e.message);
+  return new AppError(
+    'UPSTREAM_ERROR',
+    tooLarge ? 'Tenderly response too large' : 'Tenderly request failed',
+    { retryable: !tooLarge },
+  );
+}
+
+function statusError(status: number): AppError {
+  if (status === 401 || status === 403) {
+    return new AppError('SIMULATION_UNAVAILABLE', 'Tenderly rejected the configured credentials.');
+  }
+  if (status === 429) {
+    return new AppError('UPSTREAM_ERROR', 'Tenderly rate limit reached', { retryable: true });
+  }
+  return new AppError('UPSTREAM_ERROR', `Tenderly returned HTTP ${status}`, {
+    retryable: status >= 500,
+  });
+}
+
+async function post(
+  ctx: AppContext,
+  chain: ChainId,
+  tx: SimTx,
+  blockNumber: bigint,
+): Promise<unknown> {
+  const { account, project, accessKey } = ctx.config.tenderly ?? {};
+  if (!account || !project || !accessKey) {
+    throw new AppError('SIMULATION_UNAVAILABLE', 'Tenderly credentials are not configured.');
+  }
+  const url = `${API}/account/${encodeURIComponent(account)}/project/${encodeURIComponent(project)}/simulate`;
+  const init: RequestInit = {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'X-Access-Key': accessKey,
+    },
+    body: requestBody(chain, tx, blockNumber),
+  };
+  const limits = { timeoutMs: TENDERLY_TIMEOUT_MS, maxBodyBytes: MAX_BODY_BYTES };
+  const res = await requestJson(ctx, url, init, limits).catch((e: unknown) => {
+    throw transportError(e);
+  });
+  if (res.status < 200 || res.status >= 300) throw statusError(res.status);
+  return res.body;
+}
+
+export function createTenderlyBackend(ctx: AppContext): SimulationBackend {
+  return {
+    name: 'tenderly',
+    async simulate(chain, tx) {
+      const blockNumber = tx.blockNumber ?? (await pinBlock(ctx, chain)).number;
+      const body = await post(ctx, chain, tx, blockNumber);
+      const parsed = responseSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new AppError('UPSTREAM_ERROR', 'Tenderly returned an unexpected response.');
+      }
+      return normalize(parsed.data.transaction, tx, blockNumber);
+    },
+  };
+}

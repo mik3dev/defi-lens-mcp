@@ -3,11 +3,20 @@ import type { AppContext } from '../../context.js';
 /** Time each ABI-service request may take, body included. */
 export const ABI_FETCH_TIMEOUT_MS = 5000;
 const MAX_BODY_BYTES = 4_000_000;
+const ABI_LIMITS: RequestLimits = {
+  timeoutMs: ABI_FETCH_TIMEOUT_MS,
+  maxBodyBytes: MAX_BODY_BYTES,
+};
 
 class BodyTooLarge extends Error {
   constructor() {
-    super('ABI service response too large');
+    super('Upstream response too large');
   }
+}
+
+export interface RequestLimits {
+  timeoutMs: number;
+  maxBodyBytes: number;
 }
 
 export interface HttpResult {
@@ -16,15 +25,19 @@ export interface HttpResult {
   body: unknown;
 }
 
-/** Reads at most MAX_BODY_BYTES of `response`, failing as soon as the cap is passed. */
-async function readCapped(response: Response, controller: AbortController): Promise<string> {
+/** Reads at most `maxBytes` of `response`, failing as soon as the cap is passed. */
+async function readCapped(
+  response: Response,
+  controller: AbortController,
+  maxBytes: number,
+): Promise<string> {
   const declared = Number(response.headers.get('content-length'));
   const tooLarge = (): never => {
     controller.abort();
     void response.body?.cancel().catch(() => undefined);
     throw new BodyTooLarge();
   };
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge();
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
   if (!response.body) return response.text();
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -32,7 +45,7 @@ async function readCapped(response: Response, controller: AbortController): Prom
   let text = '';
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     received += chunk.value.byteLength;
-    if (received > MAX_BODY_BYTES) {
+    if (received > maxBytes) {
       await reader.cancel().catch(() => undefined);
       return tooLarge();
     }
@@ -42,19 +55,21 @@ async function readCapped(response: Response, controller: AbortController): Prom
 }
 
 /**
- * GET `url` through ctx.fetch with a timeout that also covers reading the body. Rejects on network
- * errors, timeouts and bodies over the cap (checked while streaming); the URL may carry a key, so
- * errors never repeat it.
+ * Requests `url` through ctx.fetch with a timeout that also covers reading the body. Rejects on
+ * network errors, timeouts and bodies over the cap (checked while streaming); the URL or headers
+ * may carry a key, so errors never repeat them.
  */
-export async function getJson(ctx: AppContext, url: string): Promise<HttpResult> {
+export async function requestJson(
+  ctx: AppContext,
+  url: string,
+  init: RequestInit,
+  limits: RequestLimits,
+): Promise<HttpResult> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ABI_FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), limits.timeoutMs);
   try {
-    const response = await ctx.fetch(url, {
-      signal: controller.signal,
-      headers: { accept: 'application/json' },
-    });
-    const text = await readCapped(response, controller);
+    const response = await ctx.fetch(url, { ...init, signal: controller.signal });
+    const text = await readCapped(response, controller, limits.maxBodyBytes);
     try {
       return { status: response.status, body: JSON.parse(text) as unknown };
     } catch {
@@ -63,4 +78,9 @@ export async function getJson(ctx: AppContext, url: string): Promise<HttpResult>
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** GET `url` as JSON with the ABI-service timeout and size cap. */
+export function getJson(ctx: AppContext, url: string): Promise<HttpResult> {
+  return requestJson(ctx, url, { headers: { accept: 'application/json' } }, ABI_LIMITS);
 }
