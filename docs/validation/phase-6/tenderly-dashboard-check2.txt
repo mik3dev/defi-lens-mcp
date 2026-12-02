@@ -1,0 +1,19 @@
+Check 2, Tenderly dashboard sub-item (run 2026-12-02 by the controller in the owner's logged-in browser session)
+
+Steps: dashboard > tx 0x416e84cce08872e79287d77fdc4cc6b033ceb1634cc8012d2512bd30b2b9797f > Re-Simulate.
+Simulator form: Mainnet, block 26343530, position "start" (on top of block 26343529, as the tool does),
+from 0x4a3b9fdba2a0e18e778327b9f27671baa0075833, to SwapRouter02 0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45,
+exactInputSingle (WETH -> USDT, fee 3000, amountIn 264551780745993), value 264551780745993 wei,
+gas 243904, gas price overridden to 0 (the tool excludes gas from diffs).
+
+Dashboard result:
+  Status      Success
+  Gas used    137,863 / 243,904
+  Sender      ETH  -0.000264551780745993
+              USDT +0.638681
+  Other rows  Null address WETH -0.000264551780745993 (mint), UniswapV3Pool USDT -0.638681 / WETH +0.000264551780745993,
+              WETH contract ETH +0.000264551780745993
+  Output      exactInputSingle => 638681
+
+Tool (stdio-swap-tenderly.txt and stdio-swap-rpc.txt): success, gasUsed 137863, asset changes USDT +0.638681 and
+ETH -0.000264551780745993. Status, gas and the sender's asset changes are identical.
