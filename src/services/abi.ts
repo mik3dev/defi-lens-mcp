@@ -130,16 +130,20 @@ async function decodeFromSignatureDb(ctx: AppContext, data: Hex): Promise<Decode
 
 /**
  * Decodes calldata for `to`: built-in ABIs, Sourcify, Etherscan (with a key), one proxy level, then
- * the signature database. Empty data or a target without code returns null without any lookup.
+ * the signature database. Code is read at `blockNumber` (latest when omitted). Empty data or a target without code returns null without any lookup.
  */
 export async function decodeCall(
   ctx: AppContext,
   chain: ChainId,
   to: Address,
   data: Hex,
+  blockNumber?: bigint,
 ): Promise<DecodedCall | null> {
   if (!isHex(data) || size(data) < SELECTOR_BYTES) return null;
-  const code = await getClient(ctx, chain).getCode({ address: to });
+  const code = await getClient(ctx, chain).getCode({
+    address: to,
+    ...(blockNumber !== undefined && { blockNumber }),
+  });
   if (code === undefined || code === '0x') return null;
   const direct = await decodeFromSources(ctx, chain, to, data, [BUILTIN, SOURCIFY, ETHERSCAN]);
   if (direct.decoded) return direct.decoded;

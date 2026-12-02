@@ -1,12 +1,12 @@
 import { type Address, getAddress } from 'viem';
 import { type Amount, toAmount, usdValue } from '../lib/format.js';
+import { FALLBACK_SYMBOL } from '../lib/sanitize.js';
 import type { TokenInfo } from '../protocols/erc20/tokens.js';
 import type { ApprovalRecord, RiskFlag, TransferRecord } from '../services/simulation/analyze.js';
 import type { AbiSource, NormalizedSim } from '../services/simulation/types.js';
 
 export const MAX_LISTED = 100;
-export const UNKNOWN_SYMBOL = 'UNKNOWN';
-export const DEGRADED_WARNING =
+const DEGRADED_WARNING =
   'Simulation backend could not trace asset changes: only status and gas are reported.';
 
 export interface DecodedCallInput {
@@ -74,10 +74,10 @@ export interface SimulationData {
 const lower = (a: Address): string => a.toLowerCase();
 
 /** Descriptor of `address`, or the UNKNOWN placeholder when it could not be read. */
-export function tokenOf(tokens: Map<string, TokenInfo>, address: Address): TokenInfo {
+function tokenOf(tokens: Map<string, TokenInfo>, address: Address): TokenInfo {
   const checksummed = getAddress(address);
   return (
-    tokens.get(lower(address)) ?? { address: checksummed, symbol: UNKNOWN_SYMBOL, decimals: 0 }
+    tokens.get(lower(address)) ?? { address: checksummed, symbol: FALLBACK_SYMBOL, decimals: 0 }
   );
 }
 

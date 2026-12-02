@@ -8,6 +8,8 @@ import {
 } from 'viem';
 import { NATIVE_ADDRESS } from '../../chains.js';
 import { sanitizeText } from '../../lib/sanitize.js';
+import { formatArg } from '../abi/format.js';
+import { sameAddress, topicAddress } from './addresses.js';
 import type { AbiSource, NormalizedSim, SimLog } from './types.js';
 
 export interface TransferRecord {
@@ -49,10 +51,6 @@ const PANIC_SELECTOR = '0x4e487b71';
 const TRANSFER_TOPIC = toEventSelector('Transfer(address,address,uint256)');
 const APPROVAL_TOPIC = toEventSelector('Approval(address,address,uint256)');
 const APPROVAL_FOR_ALL_TOPIC = toEventSelector('ApprovalForAll(address,address,bool)');
-
-function topicAddress(topic: Hex): Address {
-  return `0x${topic.slice(-40)}` as Address;
-}
 
 function topicUint(topic: Hex): bigint {
   return BigInt(topic);
@@ -152,10 +150,6 @@ export function extractApprovals(sim: NormalizedSim): ApprovalRecord[] {
   return records;
 }
 
-function formatArg(value: unknown): string {
-  return typeof value === 'bigint' ? value.toString() : String(value);
-}
-
 function decodeCustomError(revertData: Hex, abi: Abi): string | null {
   try {
     const { errorName, args } = decodeErrorResult({ abi, data: revertData });
@@ -191,10 +185,6 @@ export function decodeRevert(revertData: Hex | null, abi?: Abi): string | null {
   if (builtin !== null) return builtin;
   const custom = abi === undefined ? null : decodeCustomError(revertData, abi);
   return custom ?? `Custom error ${revertData.slice(0, 10)}`;
-}
-
-function sameAddress(a: Address, b: Address): boolean {
-  return a.toLowerCase() === b.toLowerCase();
 }
 
 function hasNetOutflowOnly(sim: NormalizedSim, valuedTokens?: ReadonlySet<string>): boolean {

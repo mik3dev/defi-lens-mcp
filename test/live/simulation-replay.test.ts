@@ -183,6 +183,7 @@ describe.skipIf(!process.env.LIVE)('mined-transaction replay (live)', () => {
         }
         const [rpc, tenderly] = results.map((d) => observed(d, expected.from));
         expect(tenderly).toEqual(rpc);
+        expect(results[1]?.riskFlags).toEqual(results[0]?.riskFlags);
       },
       LIVE_TIMEOUT_MS,
     );

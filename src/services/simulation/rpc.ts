@@ -12,6 +12,7 @@ import { type ChainId, getClient, NATIVE_ADDRESS } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import { pinBlock } from '../../lib/blocks.js';
 import { AppError, toAppError } from '../../lib/errors.js';
+import { topicAddress } from './addresses.js';
 import { normalizeBalanceDiffs } from './normalize.js';
 import type { NativeTransfer, NormalizedSim, SimLog, SimTx, SimulationBackend } from './types.js';
 
@@ -73,10 +74,6 @@ function failure(e: unknown, blockNumber: bigint): AppError {
     );
   }
   return toAppError(e);
-}
-
-function topicAddress(topic: Hex): Address {
-  return getAddress(`0x${topic.slice(-40)}`);
 }
 
 function toNativeTransfer(log: SimLog): NativeTransfer | null {

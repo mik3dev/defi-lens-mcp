@@ -88,6 +88,21 @@ describe('simulate_transaction target inspection', () => {
     expect(mocks.getCode).toHaveBeenCalledWith({ address: TO, blockNumber: SIM_BLOCK });
   });
 
+  it('decodes the call against the code at the simulated block', async () => {
+    await run('0xa9059cbb');
+    expect(mocks.decodeCall).toHaveBeenCalledWith(ctx, 'ethereum', TO, '0xa9059cbb', SIM_BLOCK);
+  });
+
+  it('rejects a blockNumber after the latest block', async () => {
+    const input = { chain: 'ethereum', from: FROM, to: TO, blockNumber: '2' } as const;
+    await expect(simulateTransaction(ctx, input)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'blockNumber is after the latest block 1.',
+    });
+    expect(mocks.simulate).not.toHaveBeenCalled();
+    await expect(simulateTransaction(ctx, { ...input, blockNumber: '1' })).resolves.toBeDefined();
+  });
+
   it('empty data to a verified contract is not flagged', async () => {
     mocks.resolveAbi.mockResolvedValue({ abi: [], source: 'sourcify' });
     expect((await run()).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');

@@ -1,10 +1,11 @@
-import { type Address, getAddress, type Hex } from 'viem';
+import { type Address, getAddress, type Hex, toEventSelector } from 'viem';
 import { z } from 'zod/v4';
 import { CHAINS, type ChainId, NATIVE_ADDRESS } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import { pinBlock } from '../../lib/blocks.js';
 import { AppError } from '../../lib/errors.js';
-import { isBodyTooLarge, requestJson } from '../abi/http.js';
+import { isBodyTooLarge, requestJson } from '../../lib/http.js';
+import { sameAddress, topicAddress } from './addresses.js';
 import { normalizeBalanceDiffs } from './normalize.js';
 import type {
   BalanceDiff,
@@ -25,6 +26,8 @@ const MAX_BODY_BYTES = 2_000_000;
 const API = 'https://api.tenderly.co/api/v1';
 const NATIVE_STANDARD = 'NativeCurrency';
 const ERC20_STANDARD = 'ERC20';
+const TRANSFER_TOPIC = toEventSelector('Transfer(address,address,uint256)');
+const ERC721_TOPICS = 4;
 
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const hex = z.string().regex(/^0x([0-9a-fA-F]{2})*$/);
@@ -54,9 +57,6 @@ const responseSchema = z.object({
 
 type TenderlySim = z.infer<typeof responseSchema>['transaction'];
 type AssetChange = z.infer<typeof assetChange>;
-
-const sameAddress = (a: string | null | undefined, b: string): boolean =>
-  a != null && a.toLowerCase() === b.toLowerCase();
 
 function toLogs(info: TenderlySim['transaction_info']): SimLog[] {
   return (info.logs ?? []).map(({ raw }) => ({
@@ -88,6 +88,25 @@ function erc20Diffs(changes: readonly AssetChange[], owner: Address): BalanceDif
   return [...net]
     .filter(([, diff]) => diff !== 0n)
     .map(([token, diff]) => ({ token: getAddress(token), diff }));
+}
+
+/**
+ * Net ERC-721 count movement for `owner` per token contract, from 4-topic Transfer logs (ERC-20
+ * Transfers carry 3 topics and come from asset_changes), matching the rpc backend's balanceOf diffs.
+ */
+function erc721Diffs(logs: readonly SimLog[], owner: Address): BalanceDiff[] {
+  const net = new Map<string, bigint>();
+  for (const log of logs) {
+    const [topic, fromTopic, toTopic] = log.topics;
+    if (topic !== TRANSFER_TOPIC || log.topics.length !== ERC721_TOPICS) continue;
+    if (fromTopic === undefined || toTopic === undefined) continue;
+    const delta =
+      (sameAddress(topicAddress(toTopic), owner) ? 1n : 0n) -
+      (sameAddress(topicAddress(fromTopic), owner) ? 1n : 0n);
+    const key = log.address.toLowerCase();
+    net.set(key, (net.get(key) ?? 0n) + delta);
+  }
+  return [...net].map(([token, diff]) => ({ token: getAddress(token), diff }));
 }
 
 /**
@@ -131,6 +150,7 @@ function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): Normalized
   const info = sim.transaction_info;
   const changes = info.asset_changes ?? [];
   const output = info.call_trace?.output;
+  const logs = toLogs(info);
   return {
     backend: 'tenderly',
     status: sim.status ? 'success' : 'reverted',
@@ -138,11 +158,12 @@ function normalize(sim: TenderlySim, tx: SimTx, blockNumber: bigint): Normalized
     gasUsed: BigInt(sim.gas_used),
     blockNumber,
     degraded: false,
-    logs: toLogs(info),
+    logs,
     nativeTransfers: toNativeTransfers(changes),
     balanceDiffs: normalizeBalanceDiffs([
       ...nativeDiffs(info, changes, tx.from),
       ...erc20Diffs(changes, tx.from),
+      ...erc721Diffs(logs, tx.from),
     ]),
   };
 }

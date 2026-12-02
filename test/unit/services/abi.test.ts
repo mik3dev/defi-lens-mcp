@@ -313,16 +313,14 @@ describe('Etherscan', () => {
     expect(logged).not.toContain(SECRET);
   });
 
-  it('treats a rate-limit answer as a failure, not a cached miss', async () => {
+  it('caches an Etherscan refusal as a miss so repeated calls do not re-hit it', async () => {
     let calls = 0;
     const limited = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
       const url = String(input);
       if (url.includes('sourcify.dev/server')) return json(404, { match: null });
       if (url.includes('api.etherscan.io')) {
         calls += 1;
-        return calls === 1
-          ? json(200, { status: '0', message: 'NOTOK', result: 'Max rate limit reached' })
-          : json(200, { status: '1', message: 'OK', result: JSON.stringify(abi) });
+        return json(200, { status: '0', message: 'NOTOK', result: 'Max rate limit reached' });
       }
       return json(200, sigDbReply([], '0x'));
     });
@@ -330,7 +328,31 @@ describe('Etherscan', () => {
       config: { ...testContext({}).config, etherscanApiKey: SECRET },
     });
     expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).not.toBe('etherscan');
-    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).toBe('etherscan');
+    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).not.toBe('etherscan');
+    expect(calls).toBe(1);
+  });
+
+  it('caches a not-verified answer as a miss', async () => {
+    let calls = 0;
+    const unverified = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
+      const url = String(input);
+      if (url.includes('sourcify.dev/server')) return json(404, { match: null });
+      if (url.includes('api.etherscan.io')) {
+        calls += 1;
+        return json(200, {
+          status: '0',
+          message: 'NOTOK',
+          result: 'Contract source code not verified',
+        });
+      }
+      return json(200, sigDbReply([], '0x'));
+    });
+    const ctx = ctxWith(unverified as unknown as typeof fetch, {
+      config: { ...testContext({}).config, etherscanApiKey: SECRET },
+    });
+    await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN);
+    await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN);
+    expect(calls).toBe(1);
   });
 });
 

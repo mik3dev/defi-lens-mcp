@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NATIVE_ADDRESS } from '../../src/chains.js';
 import type { AppContext } from '../../src/context.js';
 import type { AppError } from '../../src/lib/errors.js';
+import { riskFlags } from '../../src/services/simulation/analyze.js';
 import { getBackend } from '../../src/services/simulation/index.js';
 import {
   createTenderlyBackend,
@@ -248,6 +249,86 @@ describe('createTenderlyBackend', () => {
     const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
     expect(sim.status).toBe('success');
     expect(sim.balanceDiffs).toEqual([]);
+  });
+
+  describe('ERC-721 balance diffs from logs', () => {
+    const OTHER = '0x1111111111111111111111111111111111111111';
+    const NFT: Address = '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D';
+    const pad = (a: string): Hex => `0x${a.slice(2).toLowerCase().padStart(64, '0')}`;
+    const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+    const nftLog = (from: string, to: string, id: bigint): unknown => ({
+      raw: {
+        address: NFT.toLowerCase(),
+        topics: [TRANSFER, pad(from), pad(to), pad(`0x${id.toString(16)}`)],
+        data: '0x',
+      },
+    });
+
+    async function diffsFor(logs: unknown[], changes: unknown[] = []) {
+      const body = await swapBody();
+      const info = (body.transaction as { transaction_info: Record<string, unknown> })
+        .transaction_info;
+      info.logs = logs;
+      info.asset_changes = changes;
+      info.balance_diff = [];
+      const s = stub(() => json(200, body));
+      return createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
+    }
+
+    it('counts an NFT leaving the sender as -1 and flags the outflow', async () => {
+      const sim = await diffsFor([nftLog(FROM, OTHER, 7n)]);
+      expect(sim.balanceDiffs).toEqual([{ token: NFT, diff: -1n }]);
+      const flags = riskFlags(sim, FROM, [], { hasCode: true, abiSource: 'builtin' });
+      expect(flags).toContain('NET_OUTFLOW_NO_INFLOW');
+    });
+
+    it('counts an NFT arriving at the sender as +1 and nets a round trip to nothing', async () => {
+      expect((await diffsFor([nftLog(OTHER, FROM, 7n)])).balanceDiffs).toEqual([
+        { token: NFT, diff: 1n },
+      ]);
+      const sim = await diffsFor([nftLog(FROM, OTHER, 7n), nftLog(OTHER, FROM, 7n)]);
+      expect(sim.balanceDiffs).toEqual([]);
+    });
+
+    it('ignores 4-topic transfers that do not touch the sender', async () => {
+      expect((await diffsFor([nftLog(OTHER, OTHER, 7n)])).balanceDiffs).toEqual([]);
+    });
+
+    it('does not count 3-topic ERC-20 transfer logs again', async () => {
+      const erc20 = {
+        raw: {
+          address: USDC.toLowerCase(),
+          topics: [TRANSFER, pad(FROM), pad(OTHER)],
+          data: `0x${'5'.padStart(64, '0')}`,
+        },
+      };
+      expect((await diffsFor([erc20])).balanceDiffs).toEqual([]);
+    });
+  });
+
+  it('skips an ERC-20 asset change without a token address', async () => {
+    const body = await swapBody();
+    const info = (body.transaction as { transaction_info: Record<string, unknown> })
+      .transaction_info;
+    info.logs = [];
+    info.balance_diff = [];
+    info.asset_changes = [
+      { token_info: { standard: 'ERC20' }, from: FROM, to: ROUTER, raw_amount: '5' },
+    ];
+    const s = stub(() => json(200, body));
+    const sim = await createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX);
+    expect(sim.balanceDiffs).toEqual([]);
+  });
+
+  it('reports an oversized response as non-retryable', async () => {
+    const huge = new Response('x', { status: 200, headers: { 'content-length': '3000000' } });
+    const s = stub(() => huge);
+    const err = await errorOf(createTenderlyBackend(ctxWith(s.fetch)).simulate('ethereum', TX));
+    expect(err).toMatchObject({
+      code: 'UPSTREAM_ERROR',
+      message: 'Tenderly response too large',
+      retryable: false,
+    });
   });
 
   it('maps 401 to SIMULATION_UNAVAILABLE without leaking the key', async () => {

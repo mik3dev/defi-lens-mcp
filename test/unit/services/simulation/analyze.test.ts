@@ -227,6 +227,18 @@ describe('decodeRevert', () => {
     const long = decodeRevert(enc('y'.repeat(1000)), abi);
     expect(long?.length).toBeLessThanOrEqual(256);
   });
+  it('formats tuple and address custom error arguments like decoded call arguments', () => {
+    const abi = parseAbi(['error Bad((address who, uint256 n) item)']);
+    const data = encodeErrorResult({
+      abi,
+      errorName: 'Bad',
+      args: [{ who: A.toLowerCase() as Address, n: 3n }],
+    });
+    expect(decodeRevert(data, abi)).toBe(`Bad({"who":"${A}","n":"3"})`);
+  });
+  it('falls back to the selector for an Error(string) payload that does not decode', () => {
+    expect(decodeRevert('0x08c379a0deadbeef')).toBe('Custom error 0x08c379a0');
+  });
   it('falls back to the selector when the error name sanitizes to empty', () => {
     const abi = [{ type: 'error', name: '\u0007', inputs: [] }] as const;
     const data = encodeErrorResult({ abi, errorName: '\u0007' });
