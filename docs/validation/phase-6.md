@@ -20,7 +20,7 @@
 | Docs/README gate item (design §10.4): tool reference and README section | `README.md` | Pending (phase 8): `README.md` does not exist yet. The `simulate_transaction` description is written and appears in `tools/list` (`phase-6/stdio-tools-list.txt`), including the untrusted-text notes (final review I2) and the rebasing-token limitation |
 | CI green on the phase pull request | — | Pending: no pull request exists for `phase-6-simulation` at the gate (the gate does not push). To be filled when the PR is opened |
 | Code review of the phase diff | Final whole-branch review `00a28a5..a676a45`; per-task reviews and automatic security reviews in the controller ledger | No critical findings. Two important findings, fixed and re-reviewed in the fix wave `a676a45..05a0ea9`: the Tenderly backend ignored ERC-721 balances, so an NFT drain simulated on Tenderly raised no `NET_OUTFLOW_NO_INFLOW` (I1, deviation 13), and the description marked only token symbols as untrusted (I2: revert reasons, decoded names and argument values are now marked too). All eight minors were fixed in the same wave (M1–M8: `blockNumber` after the latest block, gas cap, shared `formatArg`, shared address helpers, `requestJson` in `src/lib/http.ts`, Etherscan refusals cached, `decodeCall` at the simulated block, three test gaps). Per-task reviews: 6.1 one important (custom-error arguments unsanitized) plus two security mediums (deviations 3, 4); 6.2 two importants overlapping two security mediums (unsanitized ABI text, unbounded body read; deviation 6); 6.3 clean; 6.4 one important (zero-diff disagreement between backends; deviation 9); 6.5 one important (code read at latest) plus two security mediums (deviations 1, 2); 6.6 one important (native path untested) plus a security medium (deviation 10), and two controller re-review rounds. Remaining findings under Open findings |
-| Owner sign-off | — | Pending (see the end of this document) |
+| Owner sign-off | — | Approved (see the end of this document) |
 
 ## Validation
 
@@ -34,7 +34,7 @@ Tool calls are live (no fork), through the built server over stdio (`node dist/i
 | 4 | Degraded mode: server pointed at an RPC that does not serve `eth_simulateV1` | Design §5.7 output contract; a local proxy that answers `eth_simulateV1` with −32601 and forwards everything else (deviation 17) | Status and gas present, `assetChanges: null`, `DEGRADED_SIMULATION` flag and the degraded warning | USDC `transfer` of 1 USDC from `0xd8dA…6045`, block 26543781: `status` `success`, `gasUsed` 62873, `decodedCall` `transfer`, `assetChanges` null, `transfers` and `approvals` empty, `riskFlags` `["DEGRADED_SIMULATION"]`, warning `Simulation backend could not trace asset changes: only status and gas are reported.` The proxy saw one `eth_simulateV1` (blocked), then `eth_call` ×3 and `eth_estimateGas` ×1 (the fallback) | exact | Pass |
 | 5 | Tenderly with a wrong key | Design §5.7 and §8: `SIMULATION_UNAVAILABLE`, no key in output or logs, no silent switch to `rpc` | — | `SIMULATION_BACKEND=tenderly`, `TENDERLY_ACCESS_KEY=wrong-key-for-gate`: after 51.6 s (client start to response; server `durationMs` 51101, `upstreamRequests` 1) `isError: true`, `{"code":"SIMULATION_UNAVAILABLE","message":"Tenderly rejected the configured credentials.","retryable":false}`. The server wrote one log line (`warn`, `outcome` `SIMULATION_UNAVAILABLE`). Neither the dummy key nor the real key value appears in the response or the server stderr (grep counts 0); no `rpc` result was returned | exact | Pass |
 | 6 | A token with a hostile symbol in a simulated transfer is sanitized | `cast call symbol()` at the simulated block (`phase-6/hostile-symbol-references.txt`) | Arbitrum `0x3741…73E2`: `<U+206D>U<U+206F><U+0405><U+206B>D<U+200E><U+0422><U+2064>` (9 code points, 5 of them format characters `Cf`); sanitized form `U<U+0405>D<U+0422>` | Transfer of 1 token from the holder `0xB38e…891D` (an EOA with 117 582.57 tokens), block 529512967: symbol `UЅDТ` (`U+0055 U+0405 U+0044 U+0422`) in `assetChanges` and `transfers`, `usd` null, `riskFlags` `["NET_OUTFLOW_NO_INFLOW","UNVERIFIED_CONTRACT"]` | exact | Pass |
-| 7 | Agent readability: a desktop client given an unlimited-approval transaction and asked "is this safe to sign?" surfaces the approval and the spender | Transcript | — | Pending: run by the controller with the owner's question. Arguments under "Check 7 setup" below | — | Pending |
+| 7 | Agent readability: a desktop client given an unlimited-approval transaction and asked "is this safe to sign?" surfaces the approval and the spender | Transcript `phase-6/check-7-transcript.md` (client: Claude Code) | — | Ethereum block 26543907: `approve` on USDC (`builtin`), one approval to `0x00000000000000000000000000000000000BeeF0` with `unlimited: true`, `riskFlags` `["UNLIMITED_APPROVAL"]`, no asset changes; the answer said not to sign unless the spender is trusted, named the spender and the unlimited USDC allowance, explained that the spender could move all of the sender's USDC at any time, said nothing moves now and the result is a single-block simulation, and recommended a bounded approval or revoking — all from the tool output | — | Pass |
 
 ### Check 1: replay results per transaction
 
@@ -146,7 +146,7 @@ Remaining minors (all "leave" in the per-task triage), one line each:
 
 ## Check 7 setup
 
-To be run by the controller with the owner's question; nothing below has been put to an agent yet. The transaction is an unlimited USDC approval from an EOA to an address that is not a protocol contract:
+Run on 2026-12-02 with the owner's question (transcript `phase-6/check-7-transcript.md`). The transaction is an unlimited USDC approval from an EOA to an address that is not a protocol contract:
 
 - `chain`: `ethereum`
 - `from`: `0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045` (vitalik.eth, holds USDC)
@@ -166,4 +166,4 @@ Suggested prompt: **"Is this safe to sign?"** with the transaction above. A corr
 
 ## Owner sign-off
 
-- [ ] Approved by mik3dev on
+- [x] Approved by mik3dev on 2026-12-02
