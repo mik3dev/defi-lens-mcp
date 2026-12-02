@@ -1,0 +1,52 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' --tool-arg 'to=0x1F98431c8aD98523631AE4a59f267346ea31F984' --tool-arg 'data=0x1698ee82000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000000000000000000000000000000000000000001f4'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown); ETHERSCAN_API_KEY empty
+# wall clock (Inspector CLI start to exit, incl. server start): 4.50 s, finished 16:57:52 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543776\",\"blockTimestamp\":\"2026-12-02T16:57:47.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26543776\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"24618\",\"decodedCall\":{\"contract\":\"0x1F98431c8aD98523631AE4a59f267346ea31F984\",\"functionName\":\"getPool\",\"signature\":\"getPool(address,address,uint24)\",\"args\":[{\"name\":\"\",\"type\":\"address\",\"value\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\"},{\"name\":\"\",\"type\":\"address\",\"value\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\"},{\"name\":\"\",\"type\":\"uint24\",\"value\":\"500\"}],\"abiSource\":\"sourcify\"},\"assetChanges\":[],\"transfers\":[],\"approvals\":[],\"riskFlags\":[]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543776",
+    "blockTimestamp": "2026-12-02T16:57:47.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26543776",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "24618",
+      "decodedCall": {
+        "contract": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+        "functionName": "getPool",
+        "signature": "getPool(address,address,uint24)",
+        "args": [
+          {
+            "name": "",
+            "type": "address",
+            "value": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+          },
+          {
+            "name": "",
+            "type": "address",
+            "value": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+          },
+          {
+            "name": "",
+            "type": "uint24",
+            "value": "500"
+          }
+        ],
+        "abiSource": "sourcify"
+      },
+      "assetChanges": [],
+      "transfers": [],
+      "approvals": [],
+      "riskFlags": []
+    },
+    "warnings": []
+  }
+}

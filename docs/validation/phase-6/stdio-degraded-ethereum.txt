@@ -1,0 +1,53 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' --tool-arg 'to=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' --tool-arg 'data=0xa9059cbb00000000000000000000000000000000000000000000000000000000000beef000000000000000000000000000000000000000000000000000000000000f4240'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_ETHEREUM=http://127.0.0.1:8577 (local proxy that answers eth_simulateV1 with -32601 and forwards everything else to the Alchemy ethereum endpoint); other RPC_URL_* and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 3.97 s, finished 16:58:53 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543781\",\"blockTimestamp\":\"2026-12-02T16:58:47.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26543781\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"62873\",\"decodedCall\":{\"contract\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"functionName\":\"transfer\",\"signature\":\"transfer(address,uint256)\",\"args\":[{\"name\":\"to\",\"type\":\"address\",\"value\":\"0x00000000000000000000000000000000000BeeF0\"},{\"name\":\"amount\",\"type\":\"uint256\",\"value\":\"1000000\"}],\"abiSource\":\"builtin\"},\"assetChanges\":null,\"transfers\":[],\"approvals\":[],\"riskFlags\":[\"DEGRADED_SIMULATION\"]},\"warnings\":[\"Simulation backend could not trace asset changes: only status and gas are reported.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543781",
+    "blockTimestamp": "2026-12-02T16:58:47.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26543781",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "62873",
+      "decodedCall": {
+        "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "functionName": "transfer",
+        "signature": "transfer(address,uint256)",
+        "args": [
+          {
+            "name": "to",
+            "type": "address",
+            "value": "0x00000000000000000000000000000000000BeeF0"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "value": "1000000"
+          }
+        ],
+        "abiSource": "builtin"
+      },
+      "assetChanges": null,
+      "transfers": [],
+      "approvals": [],
+      "riskFlags": [
+        "DEGRADED_SIMULATION"
+      ]
+    },
+    "warnings": [
+      "Simulation backend could not trace asset changes: only status and gas are reported."
+    ]
+  }
+}
+# local proxy (throwaway, scratch) stderr at exit: methods seen: {"eth_getBlockByNumber":1,"eth_simulateV1":1,"eth_call":3,"eth_estimateGas":1,"eth_getCode":1}
+# eth_simulateV1 was answered by the proxy with {"code":-32601,"message":"the method eth_simulateV1 does not exist/is not available"}; every other method was forwarded upstream

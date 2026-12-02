@@ -1,0 +1,132 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0x4a3b9fdba2a0e18e778327b9f27671baa0075833' --tool-arg 'to=0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45' --tool-arg 'data=0x04e45aaf000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec70000000000000000000000000000000000000000000000000000000000000bb80000000000000000000000004a3b9fdba2a0e18e778327b9f27671baa00758330000000000000000000000000000000000000000000000000000f09bc2ea830900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000' --tool-arg 'value="264551780745993"' --tool-arg 'blockNumber="26343529"'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set; TENDERLY_ACCOUNT/PROJECT/ACCESS_KEY set (values not shown); ETHERSCAN_API_KEY empty
+# wall clock (Inspector CLI start to exit, incl. server start): 4.37 s, finished 16:56:52 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543771\",\"blockTimestamp\":\"2026-12-02T16:56:47.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26343529\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"137863\",\"decodedCall\":{\"contract\":\"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45\",\"functionName\":\"exactInputSingle\",\"signature\":\"exactInputSingle((address,address,uint24,address,uint256,uint256,uint160))\",\"args\":[{\"name\":\"params\",\"type\":\"tuple\",\"value\":\"{\\\"tokenIn\\\":\\\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\\\",\\\"tokenOut\\\":\\\"0xdAC17F958D2ee523a2206206994597C13D831ec7\\\",\\\"fee\\\":\\\"3000\\\",\\\"recipient\\\":\\\"0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833\\\",\\\"amountIn\\\":\\\"264551780745993\\\",\\\"amountOutMinimum\\\":\\\"0\\\",\\\"sqrtPriceLimitX96\\\":\\\"0\\\"}\"}],\"abiSource\":\"builtin\"},\"assetChanges\":[{\"token\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"diff\":{\"raw\":\"638681\",\"formatted\":\"0.638681\",\"decimals\":6},\"usd\":0.63790622885252},{\"token\":{\"address\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"symbol\":\"ETH\",\"decimals\":18},\"diff\":{\"raw\":\"-264551780745993\",\"formatted\":\"-0.000264551780745993\",\"decimals\":18},\"usd\":-0.442628552033038}],\"transfers\":[{\"standard\":\"native\",\"token\":{\"address\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"symbol\":\"ETH\",\"decimals\":18},\"from\":\"0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833\",\"to\":\"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45\",\"amount\":{\"raw\":\"264551780745993\",\"formatted\":\"0.000264551780745993\",\"decimals\":18}},{\"standard\":\"native\",\"token\":{\"address\":\"0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE\",\"symbol\":\"ETH\",\"decimals\":18},\"from\":\"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45\",\"to\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"amount\":{\"raw\":\"264551780745993\",\"formatted\":\"0.000264551780745993\",\"decimals\":18}},{\"standard\":\"erc20\",\"token\":{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"symbol\":\"USDT\",\"decimals\":6},\"from\":\"0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36\",\"to\":\"0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833\",\"amount\":{\"raw\":\"638681\",\"formatted\":\"0.638681\",\"decimals\":6}},{\"standard\":\"erc20\",\"token\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"from\":\"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45\",\"to\":\"0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36\",\"amount\":{\"raw\":\"264551780745993\",\"formatted\":\"0.000264551780745993\",\"decimals\":18}}],\"approvals\":[],\"riskFlags\":[]},\"warnings\":[\"Simulated against historical block 26343529; USD values use current prices.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543771",
+    "blockTimestamp": "2026-12-02T16:56:47.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26343529",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "137863",
+      "decodedCall": {
+        "contract": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+        "functionName": "exactInputSingle",
+        "signature": "exactInputSingle((address,address,uint24,address,uint256,uint256,uint160))",
+        "args": [
+          {
+            "name": "params",
+            "type": "tuple",
+            "value": "{\"tokenIn\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"tokenOut\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"fee\":\"3000\",\"recipient\":\"0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833\",\"amountIn\":\"264551780745993\",\"amountOutMinimum\":\"0\",\"sqrtPriceLimitX96\":\"0\"}"
+          }
+        ],
+        "abiSource": "builtin"
+      },
+      "assetChanges": [
+        {
+          "token": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "diff": {
+            "raw": "638681",
+            "formatted": "0.638681",
+            "decimals": 6
+          },
+          "usd": 0.63790622885252
+        },
+        {
+          "token": {
+            "address": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+            "symbol": "ETH",
+            "decimals": 18
+          },
+          "diff": {
+            "raw": "-264551780745993",
+            "formatted": "-0.000264551780745993",
+            "decimals": 18
+          },
+          "usd": -0.442628552033038
+        }
+      ],
+      "transfers": [
+        {
+          "standard": "native",
+          "token": {
+            "address": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+            "symbol": "ETH",
+            "decimals": 18
+          },
+          "from": "0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833",
+          "to": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+          "amount": {
+            "raw": "264551780745993",
+            "formatted": "0.000264551780745993",
+            "decimals": 18
+          }
+        },
+        {
+          "standard": "native",
+          "token": {
+            "address": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+            "symbol": "ETH",
+            "decimals": 18
+          },
+          "from": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+          "to": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+          "amount": {
+            "raw": "264551780745993",
+            "formatted": "0.000264551780745993",
+            "decimals": 18
+          }
+        },
+        {
+          "standard": "erc20",
+          "token": {
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "symbol": "USDT",
+            "decimals": 6
+          },
+          "from": "0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36",
+          "to": "0x4a3B9Fdba2a0e18e778327B9f27671Baa0075833",
+          "amount": {
+            "raw": "638681",
+            "formatted": "0.638681",
+            "decimals": 6
+          }
+        },
+        {
+          "standard": "erc20",
+          "token": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "from": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+          "to": "0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36",
+          "amount": {
+            "raw": "264551780745993",
+            "formatted": "0.000264551780745993",
+            "decimals": 18
+          }
+        }
+      ],
+      "approvals": [],
+      "riskFlags": []
+    },
+    "warnings": [
+      "Simulated against historical block 26343529; USD values use current prices."
+    ]
+  }
+}

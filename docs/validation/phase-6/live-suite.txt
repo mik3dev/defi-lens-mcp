@@ -1,0 +1,44 @@
+$ LIVE=1 vitest run --passWithNoTests test/live --reporter=verbose --silent=false
+ RUN  v5.1.2 <repo>
+ ✓ test/live/simulation-tenderly.test.ts > Tenderly simulation (live) > simulates a plain ETH transfer on ethereum 1448ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0xb81b5195f26097839382140b2c64590282c6963e002c162fac837102123ac5ee) matches its receipt on both backends
+  rpc: gas 149674 vs receipt 149674 (0.00%)
+stdout | test/live/simulation-tenderly.test.ts > Tenderly simulation (live) > accepts block N+1 on top of the head on every chain
+head+1 ethereum: block 26543765 status success
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0xb81b5195f26097839382140b2c64590282c6963e002c162fac837102123ac5ee) matches its receipt on both backends
+  tenderly: gas 149674 vs receipt 149674 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0xb81b5195f26097839382140b2c64590282c6963e002c162fac837102123ac5ee) matches its receipt on both backends 2892ms
+stdout | test/live/simulation-tenderly.test.ts > Tenderly simulation (live) > accepts block N+1 on top of the head on every chain
+head+1 arbitrum: block 529511696 status success
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0x416e84cce08872e79287d77fdc4cc6b033ceb1634cc8012d2512bd30b2b9797f) matches its receipt on both backends
+  rpc: gas 137863 vs receipt 137863 (0.00%)
+stdout | test/live/simulation-tenderly.test.ts > Tenderly simulation (live) > accepts block N+1 on top of the head on every chain
+head+1 polygon: block 98350039 status success
+ ✓ test/live/simulation-tenderly.test.ts > Tenderly simulation (live) > accepts block N+1 on top of the head on every chain 2664ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0x416e84cce08872e79287d77fdc4cc6b033ceb1634cc8012d2512bd30b2b9797f) matches its receipt on both backends
+  tenderly: gas 137863 vs receipt 137863 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on ethereum (0x416e84cce08872e79287d77fdc4cc6b033ceb1634cc8012d2512bd30b2b9797f) matches its receipt on both backends 1967ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > supply on ethereum (0x9977aa290083a9692dbec1f91a96663ff364723b1669342ec9bd347abeb3510b) matches its receipt on both backends
+  rpc: gas 157722 vs receipt 157722 (0.00%)
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > supply on ethereum (0x9977aa290083a9692dbec1f91a96663ff364723b1669342ec9bd347abeb3510b) matches its receipt on both backends
+  tenderly: gas 157722 vs receipt 157722 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > supply on ethereum (0x9977aa290083a9692dbec1f91a96663ff364723b1669342ec9bd347abeb3510b) matches its receipt on both backends 2146ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > approve on ethereum (0xecb073dca577d9513e4b6b5d10b11ffda80ee55f47b0911049d32ed81f5cd78d) matches its receipt on both backends
+  rpc: gas 24341 vs receipt 24341 (0.00%)
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > approve on ethereum (0xecb073dca577d9513e4b6b5d10b11ffda80ee55f47b0911049d32ed81f5cd78d) matches its receipt on both backends
+  tenderly: gas 24341 vs receipt 24341 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > approve on ethereum (0xecb073dca577d9513e4b6b5d10b11ffda80ee55f47b0911049d32ed81f5cd78d) matches its receipt on both backends 3161ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > reverted on ethereum (0x47df8edb12ee130f37e2dbf6e24e7b524eba54d705883c2266eaad5ac38de66b) matches its receipt on both backends
+  rpc: gas 38168 vs receipt 38168 (0.00%)
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > reverted on ethereum (0x47df8edb12ee130f37e2dbf6e24e7b524eba54d705883c2266eaad5ac38de66b) matches its receipt on both backends
+  tenderly: gas 38168 vs receipt 38168 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > reverted on ethereum (0x47df8edb12ee130f37e2dbf6e24e7b524eba54d705883c2266eaad5ac38de66b) matches its receipt on both backends 2293ms
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on base (0x1ac7545cc52cf57381d7672cb002fc2d830e7e89cc9b12cc074a8c4332d58cc3) matches its receipt on both backends
+  rpc: gas 139285 vs receipt 139285 (0.00%)
+stdout | test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on base (0x1ac7545cc52cf57381d7672cb002fc2d830e7e89cc9b12cc074a8c4332d58cc3) matches its receipt on both backends
+  tenderly: gas 139285 vs receipt 139285 (0.00%)
+ ✓ test/live/simulation-replay.test.ts > mined-transaction replay (live) > swap on base (0x1ac7545cc52cf57381d7672cb002fc2d830e7e89cc9b12cc074a8c4332d58cc3) matches its receipt on both backends 2543ms
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  13:55:39
+   Duration  15.61s (tests 95%, import 4%)

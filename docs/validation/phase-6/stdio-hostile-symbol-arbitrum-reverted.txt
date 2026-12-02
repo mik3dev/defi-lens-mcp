@@ -1,0 +1,50 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=arbitrum' --tool-arg 'from=0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D' --tool-arg 'to=0x2790AfA96A254142a13C24A7BE2C35afC784b82a' --tool-arg 'data=0xa9059cbb00000000000000000000000000000000000000000000000000000000000beef000000000000000000000000000000000000000000000000000000000000f4240'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 4.10 s, finished 17:01:38 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"arbitrum\",\"blockNumber\":\"529512982\",\"blockTimestamp\":\"2026-12-02T17:01:36.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"529512982\",\"status\":\"reverted\",\"revertReason\":null,\"gasUsed\":\"21617\",\"decodedCall\":{\"contract\":\"0x2790AfA96A254142a13C24A7BE2C35afC784b82a\",\"functionName\":\"transfer\",\"signature\":\"transfer(address,uint256)\",\"args\":[{\"name\":\"to\",\"type\":\"address\",\"value\":\"0x00000000000000000000000000000000000BeeF0\"},{\"name\":\"amount\",\"type\":\"uint256\",\"value\":\"1000000\"}],\"abiSource\":\"builtin\"},\"assetChanges\":[],\"transfers\":[],\"approvals\":[],\"riskFlags\":[\"REVERTS\",\"UNVERIFIED_CONTRACT\"]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "arbitrum",
+    "blockNumber": "529512982",
+    "blockTimestamp": "2026-12-02T17:01:36.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "529512982",
+      "status": "reverted",
+      "revertReason": null,
+      "gasUsed": "21617",
+      "decodedCall": {
+        "contract": "0x2790AfA96A254142a13C24A7BE2C35afC784b82a",
+        "functionName": "transfer",
+        "signature": "transfer(address,uint256)",
+        "args": [
+          {
+            "name": "to",
+            "type": "address",
+            "value": "0x00000000000000000000000000000000000BeeF0"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "value": "1000000"
+          }
+        ],
+        "abiSource": "builtin"
+      },
+      "assetChanges": [],
+      "transfers": [],
+      "approvals": [],
+      "riskFlags": [
+        "REVERTS",
+        "UNVERIFIED_CONTRACT"
+      ]
+    },
+    "warnings": []
+  }
+}

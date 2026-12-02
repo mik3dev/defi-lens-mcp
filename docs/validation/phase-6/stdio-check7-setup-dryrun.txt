@@ -1,0 +1,66 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' --tool-arg 'to=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' --tool-arg 'data=0x095ea7b300000000000000000000000000000000000000000000000000000000000beef0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 4.61 s, finished 17:03:32 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543804\",\"blockTimestamp\":\"2026-12-02T17:03:23.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26543804\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"55702\",\"decodedCall\":{\"contract\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"functionName\":\"approve\",\"signature\":\"approve(address,uint256)\",\"args\":[{\"name\":\"spender\",\"type\":\"address\",\"value\":\"0x00000000000000000000000000000000000BeeF0\"},{\"name\":\"amount\",\"type\":\"uint256\",\"value\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\"}],\"abiSource\":\"builtin\"},\"assetChanges\":[],\"transfers\":[],\"approvals\":[{\"standard\":\"erc20\",\"token\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"owner\":\"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045\",\"spender\":\"0x00000000000000000000000000000000000BeeF0\",\"amount\":{\"raw\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\",\"formatted\":\"115792089237316195423570985008687907853269984665640564039457584007913129.639935\",\"decimals\":6},\"unlimited\":true}],\"riskFlags\":[\"UNLIMITED_APPROVAL\"]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543804",
+    "blockTimestamp": "2026-12-02T17:03:23.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26543804",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "55702",
+      "decodedCall": {
+        "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "functionName": "approve",
+        "signature": "approve(address,uint256)",
+        "args": [
+          {
+            "name": "spender",
+            "type": "address",
+            "value": "0x00000000000000000000000000000000000BeeF0"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+          }
+        ],
+        "abiSource": "builtin"
+      },
+      "assetChanges": [],
+      "transfers": [],
+      "approvals": [
+        {
+          "standard": "erc20",
+          "token": {
+            "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "symbol": "USDC",
+            "decimals": 6
+          },
+          "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "spender": "0x00000000000000000000000000000000000BeeF0",
+          "amount": {
+            "raw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "formatted": "115792089237316195423570985008687907853269984665640564039457584007913129.639935",
+            "decimals": 6
+          },
+          "unlimited": true
+        }
+      ],
+      "riskFlags": [
+        "UNLIMITED_APPROVAL"
+      ]
+    },
+    "warnings": []
+  }
+}
