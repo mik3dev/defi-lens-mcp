@@ -16,6 +16,9 @@ describe('toAmount', () => {
     expect(toAmount(1n, 18).formatted).toBe('0.000000000000000001');
     expect(toAmount(-1500000n, 6).formatted).toBe('-1.5');
   });
+  it('keeps the sign in raw for negative values', () => {
+    expect(toAmount(-1500000n, 6)).toEqual({ raw: '-1500000', formatted: '-1.5', decimals: 6 });
+  });
 });
 
 describe('formatRatio', () => {
