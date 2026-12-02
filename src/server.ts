@@ -6,6 +6,7 @@ import { register as registerGetPoolState } from './tools/get-pool-state.js';
 import { register as registerGetSwapQuote } from './tools/get-swap-quote.js';
 import { register as registerGetTokenBalances } from './tools/get-token-balances.js';
 import { register as registerGetUniswapPositions } from './tools/get-uniswap-positions.js';
+import { register as registerSimulateTransaction } from './tools/simulate-transaction.js';
 
 export const SERVER_NAME = 'defi-lens-mcp';
 
@@ -18,5 +19,6 @@ export function buildServer(ctx: AppContext, version: string): McpServer {
   registerGetSwapQuote(server, ctx);
   registerGetTokenBalances(server, ctx);
   registerGetUniswapPositions(server, ctx);
+  registerSimulateTransaction(server, ctx);
   return server;
 }

@@ -1,0 +1,49 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' --tool-arg 'to=0x6b75d8AF000000e20B7a7DDf000Ba900b4009A80' --tool-arg 'data=0xa9059cbb00000000000000000000000000000000000000000000000000000000000beef00000000000000000000000000000000000000000000000000000000000000001'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown); ETHERSCAN_API_KEY empty
+# wall clock (Inspector CLI start to exit, incl. server start): 4.35 s, finished 16:58:02 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543777\",\"blockTimestamp\":\"2026-12-02T16:57:59.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26543777\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"21920\",\"decodedCall\":{\"contract\":\"0x6b75d8AF000000e20B7a7DDf000Ba900b4009A80\",\"functionName\":\"transfer\",\"signature\":\"transfer(address,uint256)\",\"args\":[{\"name\":\"\",\"type\":\"address\",\"value\":\"0x00000000000000000000000000000000000BeeF0\"},{\"name\":\"\",\"type\":\"uint256\",\"value\":\"1\"}],\"abiSource\":\"signature-db\"},\"assetChanges\":[],\"transfers\":[],\"approvals\":[],\"riskFlags\":[\"UNVERIFIED_CONTRACT\"]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543777",
+    "blockTimestamp": "2026-12-02T16:57:59.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26543777",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "21920",
+      "decodedCall": {
+        "contract": "0x6b75d8AF000000e20B7a7DDf000Ba900b4009A80",
+        "functionName": "transfer",
+        "signature": "transfer(address,uint256)",
+        "args": [
+          {
+            "name": "",
+            "type": "address",
+            "value": "0x00000000000000000000000000000000000BeeF0"
+          },
+          {
+            "name": "",
+            "type": "uint256",
+            "value": "1"
+          }
+        ],
+        "abiSource": "signature-db"
+      },
+      "assetChanges": [],
+      "transfers": [],
+      "approvals": [],
+      "riskFlags": [
+        "UNVERIFIED_CONTRACT"
+      ]
+    },
+    "warnings": []
+  }
+}

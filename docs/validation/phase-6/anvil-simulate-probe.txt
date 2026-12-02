@@ -1,0 +1,16 @@
+# Phase 6 gate carried-forward probe (spike Q2 on arbitrum and polygon), run 2026-12-02 17:03 UTC
+# Throwaway script (scratch): local forwarder (upstream URL from the environment, never argv or output) -> anvil 1.5.0 --fork-url http://127.0.0.1:8588 --fork-block-number <pinned> --no-storage-caching; viem from the repo's node_modules
+# Transaction: from 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045, wrapped-native deposit() with value 0.01 (arbitrum WETH 0x82aF49447D8a07e3bd95BD0d56f35241523fBab1, polygon WPOL 0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270). viem labels the native asset ETH on every chain
+
+arbitrum: anvil anvil/v1.5.0 ready in 1744 ms, fork block 527782324, head 527782324
+  raw eth_simulateV1 at latest, traceTransfers: ok status 0x1, logs 2 (native pseudo-log true) (1398 ms)
+  viem simulateCalls + traceAssetChanges, blockNumber = fork block: ok status success, gasUsed 40875, assetChanges [["ETH","-10000000000000000"],["WETH","10000000000000000"]], logs 2 (686 ms)
+  viem simulateCalls + traceAssetChanges, blockNumber = fork block - 10: error CallExecutionError: Evm override error: not available on past forked blocks
+  after anvil_mine 5: blockNumber = fork block + 2: ok status success, gasUsed 40875, assetChanges [["ETH","-10000000000000000"],["WETH","10000000000000000"]], logs 2 (5 ms)
+  upstream methods via forwarder: {"eth_chainId":1,"eth_getBlockByNumber":1,"eth_gasPrice":1,"eth_getAccountInfo":10,"eth_getBalance":19,"eth_getTransactionCount":19,"eth_getCode":19,"eth_getStorageAt":6,"eth_simulateV1":2,"eth_call":1}
+polygon: anvil anvil/v1.5.0 ready in 1756 ms, fork block 98004500, head 98004500
+  raw eth_simulateV1 at latest, traceTransfers: ok status 0x1, logs 2 (native pseudo-log true) (615 ms)
+  viem simulateCalls + traceAssetChanges, blockNumber = fork block: ok status success, gasUsed 27941, assetChanges [["ETH","-10000000000000000"],["WPOL","10000000000000000"]], logs 2 (517 ms)
+  viem simulateCalls + traceAssetChanges, blockNumber = fork block - 10: error CallExecutionError: Evm override error: not available on past forked blocks
+  after anvil_mine 5: blockNumber = fork block + 2: ok status success, gasUsed 27941, assetChanges [["ETH","-10000000000000000"],["WPOL","10000000000000000"]], logs 2 (5 ms)
+  upstream methods via forwarder: {"eth_chainId":1,"eth_getBlockByNumber":1,"eth_gasPrice":1,"eth_getBalance":18,"eth_getCode":18,"eth_getTransactionCount":18,"eth_getAccountInfo":10,"eth_getStorageAt":2,"eth_simulateV1":2,"eth_call":1}

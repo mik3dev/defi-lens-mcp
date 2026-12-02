@@ -2,6 +2,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/
 import type { Address } from 'viem';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHAINS } from '../../src/chains.js';
+import { PINNED } from '../fixtures/blocks.js';
 import {
   AAVE_WALLETS,
   DISCOVERY_WALLET,
@@ -100,6 +101,17 @@ const CASES: ToolCase[] = [
     tool: 'get_uniswap_positions',
     validArgs: { chain: 'ethereum', address: UNISWAP_WALLETS.owner.ethereum },
     fixture: 'e2e-uniswap-positions',
+  },
+  {
+    tool: 'simulate_transaction',
+    validArgs: {
+      chain: 'ethereum',
+      from: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+      to: '0x000000000000000000000000000000000000dEaD',
+      value: '1000000000000000',
+      blockNumber: String(PINNED.ethereum),
+    },
+    fixture: 'e2e-simulate-transaction',
   },
 ];
 

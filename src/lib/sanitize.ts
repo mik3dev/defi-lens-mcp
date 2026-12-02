@@ -5,11 +5,19 @@ export const FALLBACK_SYMBOL = 'UNKNOWN';
 const UNSAFE = /[\p{C}\p{Zl}\p{Zp}]/gu;
 
 /**
- * Strips control/format characters and line/paragraph separators from on-chain token text, trims
- * it and truncates it to MAX_SYMBOL_LENGTH code points (never splitting a surrogate pair).
+ * Strips control/format characters and line/paragraph separators, trims and truncates to
+ * `maxLength` code points (never splitting a surrogate pair). May return an empty string.
+ */
+export function sanitizeText(value: string, maxLength: number): string {
+  const cleaned = value.replace(UNSAFE, '').trim();
+  return Array.from(cleaned).slice(0, maxLength).join('').trim();
+}
+
+/**
+ * Sanitizes on-chain token text: see sanitizeText, capped at MAX_SYMBOL_LENGTH, with
+ * FALLBACK_SYMBOL when nothing survives.
  */
 export function sanitizeSymbol(value: string): string {
-  const cleaned = value.replace(UNSAFE, '').trim();
-  const truncated = Array.from(cleaned).slice(0, MAX_SYMBOL_LENGTH).join('').trim();
-  return truncated === '' ? FALLBACK_SYMBOL : truncated;
+  const sanitized = sanitizeText(value, MAX_SYMBOL_LENGTH);
+  return sanitized === '' ? FALLBACK_SYMBOL : sanitized;
 }

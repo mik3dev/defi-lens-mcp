@@ -1,0 +1,42 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=ethereum' --tool-arg 'from=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' --tool-arg 'to=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' --tool-arg 'data=0xfe575a87000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown); ETHERSCAN_API_KEY empty
+# wall clock (Inspector CLI start to exit, incl. server start): 5.48 s, finished 16:57:58 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26543776\",\"blockTimestamp\":\"2026-12-02T16:57:47.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"26543776\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"31326\",\"decodedCall\":{\"contract\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"functionName\":\"isBlacklisted\",\"signature\":\"isBlacklisted(address)\",\"args\":[{\"name\":\"_account\",\"type\":\"address\",\"value\":\"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045\"}],\"abiSource\":\"sourcify\"},\"assetChanges\":[],\"transfers\":[],\"approvals\":[],\"riskFlags\":[]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26543776",
+    "blockTimestamp": "2026-12-02T16:57:47.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "26543776",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "31326",
+      "decodedCall": {
+        "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "functionName": "isBlacklisted",
+        "signature": "isBlacklisted(address)",
+        "args": [
+          {
+            "name": "_account",
+            "type": "address",
+            "value": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+          }
+        ],
+        "abiSource": "sourcify"
+      },
+      "assetChanges": [],
+      "transfers": [],
+      "approvals": [],
+      "riskFlags": []
+    },
+    "warnings": []
+  }
+}

@@ -1,0 +1,20 @@
+$ node raw-client.mjs   # throwaway raw stdio MCP client (scratch): spawns `node dist/index.js`, sends initialize, notifications/initialized, then tools/call simulate_transaction
+# arguments: {"chain":"ethereum","from":"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045","to":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","data":"0xa9059cbb00000000000000000000000000000000000000000000000000000000000beef000000000000000000000000000000000000000000000000000000000000f4240"}
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=tenderly, TENDERLY_ACCESS_KEY=wrong-key-for-gate (dummy literal), LOG_LEVEL=debug; TENDERLY_ACCOUNT/PROJECT, RPC_URL_* and ALCHEMY_API_KEY set (values not shown)
+# run 16:59:12-17:00:04 UTC
+
+# tools/call answered after 51.60 s (client start to response)
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"code\":\"SIMULATION_UNAVAILABLE\",\"message\":\"Tenderly rejected the configured credentials.\",\"retryable\":false}"
+    }
+  ],
+  "isError": true
+}
+
+# server stderr (complete, 1 line):
+{"tool":"simulate_transaction","chain":"ethereum","durationMs":"51101","upstreamRequests":"1","outcome":"SIMULATION_UNAVAILABLE","error":"Tenderly rejected the configured credentials.","level":"warn","msg":"tool call","time":"2026-12-02T17:00:04.003Z"}
+
+# key checks (grep counts): "wrong-key-for-gate" in response 0, in server stderr 0; the real TENDERLY_ACCESS_KEY value in response 0, in server stderr 0

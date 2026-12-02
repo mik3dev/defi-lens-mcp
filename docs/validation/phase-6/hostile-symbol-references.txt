@@ -1,0 +1,17 @@
+# cast 1.5.0; provider URL passed as ETH_RPC_URL in the environment, never in argv. Return data decoded as an ABI string; non-ASCII code points shown as <U+XXXX>
+$ cast call 0x3741C63243A768aD7901bA6976Cd70837EF773E2 "symbol()" --block 529512967  # decoded
+<U+206D>U<U+206F><U+0405><U+206B>D<U+200E><U+0422><U+2064>   (9 code points)
+  U+206D Cf ACTIVATE ARABIC FORM SHAPING
+  U+0055 Lu LATIN CAPITAL LETTER U
+  U+206F Cf NOMINAL DIGIT SHAPES
+  U+0405 Lu CYRILLIC CAPITAL LETTER DZE
+  U+206B Cf ACTIVATE SYMMETRIC SWAPPING
+  U+0044 Lu LATIN CAPITAL LETTER D
+  U+200E Cf LEFT-TO-RIGHT MARK
+  U+0422 Lu CYRILLIC CAPITAL LETTER TE
+  U+2064 Cf INVISIBLE PLUS
+$ cast call 0x3741C63243A768aD7901bA6976Cd70837EF773E2 "balanceOf(address)(uint256)" 0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D --block 529512967
+117582572666 [1.175e11]
+
+# Expected after sanitizeSymbol (strip [\p{C}\p{Zl}\p{Zp}], trim, 32 code points): U<U+0405>D<U+0422>
+# Tool output symbol (stdio-hostile-symbol-arbitrum.txt): U<U+0405>D<U+0422> in assetChanges and transfers

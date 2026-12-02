@@ -1,0 +1,80 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name simulate_transaction --tool-arg 'chain=arbitrum' --tool-arg 'from=0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D' --tool-arg 'to=0x3741C63243A768aD7901bA6976Cd70837EF773E2' --tool-arg 'data=0xa9059cbb00000000000000000000000000000000000000000000000000000000000beef000000000000000000000000000000000000000000000000000000000000f4240'
+# env: TRANSPORT=stdio, SIMULATION_BACKEND=rpc, RPC_URL_* and ALCHEMY_API_KEY set (values not shown)
+# wall clock (Inspector CLI start to exit, incl. server start): 4.66 s, finished 17:01:34 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"arbitrum\",\"blockNumber\":\"529512967\",\"blockTimestamp\":\"2026-12-02T17:01:32.000Z\",\"data\":{\"backend\":\"rpc\",\"simulatedAtBlock\":\"529512967\",\"status\":\"success\",\"revertReason\":null,\"gasUsed\":\"51798\",\"decodedCall\":{\"contract\":\"0x3741C63243A768aD7901bA6976Cd70837EF773E2\",\"functionName\":\"transfer\",\"signature\":\"transfer(address,uint256)\",\"args\":[{\"name\":\"to\",\"type\":\"address\",\"value\":\"0x00000000000000000000000000000000000BeeF0\"},{\"name\":\"amount\",\"type\":\"uint256\",\"value\":\"1000000\"}],\"abiSource\":\"builtin\"},\"assetChanges\":[{\"token\":{\"address\":\"0x3741C63243A768aD7901bA6976Cd70837EF773E2\",\"symbol\":\"UЅDТ\",\"decimals\":6},\"diff\":{\"raw\":\"-1000000\",\"formatted\":\"-1\",\"decimals\":6},\"usd\":null}],\"transfers\":[{\"standard\":\"erc20\",\"token\":{\"address\":\"0x3741C63243A768aD7901bA6976Cd70837EF773E2\",\"symbol\":\"UЅDТ\",\"decimals\":6},\"from\":\"0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D\",\"to\":\"0x00000000000000000000000000000000000BeeF0\",\"amount\":{\"raw\":\"1000000\",\"formatted\":\"1\",\"decimals\":6}}],\"approvals\":[],\"riskFlags\":[\"NET_OUTFLOW_NO_INFLOW\",\"UNVERIFIED_CONTRACT\"]},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "arbitrum",
+    "blockNumber": "529512967",
+    "blockTimestamp": "2026-12-02T17:01:32.000Z",
+    "data": {
+      "backend": "rpc",
+      "simulatedAtBlock": "529512967",
+      "status": "success",
+      "revertReason": null,
+      "gasUsed": "51798",
+      "decodedCall": {
+        "contract": "0x3741C63243A768aD7901bA6976Cd70837EF773E2",
+        "functionName": "transfer",
+        "signature": "transfer(address,uint256)",
+        "args": [
+          {
+            "name": "to",
+            "type": "address",
+            "value": "0x00000000000000000000000000000000000BeeF0"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "value": "1000000"
+          }
+        ],
+        "abiSource": "builtin"
+      },
+      "assetChanges": [
+        {
+          "token": {
+            "address": "0x3741C63243A768aD7901bA6976Cd70837EF773E2",
+            "symbol": "UЅDТ",
+            "decimals": 6
+          },
+          "diff": {
+            "raw": "-1000000",
+            "formatted": "-1",
+            "decimals": 6
+          },
+          "usd": null
+        }
+      ],
+      "transfers": [
+        {
+          "standard": "erc20",
+          "token": {
+            "address": "0x3741C63243A768aD7901bA6976Cd70837EF773E2",
+            "symbol": "UЅDТ",
+            "decimals": 6
+          },
+          "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+          "to": "0x00000000000000000000000000000000000BeeF0",
+          "amount": {
+            "raw": "1000000",
+            "formatted": "1",
+            "decimals": 6
+          }
+        }
+      ],
+      "approvals": [],
+      "riskFlags": [
+        "NET_OUTFLOW_NO_INFLOW",
+        "UNVERIFIED_CONTRACT"
+      ]
+    },
+    "warnings": []
+  }
+}

@@ -73,6 +73,7 @@ describe('http protocol', () => {
         'get_swap_quote',
         'get_token_balances',
         'get_uniswap_positions',
+        'simulate_transaction',
       ]);
       expect(tool?.outputSchema).toBeDefined();
       expect(tool?.annotations?.readOnlyHint).toBe(true);

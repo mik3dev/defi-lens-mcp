@@ -49,3 +49,13 @@ export const UNISWAP_V3: Record<ChainId, UniswapV3Deployment> = {
 
 /** Fee tiers enabled on every supported chain, in hundredths of a basis point. */
 export const FEE_TIERS = [100, 500, 3000, 10000] as const;
+
+// SwapRouter02 (V2 + V3 swaps), from Uniswap's official deployment pages:
+//   https://developers.uniswap.org/docs/protocols/v3/deployments/v3-<chain>-deployments
+// Code existence at each address is checked by test/contract/abi.test.ts (recorded eth_getCode).
+export const SWAP_ROUTER_02: Record<ChainId, Address> = {
+  ethereum: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+  base: '0x2626664c2603336E57B271c5C0b26F421741e481',
+  arbitrum: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+  polygon: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+};
