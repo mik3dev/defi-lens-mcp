@@ -27,7 +27,9 @@ export function formatArg(value: unknown): string {
   if (Array.isArray(value)) return JSON.stringify(value.map(formatArg));
   if (value !== null && typeof value === 'object') {
     return JSON.stringify(
-      Object.fromEntries(Object.entries(value).map(([k, v]) => [k, formatArg(v)])),
+      Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [sanitizeText(k, MAX_STRING_LENGTH), formatArg(v)]),
+      ),
     );
   }
   return sanitizeText(String(value), MAX_STRING_LENGTH);
@@ -53,10 +55,13 @@ export function capArgs(args: DecodedArg[]): DecodedArg[] {
   if (total <= ARGS_BYTE_CAP) return args;
   const budget = ARGS_BYTE_CAP - MARKER_RESERVE;
   let used = 0;
-  const kept = args.filter((arg) => {
+  let count = 0;
+  for (const arg of args) {
     used += sizeOf(arg);
-    return used <= budget;
-  });
+    if (used > budget) break;
+    count += 1;
+  }
+  const kept = args.slice(0, count);
   const dropped = args.length - kept.length;
   return [...kept, { name: '…', type: 'truncated', value: `${dropped} more arguments` }];
 }

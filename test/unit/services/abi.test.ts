@@ -13,6 +13,7 @@ import { erc20CallAbi } from '../../../src/protocols/erc20/abi.js';
 import { swapRouter02Abi } from '../../../src/protocols/uniswap/abis.js';
 import { SWAP_ROUTER_02 } from '../../../src/protocols/uniswap/addresses.js';
 import { capArgs } from '../../../src/services/abi/format.js';
+import { isAbiType, parseAbiValue } from '../../../src/services/abi/schema.js';
 import {
   ABI_FETCH_TIMEOUT_MS,
   ARGS_BYTE_CAP,
@@ -393,5 +394,107 @@ describe('caching', () => {
     const first = fetchFn.mock.calls.length;
     await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN);
     expect(fetchFn.mock.calls.length).toBe(first);
+  });
+});
+
+const fn = (name: string): unknown => ({
+  type: 'function',
+  name,
+  stateMutability: 'nonpayable',
+  inputs: [
+    { name: 'to', type: 'address' },
+    { name: 'amount', type: 'uint256' },
+  ],
+  outputs: [],
+});
+
+function sourcifyThenSigDb(abi: unknown): typeof fetch {
+  const ERC20_SELECTOR = ERC20_FN.slice(0, 10) as Hex;
+  return vi.fn(async (input: Parameters<typeof fetch>[0]) =>
+    String(input).includes('sourcify.dev/server')
+      ? json(200, { abi })
+      : json(200, sigDbReply(['transfer(address,uint256)'], ERC20_SELECTOR)),
+  ) as unknown as typeof fetch;
+}
+
+describe('ABI text validation', () => {
+  it('accepts only strict Solidity types', () => {
+    for (const ok of ['address', 'uint256', 'int8', 'bytes32', 'bytes', 'tuple[]', 'uint8[3][]']) {
+      expect(isAbiType(ok)).toBe(true);
+    }
+    for (const bad of ['uint7', 'bytes33', 'uint257', 'foo', 'address)', 'uint256[', 'a\u0000']) {
+      expect(isAbiType(bad)).toBe(false);
+    }
+  });
+
+  it('drops items with bad names or types and keeps the rest', () => {
+    const abi = parseAbiValue([fn('good'), fn('bad\u0000name'), fn('x)'), fn('a(b')]);
+    expect(abi).toHaveLength(1);
+    const badParam = { ...(fn('p') as object), inputs: [{ name: 'a b', type: 'uint256' }] };
+    const badType = { ...(fn('q') as object), inputs: [{ name: 'a', type: 'uint7' }] };
+    expect(parseAbiValue([badParam, badType])).toBeUndefined();
+  });
+
+  it('falls through when the transfer item has a control-character name', async () => {
+    const ctx = ctxWith(sourcifyThenSigDb([fn('transfer\u0000')]));
+    const decoded = await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN);
+    expect(decoded?.abiSource).toBe('signature-db');
+    expect(JSON.stringify(decoded)).not.toMatch(/\p{C}/u);
+  });
+
+  it('falls through on a malformed name like "x)" without rejecting or caching it', async () => {
+    const fetchFn = sourcifyThenSigDb([fn('x)'), fn('transfer(')]);
+    const ctx = ctxWith(fetchFn);
+    const decoded = await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN);
+    expect(decoded?.abiSource).toBe('signature-db');
+    expect(await resolveAbi(ctx, 'ethereum', TARGET)).toBeNull();
+  });
+
+  it('sanitizes tuple keys', () => {
+    const value = JSON.parse(formatArg({ 'a\u0000b': 1n }));
+    expect(Object.keys(value)).toEqual(['ab']);
+  });
+});
+
+describe('response size cap', () => {
+  const ERC20_SELECTOR = ERC20_FN.slice(0, 10) as Hex;
+  const fallback = (): Response =>
+    json(200, sigDbReply(['transfer(address,uint256)'], ERC20_SELECTOR));
+  const MB = 1024 * 1024;
+
+  it('fails a source whose streamed body passes the cap, and stops reading', async () => {
+    let pulls = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(new Uint8Array(MB));
+      },
+    });
+    const fetchFn = vi.fn(async (input: Parameters<typeof fetch>[0]) =>
+      String(input).includes('sourcify.dev/server') ? new Response(stream) : fallback(),
+    );
+    const ctx = ctxWith(fetchFn as unknown as typeof fetch);
+    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).toBe('signature-db');
+    expect(pulls).toBeLessThan(10);
+  });
+
+  it('rejects a Content-Length over the cap without reading the body', async () => {
+    let pulls = 0;
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        pull() {
+          pulls += 1;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const fetchFn = vi.fn(async (input: Parameters<typeof fetch>[0]) =>
+      String(input).includes('sourcify.dev/server')
+        ? new Response(stream, { headers: { 'content-length': String(100 * MB) } })
+        : fallback(),
+    );
+    const ctx = ctxWith(fetchFn as unknown as typeof fetch);
+    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).toBe('signature-db');
+    expect(pulls).toBe(0);
   });
 });
