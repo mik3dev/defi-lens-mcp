@@ -87,18 +87,32 @@ With `TRANSPORT=http` the server serves stateless Streamable HTTP on `POST /mcp`
 - **`TRUST_PROXY`.** Behind a reverse proxy, set it to the number of proxy hops (usually `1`) so the failed-authentication limit keys on the real client IP. Leave it at `0` when clients connect directly, or `X-Forwarded-For` can be spoofed.
 - **Bounds.** Request bodies are capped at 1 MB, each tool call has a deadline (`TOOL_TIMEOUT_MS`) and upstream concurrency is capped (`MAX_UPSTREAM_CONCURRENCY`). There is no CORS support.
 
-**Docker.** The image `ghcr.io/mik3dev/defi-lens-mcp` (tags `0.1.0` and `latest`) runs as a non-root user with `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=3000` preset, exposes port 3000 and has a healthcheck on `/healthz`. Export the secrets in your shell first, so they never appear on the command line:
+**Docker.** The image `ghcr.io/mik3dev/defi-lens-mcp` (tags `0.1.0` and `latest`) runs as a non-root user with `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=3000` preset, exposes port 3000 and has a healthcheck on `/healthz`.
+
+**Try it locally.** Export the secrets in your shell first, so they never appear on the command line:
 
 ```sh
 export ALCHEMY_API_KEY=<your-alchemy-key>
 export MCP_AUTH_TOKENS="$(openssl rand -base64 32)"
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
-  -e ALLOWED_HOSTS=mcp.example.com -e TRUST_PROXY=1 \
   ghcr.io/mik3dev/defi-lens-mcp:0.1.0
 ```
 
-`-e NAME` without a value copies the variable from your shell. Publish the port on `127.0.0.1` as above and put your TLS proxy in front; set `ALLOWED_HOSTS` to your public hostname. Without Docker, the same settings work with `TRANSPORT=http MCP_AUTH_TOKENS=<token> npx -y defi-lens-mcp` (`MCP_AUTH_TOKENS` is required in HTTP mode; default bind `127.0.0.1:3000`).
+`-e NAME` without a value copies the variable from your shell. Without `ALLOWED_HOSTS` the server logs a "Host/Origin are not checked" warning; that is acceptable here because the port is published on loopback only. Check it with `curl http://127.0.0.1:3000/healthz`, then point your client at `http://127.0.0.1:3000/mcp` with the header `Authorization: Bearer <your token>`.
+
+**Behind a TLS reverse proxy.** Add `ALLOWED_HOSTS` and `TRUST_PROXY`, keep the port on `127.0.0.1` and put your proxy in front:
+
+```sh
+docker run --rm -p 127.0.0.1:3000:3000 \
+  -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
+  -e ALLOWED_HOSTS=<your-public-host> -e TRUST_PROXY=1 \
+  ghcr.io/mik3dev/defi-lens-mcp:0.1.0
+```
+
+`--env-file` values override the image's preset `TRANSPORT` and `HOST`, so an env file written for stdio stops the container from serving HTTP.
+
+Without Docker, the same settings work with `TRANSPORT=http MCP_AUTH_TOKENS=<token> npx -y defi-lens-mcp` (`MCP_AUTH_TOKENS` is required in HTTP mode; default bind `127.0.0.1:3000`).
 
 ## Configuration
 
