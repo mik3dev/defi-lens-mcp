@@ -96,6 +96,23 @@ describe('toAppError', () => {
     expect(msg.length).toBeLessThanOrEqual(200);
     expect(toAppError(e).cause).toBe(e);
   });
+  it('redacts secrets before capping, so a cut cannot leave part of one', () => {
+    const secret = 'SECRETKEY0123456789';
+    const e = new BaseError(`${'x'.repeat(195)}${secret}`);
+    const msg = toAppError(e, [secret]).message;
+    expect(msg).not.toContain('SECRETKEY');
+    expect(msg).toBe(`${'x'.repeat(195)}[REDA`);
+  });
+  it('redacts a secret that control characters split', () => {
+    const msg = toAppError(new BaseError('url SECRET\u0000KEY end'), ['SECRETKEY']).message;
+    expect(msg).toBe('url [REDACTED] end');
+  });
+  it('never splits a surrogate pair when capping', () => {
+    const msg = toAppError(new BaseError('\u{1F600}'.repeat(300))).message;
+    expect(Array.from(msg)).toHaveLength(200);
+    expect(msg).not.toMatch(/\p{Cs}/u);
+    expect(msg.isWellFormed()).toBe(true);
+  });
   it('hides unknown errors', () => {
     expect(toAppError(new Error('boom https://h/v2/KEY'))).toMatchObject({
       code: 'INTERNAL',

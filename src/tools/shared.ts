@@ -121,7 +121,7 @@ export async function runTool<T>(
       ctx.logger.info('tool call', { ...fields(), outcome: 'ok' });
       return result;
     } catch (e) {
-      const error = toAppError(e);
+      const error = toAppError(e, ctx.config.secrets);
       const log = error.code === 'INTERNAL' ? ctx.logger.error : ctx.logger.warn;
       log('tool call', { ...fields(), outcome: error.code, error: e }); // the logger redacts
       return errorResult(error, ctx.config.secrets);
