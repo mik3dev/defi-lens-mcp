@@ -18,6 +18,7 @@ describe('loadConfig', () => {
       logsMaxBlockRange: 10,
       logsMaxRequests: 30,
       authTokens: [],
+      allowedHosts: [],
       rpcUrls: { ethereum: 'https://rpc.example' },
     });
     expect(c.cacheTtlSeconds).toBeUndefined();
@@ -113,6 +114,11 @@ describe('loadConfig', () => {
       logsMaxBlockRange: 2000,
       logsMaxRequests: 7,
     });
+  });
+
+  it('parses ALLOWED_HOSTS as a trimmed comma-separated list', () => {
+    const c = loadConfig({ ...base, ALLOWED_HOSTS: ' mcp.example.com, [::1] ,,' });
+    expect(c.allowedHosts).toEqual(['mcp.example.com', '[::1]']);
   });
 
   it('never includes variable values in error messages', () => {

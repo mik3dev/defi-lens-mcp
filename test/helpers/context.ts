@@ -8,6 +8,7 @@ const BASE_CONFIG: Config = {
   simulationBackend: 'rpc',
   host: '127.0.0.1',
   port: 3000,
+  allowedHosts: [],
   authTokens: [],
   rateLimitRpm: 60,
   logsMaxBlockRange: 10,

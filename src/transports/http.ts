@@ -1,20 +1,21 @@
 import { timingSafeEqual } from 'node:crypto';
-import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
-import { createMcpExpressApp } from '@modelcontextprotocol/express';
+import {
+  hostHeaderValidation,
+  localhostHostValidation,
+  localhostOriginValidation,
+  originValidation,
+} from '@modelcontextprotocol/express';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
-import type express from 'express';
+import express from 'express';
 import type { AppContext } from '../context.js';
+import { readVersion } from '../lib/version.js';
 import { buildServer } from '../server.js';
 import { authFailureLimit, tokenRateLimit } from './rate-limit.js';
 import { digest, presentedToken } from './token.js';
 
 const BODY_LIMIT = '1mb';
-
-function readVersion(): string {
-  const pkg = createRequire(import.meta.url)('../../package.json') as { version: string };
-  return pkg.version;
-}
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
 
 /**
  * Bearer-token gate. Compares SHA-256 digests (fixed length) with timingSafeEqual against every
@@ -70,6 +71,8 @@ function errorHandler(ctx: AppContext): express.ErrorRequestHandler {
     const status = (err as { status?: number } | null)?.status;
     if (status === 413) {
       res.status(413).json(jsonRpcError(-32600, 'Request body too large'));
+    } else if (status === 415) {
+      res.status(415).json(jsonRpcError(-32600, 'Unsupported content encoding or charset'));
     } else if (status === 400) {
       res.status(400).json(jsonRpcError(-32700, 'Invalid JSON'));
     } else {
@@ -79,9 +82,35 @@ function errorHandler(ctx: AppContext): express.ErrorRequestHandler {
   };
 }
 
-/** Express app: unauthenticated /healthz, then bearer-protected stateless MCP on /mcp. */
+/**
+ * DNS-rebinding protection: a local bind accepts only localhost Host/Origin; a non-local bind uses
+ * ALLOWED_HOSTS, and without it only the bearer token protects the server (logged as a warning).
+ */
+function useHostChecks(app: express.Express, ctx: AppContext): void {
+  const { host, allowedHosts } = ctx.config;
+  if (LOCAL_HOSTS.includes(host)) {
+    app.use(localhostHostValidation(), localhostOriginValidation());
+  } else if (allowedHosts.length > 0) {
+    app.use(hostHeaderValidation(allowedHosts), originValidation(allowedHosts));
+  } else {
+    ctx.logger.warn(
+      'binding to a non-local HOST without ALLOWED_HOSTS: Host/Origin are not checked',
+      {
+        host,
+      },
+    );
+  }
+}
+
+/**
+ * Express app: unauthenticated /healthz, then stateless MCP on /mcp behind
+ * authFailureLimit -> bearerAuth -> tokenRateLimit -> body parsing -> handler, so nothing
+ * unauthenticated reaches the JSON parser.
+ */
 export function createHttpApp(ctx: AppContext): express.Express {
-  const app = createMcpExpressApp({ host: ctx.config.host, jsonLimit: BODY_LIMIT });
+  const app = express();
+  app.disable('x-powered-by');
+  useHostChecks(app, ctx);
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -90,6 +119,7 @@ export function createHttpApp(ctx: AppContext): express.Express {
     authFailureLimit(),
     bearerAuth(ctx.config.authTokens),
     tokenRateLimit(ctx.config.rateLimitRpm),
+    express.json({ limit: BODY_LIMIT }),
   );
   app.post('/mcp', handlePost(ctx, readVersion()));
   app.get('/mcp', methodNotAllowed);

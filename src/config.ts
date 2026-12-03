@@ -10,6 +10,7 @@ export interface Config {
   etherscanApiKey?: string;
   host: string;
   port: number;
+  allowedHosts: string[]; // Host/Origin allow-list for a non-local HOST
   authTokens: string[];
   rateLimitRpm: number;
   cacheTtlSeconds?: number;
@@ -51,6 +52,13 @@ const tokenList = z.string().transform((raw, ctx) => {
   return tokens;
 });
 
+const hostList = z.string().transform((raw) =>
+  raw
+    .split(',')
+    .map((h) => h.trim())
+    .filter((h) => h.length > 0),
+);
+
 const envSchema = z.object({
   TRANSPORT: z.enum(['stdio', 'http']).default('stdio'),
   RPC_URL_ETHEREUM: text.optional(),
@@ -65,6 +73,7 @@ const envSchema = z.object({
   ETHERSCAN_API_KEY: text.optional(),
   HOST: text.default('127.0.0.1'),
   PORT: integer(1, 65535).default(3000),
+  ALLOWED_HOSTS: hostList.default([]),
   MCP_AUTH_TOKENS: tokenList.default([]),
   RATE_LIMIT_RPM: integer(1).default(60),
   CACHE_TTL_SECONDS: integer(1).optional(),
@@ -145,6 +154,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     etherscanApiKey: parsed.ETHERSCAN_API_KEY,
     host: parsed.HOST,
     port: parsed.PORT,
+    allowedHosts: parsed.ALLOWED_HOSTS,
     authTokens: parsed.MCP_AUTH_TOKENS,
     rateLimitRpm: parsed.RATE_LIMIT_RPM,
     cacheTtlSeconds: parsed.CACHE_TTL_SECONDS,
