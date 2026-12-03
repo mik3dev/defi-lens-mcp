@@ -27,7 +27,7 @@ Balances, token metadata, Aave v3 and Uniswap v3 state, Chainlink prices, and ev
 | Signature database (Sourcify 4byte)                | Function signatures by selector                       | The 4-byte selector only                                   |
 | Tenderly (optional, `SIMULATION_BACKEND=tenderly`) | Transaction simulation                                | See below                                                  |
 
-Only these fixed hosts and your configured RPC URLs are contacted. No tool input is ever used as a URL or host, and redirects from the fixed hosts are refused.
+Only these fixed hosts and your configured RPC URLs are contacted. No tool input is ever used as a URL or host, and redirects are refused for Tenderly, Sourcify, Etherscan and the signature database. JSON-RPC endpoints (yours or Alchemy, reached through viem) are trusted as configured and may redirect.
 
 ### What is disclosed when simulating
 
