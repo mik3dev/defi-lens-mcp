@@ -141,8 +141,8 @@ function useHostChecks(app: express.Express, ctx: AppContext): void {
 
 /**
  * Express app: unauthenticated /healthz, then stateless MCP on /mcp behind
- * authFailureLimit.guard -> bearerAuth (counts its 401s) -> tokenRateLimit -> body parsing -> handler, so nothing
- * unauthenticated reaches the JSON parser.
+ * authFailureLimit.guard -> bearerAuth (counts its 401s) -> tokenRateLimit -> body parsing ->
+ * handler, so nothing unauthenticated reaches the JSON parser.
  */
 export function createHttpApp(ctx: AppContext): express.Express {
   const app = express();

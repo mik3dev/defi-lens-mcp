@@ -142,6 +142,17 @@ describe('http app', () => {
     });
   });
 
+  it('counts every wrong bearer token in the app wiring and then answers 429 with Retry-After', async () => {
+    const port = await start();
+    const wrong = { authorization: 'Bearer wrong-token', 'content-type': 'application/json' };
+    for (let i = 0; i < 20; i += 1) {
+      expect((await raw(port, { headers: wrong, body: '{}' })).status).toBe(401);
+    }
+    const limited = await raw(port, { headers: wrong, body: '{}' });
+    expect(limited.status).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+  });
+
   it('enforces RATE_LIMIT_RPM per token on /mcp but not on /healthz', async () => {
     const port = await start({ rateLimitRpm: 2 });
     const get = () => raw(port, { method: 'GET', headers: auth });
