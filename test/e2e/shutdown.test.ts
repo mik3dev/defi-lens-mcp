@@ -37,7 +37,10 @@ async function waitForHealthz(url: string, child: ChildProcess): Promise<void> {
 
 function exitOf(child: ChildProcess): Promise<{ code: number | null; signal: string | null }> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('process did not exit in time')), EXIT_TIMEOUT_MS);
+    const timer = setTimeout(
+      () => reject(new Error('process did not exit in time')),
+      EXIT_TIMEOUT_MS,
+    );
     child.once('exit', (code, signal) => {
       clearTimeout(timer);
       resolve({ code, signal });
