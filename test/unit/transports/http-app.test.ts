@@ -190,7 +190,7 @@ describe('http app', () => {
     const port = await start();
     const res = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'evil.test' },
     });
     expect(res.status).toBe(403);
@@ -200,7 +200,7 @@ describe('http app', () => {
     const port = await start();
     const res = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { origin: 'https://evil.test' },
     });
     expect(res.status).toBe(403);
@@ -210,19 +210,19 @@ describe('http app', () => {
     const port = await start({ host: '0.0.0.0', allowedHosts: ['mcp.example.com'] });
     const ok = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'mcp.example.com', origin: 'https://mcp.example.com' },
     });
-    expect(ok.status).toBe(200);
+    expect(ok.status).toBe(401);
     const badHost = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'evil.test' },
     });
     expect(badHost.status).toBe(403);
     const badOrigin = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'mcp.example.com', origin: 'https://evil.test' },
     });
     expect(badOrigin.status).toBe(403);
@@ -232,32 +232,45 @@ describe('http app', () => {
     const port = await start({ host: '127.0.0.1', allowedHosts: ['mcp.example.com'] });
     const ok = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'mcp.example.com', origin: 'https://mcp.example.com' },
     });
-    expect(ok.status).toBe(200);
+    expect(ok.status).toBe(401);
     const badHost = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'evil.test' },
     });
     expect(badHost.status).toBe(403);
     const localhost = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'localhost' },
     });
     expect(localhost.status).toBe(403);
+  });
+
+  it('serves /healthz to a foreign Host when ALLOWED_HOSTS is set, while /mcp stays 403', async () => {
+    const port = await start({ host: '0.0.0.0', allowedHosts: ['mcp.example.com'] });
+    const health = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: '127.0.0.1:3000', origin: 'https://evil.test' },
+    });
+    expect(health.status).toBe(200);
+    expect(JSON.parse(health.body)).toEqual({ status: 'ok' });
+    const mcp = await raw(port, { headers: { host: '127.0.0.1:3000' } });
+    expect(mcp.status).toBe(403);
   });
 
   it('keeps the localhost defaults when HOST is local and ALLOWED_HOSTS is unset', async () => {
     const port = await start({ host: '127.0.0.1', allowedHosts: [] });
     const ok = await raw(port, {
       method: 'GET',
-      path: '/healthz',
+      path: '/mcp',
       headers: { host: 'localhost' },
     });
-    expect(ok.status).toBe(200);
+    expect(ok.status).toBe(401);
   });
 
   it('logs through the app logger, not console, when binding non-local without ALLOWED_HOSTS', async () => {

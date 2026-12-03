@@ -83,7 +83,7 @@ With `TRANSPORT=http` the server serves stateless Streamable HTTP on `POST /mcp`
 - **Bearer tokens are mandatory.** The server refuses to start in HTTP mode without `MCP_AUTH_TOKENS`. Each token must be at least 32 characters; generate at least 32 random bytes, for example `openssl rand -base64 32`. Give each client its own token (comma-separated list) and rotate by adding the new token, moving clients, then removing the old one; restart to apply. A missing or wrong token gets `401`.
 - **Rate limits.** `RATE_LIMIT_RPM` (default 60) caps requests per token in a fixed 60-second window; over budget gets `429` with `Retry-After`. JSON-RPC batches are rejected so every call counts. After 20 failed authentications in a minute, an IP gets `429` before authentication runs.
 - **TLS in front.** The server speaks plain HTTP. Terminate TLS at a reverse proxy or platform load balancer and never expose the port directly.
-- **`ALLOWED_HOSTS`.** Set it to the hostnames clients use (for example `mcp.example.com`) to turn on Host and Origin checks against DNS rebinding. When set, it is the whole allow-list: `localhost` is no longer accepted, so add `localhost` and `127.0.0.1` yourself if you also call the server locally (the container healthcheck does). When unset, a local `HOST` accepts only localhost, and a non-local `HOST` checks nothing and logs a warning, leaving the bearer token as the only protection.
+- **`ALLOWED_HOSTS`.** Set it to the hostnames clients use (for example `mcp.example.com`) to turn on Host and Origin checks against DNS rebinding. When set, it is the whole allow-list for `/mcp`: `localhost` is no longer accepted there, so add `localhost` and `127.0.0.1` yourself if you also call `/mcp` locally. `/healthz` is exempt from these checks, so the container healthcheck works either way. When unset, a local `HOST` accepts only localhost, and a non-local `HOST` checks nothing and logs a warning, leaving the bearer token as the only protection.
 - **`TRUST_PROXY`.** Behind a reverse proxy, set it to the number of proxy hops (usually `1`) so the failed-authentication limit keys on the real client IP. Leave it at `0` when clients connect directly, or `X-Forwarded-For` can be spoofed.
 - **Bounds.** Request bodies are capped at 1 MB, each tool call has a deadline (`TOOL_TIMEOUT_MS`) and upstream concurrency is capped (`MAX_UPSTREAM_CONCURRENCY`). There is no CORS support.
 
@@ -94,7 +94,7 @@ export ALCHEMY_API_KEY=<your-alchemy-key>
 export MCP_AUTH_TOKENS="$(openssl rand -base64 32)"
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
-  -e ALLOWED_HOSTS=mcp.example.com,localhost,127.0.0.1 -e TRUST_PROXY=1 \
+  -e ALLOWED_HOSTS=mcp.example.com -e TRUST_PROXY=1 \
   ghcr.io/mik3dev/defi-lens-mcp:0.1.0
 ```
 

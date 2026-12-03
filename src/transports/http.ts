@@ -114,16 +114,18 @@ function errorHandler(ctx: AppContext): express.ErrorRequestHandler {
 }
 
 /**
- * DNS-rebinding protection. ALLOWED_HOSTS, when set, is the Host/Origin allow-list whatever HOST is
- * (a same-host TLS proxy forwards its public Host). Without it, a local bind accepts only
- * localhost and a non-local bind is protected only by the bearer token (logged as a warning).
+ * DNS-rebinding protection for /mcp only; /healthz returns no chain data and must answer local
+ * container healthchecks whatever the Host. ALLOWED_HOSTS, when set, is the Host/Origin allow-list
+ * whatever HOST is (a same-host TLS proxy forwards its public Host). Without it, a local bind
+ * accepts only localhost and a non-local bind is protected only by the bearer token (logged as a
+ * warning).
  */
 function useHostChecks(app: express.Express, ctx: AppContext): void {
   const { host, allowedHosts } = ctx.config;
   if (allowedHosts.length > 0) {
-    app.use(hostHeaderValidation(allowedHosts), originValidation(allowedHosts));
+    app.use('/mcp', hostHeaderValidation(allowedHosts), originValidation(allowedHosts));
   } else if (LOCAL_HOSTS.includes(host)) {
-    app.use(localhostHostValidation(), localhostOriginValidation());
+    app.use('/mcp', localhostHostValidation(), localhostOriginValidation());
   } else {
     ctx.logger.warn(
       'binding to a non-local HOST without ALLOWED_HOSTS: Host/Origin are not checked',
