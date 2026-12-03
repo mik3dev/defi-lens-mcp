@@ -105,9 +105,16 @@ describe('readPositions scan', () => {
     const result = await read(ctx, { includeClosed: false, maxPositions: 10 });
     expect(POSITION_SCAN_CAP).toBe(200);
     expect(indices).toHaveLength(200);
-    expect(indices[0]).toBe(4_999n);
-    expect(indices.at(-1)).toBe(4_800n);
-    expect(result).toMatchObject({ totalNfts: 5_000, scanned: 200, matched: 200, truncated: true });
+    // Chunks run concurrently behind the upstream limiter, so arrival order is not issue order.
+    const sorted = [...indices].sort((a, b) => (a < b ? -1 : 1));
+    expect(sorted[0]).toBe(4_800n);
+    expect(sorted.at(-1)).toBe(4_999n);
+    expect(result).toMatchObject({
+      totalNfts: 5_000,
+      scanned: 200,
+      matched: 200,
+      truncated: true,
+    });
     expect(result.positions.map((p) => p.tokenId)).toEqual(
       Array.from({ length: 10 }, (_, i) => 5_999n - BigInt(i)),
     );

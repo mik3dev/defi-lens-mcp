@@ -298,10 +298,13 @@ function runMode(ctx: AppContext, q: MovementQuery, block: PinnedBlock): Promise
 export async function getLargeMovements(
   ctx: AppContext,
   input: LargeMovementsInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<LargeMovementsData>> {
   const q = parseMovementQuery(input);
   const block = await pinBlock(ctx, q.chain);
+  signal?.throwIfAborted();
   const result = await runMode(ctx, q, block);
+  signal?.throwIfAborted();
   const ranked = rankMovements(result.movements, result.threshold, q.limit);
   const timestamps = await blockTimestamps(
     ctx,
@@ -339,6 +342,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(largeMovementsDataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getLargeMovements(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getLargeMovements(ctx, args, signal)),
   );
 }

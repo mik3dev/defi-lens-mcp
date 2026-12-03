@@ -1,5 +1,5 @@
 import { Writable } from 'node:stream';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
 import type { AppContext } from '../../../src/context.js';
 import { AppError } from '../../../src/lib/errors.js';
@@ -235,5 +235,95 @@ describe('runTool', () => {
     });
     expect(seen).toBeInstanceOf(AbortSignal);
     expect(seen?.aborted).toBe(false);
+  });
+
+  describe('timeout', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function withTimeout(ms: number): ReturnType<typeof capturingContext> {
+      const captured = capturingContext();
+      return {
+        ...captured,
+        ctx: {
+          ...captured.ctx,
+          config: { ...captured.ctx.config, toolTimeoutMs: ms },
+        },
+      };
+    }
+
+    it('returns UPSTREAM_TIMEOUT when the handler outlives the timeout', async () => {
+      vi.useFakeTimers();
+      const { ctx, lines } = withTimeout(30_000);
+      const settled = vi.fn();
+      const p = runTool(ctx, 'slow', 'ethereum', () => new Promise<never>(() => undefined)).then(
+        settled,
+      );
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await p;
+      const result = settled.mock.calls[0]?.[0] as {
+        isError?: boolean;
+        content?: unknown[];
+      };
+      expect(result.isError).toBe(true);
+      expect(errorPayload(result)).toEqual({
+        code: 'UPSTREAM_TIMEOUT',
+        message: 'The request took longer than 30 seconds.',
+        retryable: true,
+      });
+      expect(lines.at(-1)).toMatchObject({
+        tool: 'slow',
+        outcome: 'UPSTREAM_TIMEOUT',
+      });
+    });
+
+    it('aborts the handler signal on timeout', async () => {
+      vi.useFakeTimers();
+      const { ctx } = withTimeout(2_000);
+      let seen: AbortSignal | undefined;
+      const p = runTool(ctx, 'slow', 'ethereum', (signal) => {
+        seen = signal;
+        return new Promise<never>(() => undefined);
+      });
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(seen?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await p;
+      expect(seen?.aborted).toBe(true);
+      expect(() => seen?.throwIfAborted()).toThrow(/took longer than 2 seconds/);
+    });
+
+    it('does not fire after the handler finished', async () => {
+      vi.useFakeTimers();
+      const { ctx } = withTimeout(2_000);
+      let seen: AbortSignal | undefined;
+      const result = await runTool(ctx, 'fast', 'ethereum', async (signal) => {
+        seen = signal;
+        return ok('ethereum', BLOCK, {});
+      });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(result.isError).toBeUndefined();
+      expect(seen?.aborted).toBe(false);
+    });
+
+    it('swallows a handler rejection that arrives after the timeout', async () => {
+      vi.useFakeTimers();
+      const { ctx } = withTimeout(1_000);
+      const p = runTool(
+        ctx,
+        'late',
+        'ethereum',
+        (signal) =>
+          new Promise<never>((_, reject) => {
+            signal.addEventListener('abort', () => reject(new Error('late boom')));
+          }),
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      const result = await p;
+      expect(errorPayload(result)).toMatchObject({ code: 'UPSTREAM_TIMEOUT' });
+    });
   });
 });

@@ -4,7 +4,7 @@ import { z } from 'zod/v4';
 import { CHAIN_IDS, type ChainId } from '../chains.js';
 import { type AppContext, requestScope } from '../context.js';
 import type { PinnedBlock } from '../lib/blocks.js';
-import { type AppError, redact, toAppError } from '../lib/errors.js';
+import { AppError, redact, toAppError } from '../lib/errors.js';
 
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 
@@ -106,9 +106,9 @@ export async function runTool<T>(
   chain: ChainId,
   fn: (signal: AbortSignal) => Promise<ToolOutput<T>>,
 ): Promise<CallToolResult> {
-  const scope = { upstreamRequests: 0 };
+  const controller = new AbortController();
+  const scope = { upstreamRequests: 0, signal: controller.signal };
   const started = performance.now();
-  const controller = new AbortController(); // aborted on timeout from phase 7 on
   const fields = () => ({
     tool,
     chain,
@@ -117,7 +117,7 @@ export async function runTool<T>(
   });
   return requestScope.run(scope, async () => {
     try {
-      const result = successResult(await fn(controller.signal));
+      const result = successResult(await withTimeout(ctx, controller, fn));
       ctx.logger.info('tool call', { ...fields(), outcome: 'ok' });
       return result;
     } catch (e) {
@@ -127,4 +127,35 @@ export async function runTool<T>(
       return errorResult(error, ctx.config.secrets);
     }
   });
+}
+
+/**
+ * Races the handler against the tool timeout. On timeout the controller aborts (so the handler and
+ * the upstream transports stop scheduling work) with the UPSTREAM_TIMEOUT error as its reason.
+ */
+async function withTimeout<T>(
+  ctx: AppContext,
+  controller: AbortController,
+  fn: (signal: AbortSignal) => Promise<ToolOutput<T>>,
+): Promise<ToolOutput<T>> {
+  const { toolTimeoutMs } = ctx.config;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new AppError(
+        'UPSTREAM_TIMEOUT',
+        `The request took longer than ${toolTimeoutMs / 1000} seconds.`,
+        { retryable: true },
+      );
+      controller.abort(error);
+      reject(error);
+    }, toolTimeoutMs);
+  });
+  const work = (async () => fn(controller.signal))();
+  work.catch(() => undefined); // a rejection after the timeout is already answered
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

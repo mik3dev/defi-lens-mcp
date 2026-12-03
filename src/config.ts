@@ -16,6 +16,8 @@ export interface Config {
   cacheTtlSeconds?: number;
   logsMaxBlockRange: number;
   logsMaxRequests: number;
+  toolTimeoutMs: number; // per tool call, covers all upstream work
+  maxUpstreamConcurrency: number; // process-wide cap on in-flight upstream HTTP requests
   logLevel: 'debug' | 'info' | 'warn' | 'error';
   secrets: string[]; // every value that must never appear in output
 }
@@ -25,13 +27,6 @@ export class ConfigError extends Error {
 }
 
 const MIN_TOKEN_LENGTH = 32;
-
-const RPC_ENV: Record<ChainId, string> = {
-  ethereum: 'RPC_URL_ETHEREUM',
-  base: 'RPC_URL_BASE',
-  arbitrum: 'RPC_URL_ARBITRUM',
-  polygon: 'RPC_URL_POLYGON',
-};
 
 const text = z.string().min(1);
 const integer = (min: number, max = Number.MAX_SAFE_INTEGER) =>
@@ -65,7 +60,11 @@ const envSchema = z.object({
   RPC_URL_BASE: text.optional(),
   RPC_URL_ARBITRUM: text.optional(),
   RPC_URL_POLYGON: text.optional(),
-  ALCHEMY_API_KEY: text.optional(),
+  // Interpolated into URL paths: URL-safe characters only (error names the variable, never the value).
+  ALCHEMY_API_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
   SIMULATION_BACKEND: z.enum(['rpc', 'tenderly']).default('rpc'),
   TENDERLY_ACCOUNT: text.optional(),
   TENDERLY_PROJECT: text.optional(),
@@ -79,6 +78,8 @@ const envSchema = z.object({
   CACHE_TTL_SECONDS: integer(1).optional(),
   LOGS_MAX_BLOCK_RANGE: integer(1).default(10),
   LOGS_MAX_REQUESTS: integer(1).default(30),
+  TOOL_TIMEOUT_MS: integer(1_000, 120_000).default(30_000),
+  MAX_UPSTREAM_CONCURRENCY: integer(1, 64).default(8),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
@@ -98,10 +99,23 @@ function parseEnv(env: Record<string, string | undefined>): Env {
   throw new ConfigError(`Invalid configuration for: ${names.join(', ')}`);
 }
 
+function explicitRpcUrl(env: Env, chain: ChainId): string | undefined {
+  switch (chain) {
+    case 'ethereum':
+      return env.RPC_URL_ETHEREUM;
+    case 'base':
+      return env.RPC_URL_BASE;
+    case 'arbitrum':
+      return env.RPC_URL_ARBITRUM;
+    case 'polygon':
+      return env.RPC_URL_POLYGON;
+  }
+}
+
 function resolveRpcUrls(env: Env): Partial<Record<ChainId, string>> {
   const urls: Partial<Record<ChainId, string>> = {};
   for (const chain of CHAIN_IDS) {
-    const explicit = env[RPC_ENV[chain] as keyof Env] as string | undefined;
+    const explicit = explicitRpcUrl(env, chain);
     if (explicit) urls[chain] = explicit;
     else if (env.ALCHEMY_API_KEY) {
       urls[chain] = alchemyUrl(chain, env.ALCHEMY_API_KEY);
@@ -160,6 +174,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     cacheTtlSeconds: parsed.CACHE_TTL_SECONDS,
     logsMaxBlockRange: parsed.LOGS_MAX_BLOCK_RANGE,
     logsMaxRequests: parsed.LOGS_MAX_REQUESTS,
+    toolTimeoutMs: parsed.TOOL_TIMEOUT_MS,
+    maxUpstreamConcurrency: parsed.MAX_UPSTREAM_CONCURRENCY,
     logLevel: parsed.LOG_LEVEL,
     secrets: [...new Set(secrets)],
   };

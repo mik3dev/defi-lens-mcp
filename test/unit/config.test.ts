@@ -17,6 +17,8 @@ describe('loadConfig', () => {
       logLevel: 'info',
       logsMaxBlockRange: 10,
       logsMaxRequests: 30,
+      toolTimeoutMs: 30_000,
+      maxUpstreamConcurrency: 8,
       authTokens: [],
       allowedHosts: [],
       rpcUrls: { ethereum: 'https://rpc.example' },
@@ -161,5 +163,49 @@ describe('loadConfig', () => {
       ]),
     );
     expect(new Set(c.secrets).size).toBe(c.secrets.length);
+  });
+
+  it('reads TOOL_TIMEOUT_MS and MAX_UPSTREAM_CONCURRENCY', () => {
+    const c = loadConfig({
+      ...base,
+      TOOL_TIMEOUT_MS: '1000',
+      MAX_UPSTREAM_CONCURRENCY: '64',
+    });
+    expect(c).toMatchObject({
+      toolTimeoutMs: 1000,
+      maxUpstreamConcurrency: 64,
+    });
+  });
+
+  it.each([
+    ['TOOL_TIMEOUT_MS', '500'],
+    ['TOOL_TIMEOUT_MS', '120001'],
+    ['MAX_UPSTREAM_CONCURRENCY', '0'],
+    ['MAX_UPSTREAM_CONCURRENCY', '65'],
+  ])('rejects %s=%s naming the variable', (name, value) => {
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(name);
+  });
+
+  it.each(['abc/../x', 'key with space', 'k?x=1', 'k#f', 'k%2F', 'k\u00e9y', 'a/b'])(
+    'rejects an Alchemy key with unsafe characters without echoing it (%s)',
+    (key) => {
+      let message = '';
+      try {
+        loadConfig({ ALCHEMY_API_KEY: key });
+      } catch (e) {
+        expect(e).toBeInstanceOf(ConfigError);
+        message = (e as Error).message;
+      }
+      expect(message).toContain('ALCHEMY_API_KEY');
+      expect(message).not.toContain(key);
+    },
+  );
+
+  it('accepts alphanumerics, dash and underscore in the Alchemy key', () => {
+    const key = 'Ab0-_zZ9';
+    expect(loadConfig({ ALCHEMY_API_KEY: key }).rpcUrls.ethereum).toBe(
+      `https://eth-mainnet.g.alchemy.com/v2/${key}`,
+    );
   });
 });

@@ -151,9 +151,11 @@ export function aaveWarnings(position: AavePosition): string[] {
 export async function getAavePositions(
   ctx: AppContext,
   input: AavePositionsInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<AavePositionsData>> {
   const { chain, address } = inputSchema.parse(input);
   const block = await pinBlock(ctx, chain);
+  signal?.throwIfAborted();
   const position = await readAavePosition(ctx, chain, address, block);
   return ok(chain, block, toAaveData(position, { chain, address }), aaveWarnings(position));
 }
@@ -168,6 +170,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(aavePositionsDataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getAavePositions(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getAavePositions(ctx, args, signal)),
   );
 }

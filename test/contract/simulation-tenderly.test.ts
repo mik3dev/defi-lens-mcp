@@ -31,9 +31,9 @@ const TX: SimTx = {
   blockNumber: 26499761n,
 };
 
-function ctxWith(fetchImpl: typeof fetch): AppContext {
+function ctxWith(fetchImpl: typeof fetch, toolTimeoutMs = 30_000): AppContext {
   return {
-    ...testContext({}, { simulationBackend: 'tenderly', tenderly: TENDERLY }),
+    ...testContext({}, { simulationBackend: 'tenderly', tenderly: TENDERLY, toolTimeoutMs }),
     fetch: fetchImpl,
   };
 }
@@ -211,7 +211,10 @@ describe('createTenderlyBackend', () => {
 
   it('maps a reverted simulation', async () => {
     const body = await swapBody();
-    const tx = body.transaction as { status: boolean; transaction_info: Record<string, unknown> };
+    const tx = body.transaction as {
+      status: boolean;
+      transaction_info: Record<string, unknown>;
+    };
     tx.status = false;
     tx.transaction_info = {
       ...tx.transaction_info,
@@ -373,19 +376,40 @@ describe('createTenderlyBackend', () => {
     expect(`${err.message}${JSON.stringify(err)}`).not.toContain(KEY);
   });
 
-  it('times out after TENDERLY_TIMEOUT_MS', async () => {
-    vi.useFakeTimers();
+  describe('timeout', () => {
     const hang: typeof fetch = (_url, init) =>
       new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')));
       });
-    const settled = vi.fn();
-    const p = errorOf(createTenderlyBackend(ctxWith(hang)).simulate('ethereum', TX)).then(settled);
-    await vi.advanceTimersByTimeAsync(TENDERLY_TIMEOUT_MS - 1000);
-    expect(settled).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect((await p) as unknown).toBeUndefined();
-    expect(settled.mock.calls[0]?.[0]).toMatchObject({ code: 'UPSTREAM_TIMEOUT', retryable: true });
+
+    async function timeoutAt(toolTimeoutMs: number, expectedMs: number): Promise<void> {
+      vi.useFakeTimers();
+      const settled = vi.fn();
+      const backend = createTenderlyBackend(ctxWith(hang, toolTimeoutMs));
+      const p = errorOf(backend.simulate('ethereum', TX)).then(settled);
+      await vi.advanceTimersByTimeAsync(expectedMs - 1);
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await p) as unknown).toBeUndefined();
+      const err = settled.mock.calls[0]?.[0] as AppError;
+      expect(err).toMatchObject({
+        code: 'SIMULATION_UNAVAILABLE',
+        retryable: true,
+      });
+      expect(err.message).toMatch(/did not answer in time/);
+    }
+
+    it('fires 5 seconds before the tool timeout and maps to SIMULATION_UNAVAILABLE', async () => {
+      await timeoutAt(30_000, 25_000);
+    });
+
+    it('never exceeds TENDERLY_TIMEOUT_MS', async () => {
+      await timeoutAt(120_000, TENDERLY_TIMEOUT_MS);
+    });
+
+    it('is floored at 1 second', async () => {
+      await timeoutAt(1_000, 1_000);
+    });
   });
 
   it('maps a 403 that arrives after 50 seconds to SIMULATION_UNAVAILABLE', async () => {
@@ -397,7 +421,7 @@ describe('createTenderlyBackend', () => {
           50_000,
         );
       });
-    const p = errorOf(createTenderlyBackend(ctxWith(slow)).simulate('ethereum', TX));
+    const p = errorOf(createTenderlyBackend(ctxWith(slow, 120_000)).simulate('ethereum', TX));
     await vi.advanceTimersByTimeAsync(50_000);
     expect((await p).code).toBe('SIMULATION_UNAVAILABLE');
   });

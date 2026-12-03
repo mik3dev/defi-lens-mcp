@@ -29,7 +29,7 @@ describe('createContext', () => {
     expect(ctx.clients.polygon?.transport.url).toBe('http://b');
     expect(ctx.clients.polygon?.chain?.id).toBe(137);
     expect(ctx.cache).toBeInstanceOf(TtlCache);
-    expect(ctx.fetch).toBe(globalThis.fetch);
+    expect(typeof ctx.fetch).toBe('function');
   });
 
   it('has no indexer clients without an Alchemy key', () => {
