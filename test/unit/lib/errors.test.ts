@@ -1,6 +1,6 @@
 import { BaseError, HttpRequestError, RpcRequestError, TimeoutError } from 'viem';
 import { describe, expect, it } from 'vitest';
-import { AppError, redact, toAppError } from '../../../src/lib/errors.js';
+import { AppError, clientMessage, redact, toAppError } from '../../../src/lib/errors.js';
 
 const body = { method: 'eth_call' };
 const url = 'https://h/v2/KEY';
@@ -93,25 +93,28 @@ describe('toAppError', () => {
     const msg = toAppError(e).message;
     expect(msg).not.toMatch(/\p{C}/u);
     expect(msg.startsWith('badx')).toBe(true);
-    expect(msg.length).toBeLessThanOrEqual(200);
+    expect(msg.length).toBeLessThanOrEqual(4000);
+    expect(clientMessage(msg, []).length).toBeLessThanOrEqual(200);
     expect(toAppError(e).cause).toBe(e);
   });
-  it('redacts secrets before capping, so a cut cannot leave part of one', () => {
-    const secret = 'SECRETKEY0123456789';
-    const e = new BaseError(`${'x'.repeat(195)}${secret}`);
-    const msg = toAppError(e, [secret]).message;
-    expect(msg).not.toContain('SECRETKEY');
-    expect(msg).toBe(`${'x'.repeat(195)}[REDA`);
-  });
-  it('redacts a secret that control characters split', () => {
-    const msg = toAppError(new BaseError('url SECRET\u0000KEY end'), ['SECRETKEY']).message;
-    expect(msg).toBe('url [REDACTED] end');
-  });
-  it('never splits a surrogate pair when capping', () => {
-    const msg = toAppError(new BaseError('\u{1F600}'.repeat(300))).message;
+  it('never splits a surrogate pair when capping for a client', () => {
+    const msg = clientMessage(toAppError(new BaseError('\u{1F600}'.repeat(300))).message, []);
     expect(Array.from(msg)).toHaveLength(200);
     expect(msg).not.toMatch(/\p{Cs}/u);
-    expect(msg.isWellFormed()).toBe(true);
+  });
+  it('clientMessage redacts before capping: no prefix of a straddling secret leaks', () => {
+    const secret = 'SECRETKEY0123456789';
+    for (const pad of [185, 190, 195, 199]) {
+      const msg = clientMessage(toAppError(new BaseError(`${'x'.repeat(pad)}${secret}`)).message, [
+        secret,
+      ]);
+      expect(msg.length).toBeLessThanOrEqual(200);
+      expect(msg).not.toContain('SECRETKE'); // no 8-char prefix
+    }
+  });
+  it('redacts a secret that control characters split', () => {
+    const e = toAppError(new BaseError('url SECRET\u0000KEY end'));
+    expect(clientMessage(e.message, ['SECRETKEY'])).toBe('url [REDACTED] end');
   });
   it('hides unknown errors', () => {
     expect(toAppError(new Error('boom https://h/v2/KEY'))).toMatchObject({

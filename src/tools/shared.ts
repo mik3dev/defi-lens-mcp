@@ -4,7 +4,7 @@ import { z } from 'zod/v4';
 import { CHAIN_IDS, type ChainId } from '../chains.js';
 import { type AppContext, requestScope } from '../context.js';
 import type { PinnedBlock } from '../lib/blocks.js';
-import { AppError, redact, toAppError } from '../lib/errors.js';
+import { AppError, clientMessage, toAppError } from '../lib/errors.js';
 
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 
@@ -91,7 +91,7 @@ function successResult<T>(output: ToolOutput<T>): CallToolResult {
 
 /** The message is redacted before anything else touches it; only the log line sees the raw error. */
 function errorResult(error: AppError, secrets: string[]): CallToolResult {
-  const message = redact(error.message, secrets);
+  const message = clientMessage(error.message, secrets);
   const payload = { code: error.code, message, retryable: error.retryable };
   return { isError: true, content: [{ type: 'text', text: JSON.stringify(payload) }] };
 }
@@ -121,7 +121,7 @@ export async function runTool<T>(
       ctx.logger.info('tool call', { ...fields(), outcome: 'ok' });
       return result;
     } catch (e) {
-      const error = toAppError(e, ctx.config.secrets);
+      const error = toAppError(e);
       const log = error.code === 'INTERNAL' ? ctx.logger.error : ctx.logger.warn;
       log('tool call', { ...fields(), outcome: error.code, error: e }); // the logger redacts
       return errorResult(error, ctx.config.secrets);
