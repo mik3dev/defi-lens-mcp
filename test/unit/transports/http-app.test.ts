@@ -1,0 +1,155 @@
+import { request } from 'node:http';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Config } from '../../../src/config.js';
+import { startHttp } from '../../../src/transports/http.js';
+import { testContext } from '../../helpers/context.js';
+
+const TOKEN = 'http-app-token-0123456789-0123456789';
+const BASE: Partial<Config> = {
+  transport: 'http',
+  host: '127.0.0.1',
+  port: 0,
+  authTokens: [TOKEN],
+  secrets: [TOKEN],
+};
+
+interface Reply {
+  status: number;
+  headers: Record<string, string | string[] | undefined>;
+  body: string;
+}
+
+function raw(
+  port: number,
+  opts: { method?: string; path?: string; headers?: Record<string, string>; body?: string },
+): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        host: '127.0.0.1',
+        port,
+        method: opts.method ?? 'POST',
+        path: opts.path ?? '/mcp',
+        headers: opts.headers,
+      },
+      (res) => {
+        let body = '';
+        res.on('data', (chunk: Buffer) => {
+          body += chunk.toString();
+        });
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
+      },
+    );
+    req.on('error', reject);
+    req.end(opts.body);
+  });
+}
+
+describe('http app', () => {
+  let http: Awaited<ReturnType<typeof startHttp>> | undefined;
+
+  const start = async (overrides: Partial<Config> = {}) => {
+    http = await startHttp(testContext({}, { ...BASE, ...overrides }));
+    return http.port;
+  };
+
+  afterEach(async () => {
+    await http?.close();
+    http = undefined;
+    vi.restoreAllMocks();
+  });
+
+  const auth = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
+
+  it('enforces RATE_LIMIT_RPM per token on /mcp but not on /healthz', async () => {
+    const port = await start({ rateLimitRpm: 2 });
+    const get = () => raw(port, { method: 'GET', headers: auth });
+    expect((await get()).status).toBe(405);
+    expect((await get()).status).toBe(405);
+    const limited = await get();
+    expect(limited.status).toBe(429);
+    expect(JSON.parse(limited.body)).toEqual({ error: 'rate_limited' });
+    expect((await raw(port, { method: 'GET', path: '/healthz' })).status).toBe(200);
+  });
+
+  it('does not send X-Powered-By', async () => {
+    const port = await start();
+    const res = await raw(port, { method: 'GET', path: '/healthz' });
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('answers 400 with a JSON-RPC body for malformed JSON', async () => {
+    const port = await start();
+    const res = await raw(port, { headers: auth, body: '{not json' });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body)).toEqual({
+      jsonrpc: '2.0',
+      error: { code: -32700, message: 'Invalid JSON' },
+      id: null,
+    });
+  });
+
+  it('answers 415 for an unsupported content encoding', async () => {
+    const port = await start();
+    const res = await raw(port, { headers: { ...auth, 'content-encoding': 'bogus' }, body: '{}' });
+    expect(res.status).toBe(415);
+  });
+
+  it('authenticates before parsing the body', async () => {
+    const port = await start();
+    const res = await raw(port, {
+      headers: { 'content-type': 'application/json' },
+      body: '{not json',
+    });
+    expect(res.status).toBe(401);
+    expect(JSON.parse(res.body)).toEqual({ error: 'unauthorized' });
+  });
+
+  it('rejects a Host header outside the localhost list with 403', async () => {
+    const port = await start();
+    const res = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'evil.test' },
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects a foreign Origin on a local bind with 403', async () => {
+    const port = await start();
+    const res = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { origin: 'https://evil.test' },
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('takes the Host and Origin allow-list from ALLOWED_HOSTS for a non-local HOST', async () => {
+    const port = await start({ host: '0.0.0.0', allowedHosts: ['mcp.example.com'] });
+    const ok = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'mcp.example.com', origin: 'https://mcp.example.com' },
+    });
+    expect(ok.status).toBe(200);
+    const badHost = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'evil.test' },
+    });
+    expect(badHost.status).toBe(403);
+    const badOrigin = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'mcp.example.com', origin: 'https://evil.test' },
+    });
+    expect(badOrigin.status).toBe(403);
+  });
+
+  it('logs through the app logger, not console, when binding non-local without ALLOWED_HOSTS', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await start({ host: '0.0.0.0' });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
