@@ -48,12 +48,25 @@ const tokenList = z.string().transform((raw, ctx) => {
   return tokens;
 });
 
-const hostList = z.string().transform((raw) =>
-  raw
+// A hostname only: a port, scheme or path never matches the parsed Host and would silently 403
+// every request. A bracketed IPv6 literal (`[::1]`) legitimately contains colons.
+const isHostname = (h: string): boolean =>
+  !h.includes('/') && (h.startsWith('[') && h.endsWith(']') ? true : !h.includes(':'));
+
+const hostList = z.string().transform((raw, ctx) => {
+  const hosts = raw
     .split(',')
     .map((h) => h.trim())
-    .filter((h) => h.length > 0),
-);
+    .filter((h) => h.length > 0);
+  if (!hosts.every(isHostname)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'each entry must be a hostname without port or scheme',
+    });
+    return z.NEVER;
+  }
+  return hosts;
+});
 
 const envSchema = z.object({
   TRANSPORT: z.enum(['stdio', 'http']).default('stdio'),

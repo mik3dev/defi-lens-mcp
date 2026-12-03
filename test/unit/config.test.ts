@@ -171,6 +171,23 @@ describe('loadConfig', () => {
     expect(c.allowedHosts).toEqual(['mcp.example.com', '[::1]']);
   });
 
+  it.each([
+    'mcp.example.com:443',
+    'https://mcp.example.com',
+    'mcp.example.com/path',
+    'a.test,b.test:8080',
+  ])('rejects an ALLOWED_HOSTS entry with a port, scheme or path without echoing it', (value) => {
+    try {
+      loadConfig({ ...base, ALLOWED_HOSTS: value });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConfigError);
+      expect((e as Error).message).toContain('ALLOWED_HOSTS');
+      expect((e as Error).message).not.toContain('example.com');
+      expect((e as Error).message).not.toContain('8080');
+    }
+  });
+
   it('never includes variable values in error messages', () => {
     const secret = 'sekret-value';
     try {
