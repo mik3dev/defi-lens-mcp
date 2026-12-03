@@ -207,7 +207,7 @@ function transportError(e: unknown): AppError {
     // Not UPSTREAM_TIMEOUT: this fires before the tool timeout and the caller can switch backend.
     return new AppError(
       'SIMULATION_UNAVAILABLE',
-      'Tenderly did not answer in time; try again or use the rpc simulation backend.',
+      'Tenderly did not answer in time; try again, or use the rpc simulation backend. If it persists, check TENDERLY_ACCESS_KEY.',
       { retryable: true },
     );
   }

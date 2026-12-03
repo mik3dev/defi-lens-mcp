@@ -397,6 +397,7 @@ describe('createTenderlyBackend', () => {
         retryable: true,
       });
       expect(err.message).toMatch(/did not answer in time/);
+      expect(err.message).toMatch(/TENDERLY_ACCESS_KEY/);
     }
 
     it('fires 5 seconds before the tool timeout and maps to SIMULATION_UNAVAILABLE', async () => {
