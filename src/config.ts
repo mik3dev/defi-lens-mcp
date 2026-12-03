@@ -100,6 +100,9 @@ const envSchema = z.object({
 
 type Env = z.output<typeof envSchema>;
 
+/** Every environment variable the configuration reads, in schema order. */
+export const CONFIG_VARIABLES: readonly string[] = Object.keys(envSchema.shape);
+
 function withoutEmpty(env: Record<string, string | undefined>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(env).filter((entry): entry is [string, string] => (entry[1] ?? '') !== ''),

@@ -1,16 +1,19 @@
 import { BaseError, HttpRequestError, RpcRequestError, TimeoutError } from 'viem';
 import { UNSAFE } from './sanitize.js';
 
-export type ErrorCode =
-  | 'INVALID_INPUT'
-  | 'CHAIN_NOT_CONFIGURED'
-  | 'NOT_FOUND'
-  | 'INDEXER_NOT_CONFIGURED'
-  | 'SIMULATION_UNAVAILABLE'
-  | 'UPSTREAM_ERROR'
-  | 'UPSTREAM_TIMEOUT'
-  | 'RATE_LIMITED'
-  | 'INTERNAL';
+export const ERROR_CODES = [
+  'INVALID_INPUT',
+  'CHAIN_NOT_CONFIGURED',
+  'NOT_FOUND',
+  'INDEXER_NOT_CONFIGURED',
+  'SIMULATION_UNAVAILABLE',
+  'UPSTREAM_ERROR',
+  'UPSTREAM_TIMEOUT',
+  'RATE_LIMITED',
+  'INTERNAL',
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
 
 export class AppError extends Error {
   override readonly name = 'AppError';

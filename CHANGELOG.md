@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-03
+
+First release.
+
+### Added
+
+- Seven read-only MCP tools on Ethereum, Base, Arbitrum and Polygon, each with a published `outputSchema` and a block-pinned response envelope:
+  - `get_token_balances`: native and ERC-20 balances with Chainlink USD values; token discovery through the Alchemy indexer or an explicit token list, balances re-read on-chain.
+  - `get_aave_positions`: Aave v3 main-market account summary and reserves, priced with the Aave oracle.
+  - `get_uniswap_positions`: Uniswap v3 positions held by an address, with range status, current amounts and unclaimed fees.
+  - `get_pool_state`: Uniswap v3 pool price, tick, liquidity, reserves and TVL.
+  - `get_swap_quote`: exact-input Uniswap v3 quotes over direct and two-hop routes through hub tokens.
+  - `get_large_movements`: large transfers or swaps over a bounded recent window, in token, pool and wallet modes, with honest scan reporting.
+  - `simulate_transaction`: decode and simulate an unsigned transaction, with asset changes, transfers, approvals and risk flags.
+- Two transports: stdio (default) and stateless Streamable HTTP with mandatory bearer tokens, per-token rate limiting, a failed-authentication limit, Host/Origin checks (`ALLOWED_HOSTS`), `TRUST_PROXY` and an unauthenticated `/healthz`.
+- Two simulation backends selected by `SIMULATION_BACKEND`: `rpc` (`eth_simulateV1`, with a degraded `eth_call` fallback) and `tenderly`.
+- Upstream protection: per-call deadline (`TOOL_TIMEOUT_MS`), process-wide upstream concurrency cap (`MAX_UPSTREAM_CONCURRENCY`), log-scan budget (`LOGS_MAX_BLOCK_RANGE`, `LOGS_MAX_REQUESTS`).
+- Secret redaction in logs and error messages; sanitizing of on-chain text.
+- README, tool reference (`docs/tools.md`) and security policy.
+
+[Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mik3dev/defi-lens-mcp/releases/tag/v0.1.0
