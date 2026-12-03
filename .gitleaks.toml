@@ -6,9 +6,14 @@ useDefault = true
 # Narrow allowlists only: no rule is disabled. Each entry targets one rule.
 
 [[allowlists]]
-description = "0x-prefixed hex of exactly 20 or 32 bytes: EVM addresses, hashes and storage slots that generic-api-key mistakes for keys. Bare hex (for example openssl rand -hex 32 output) is deliberately NOT allowlisted anywhere"
+description = "0x-prefixed hex of exactly 20 or 32 bytes: EVM addresses, hashes and storage slots that generic-api-key mistakes for keys. Only under docs/ and test/ (AND of path and regex); src/, .env.example and root files get no hex exemption. Bare hex is not allowlisted anywhere"
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
+condition = "AND"
+paths = [
+  '''^docs/''',
+  '''^test/''',
+]
 regexes = [
   '''^0x[0-9a-fA-F]{40}$''',
   '''^0x[0-9a-fA-F]{64}$''',
