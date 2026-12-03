@@ -26,6 +26,8 @@ export const requestScope = new AsyncLocalStorage<{
 }>();
 
 const CACHE_MAX_ENTRIES = 10_000;
+/** Approximate bytes (serialized length) of cached ABIs; a larger ABI is served but not kept. */
+const CACHE_MAX_WEIGHT = 32 * 1024 * 1024;
 const RPC_RETRY_COUNT = 2;
 const RPC_TIMEOUT_MS = 15_000;
 
@@ -85,7 +87,7 @@ export function createContext(config: Config): AppContext {
     config,
     clients: clientsFor(rpcUrls, limitUpstream),
     indexerClients: clientsFor(indexerUrls, limitUpstream),
-    cache: new TtlCache(CACHE_MAX_ENTRIES),
+    cache: new TtlCache(CACHE_MAX_ENTRIES, CACHE_MAX_WEIGHT),
     logger: createLogger(config.logLevel, config.secrets),
     fetch: limitedFetch(limitUpstream, () => globalThis.fetch),
     limitUpstream,
