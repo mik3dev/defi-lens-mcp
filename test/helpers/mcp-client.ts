@@ -20,6 +20,13 @@ export interface StdioSession {
   close(): Promise<void>;
 }
 
+/** Overrides what `connectStdio` spawns (default: `node dist/index.js`), e.g. an installed bin. */
+export interface Launch {
+  command: string;
+  args: string[];
+  cwd?: string;
+}
+
 /** Stdio client transport that keeps every raw stdout line, so tests can assert on the wire format. */
 class RecordingTransport implements Transport {
   onclose?: () => void;
@@ -71,11 +78,15 @@ class RecordingTransport implements Transport {
  * Spawns `node dist/index.js` with ONLY `env` (plus PATH), never the parent environment, so a
  * developer .env or shell variables cannot leak into the server under test.
  */
-export async function connectStdio(env: Record<string, string>): Promise<StdioSession> {
-  if (!existsSync(ENTRY)) {
+export async function connectStdio(
+  env: Record<string, string>,
+  launch?: Launch,
+): Promise<StdioSession> {
+  if (!launch && !existsSync(ENTRY)) {
     throw new Error('dist/index.js is missing: run `pnpm build` before the e2e tests');
   }
-  const child = spawn(process.execPath, [ENTRY], {
+  const child = spawn(launch?.command ?? process.execPath, launch?.args ?? [ENTRY], {
+    cwd: launch?.cwd,
     env: { PATH: process.env.PATH ?? '', ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
