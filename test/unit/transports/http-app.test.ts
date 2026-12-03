@@ -228,9 +228,44 @@ describe('http app', () => {
     expect(badOrigin.status).toBe(403);
   });
 
+  it('uses ALLOWED_HOSTS as the allow-list even when HOST is local', async () => {
+    const port = await start({ host: '127.0.0.1', allowedHosts: ['mcp.example.com'] });
+    const ok = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'mcp.example.com', origin: 'https://mcp.example.com' },
+    });
+    expect(ok.status).toBe(200);
+    const badHost = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'evil.test' },
+    });
+    expect(badHost.status).toBe(403);
+    const localhost = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'localhost' },
+    });
+    expect(localhost.status).toBe(403);
+  });
+
+  it('keeps the localhost defaults when HOST is local and ALLOWED_HOSTS is unset', async () => {
+    const port = await start({ host: '127.0.0.1', allowedHosts: [] });
+    const ok = await raw(port, {
+      method: 'GET',
+      path: '/healthz',
+      headers: { host: 'localhost' },
+    });
+    expect(ok.status).toBe(200);
+  });
+
   it('logs through the app logger, not console, when binding non-local without ALLOWED_HOSTS', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    await start({ host: '0.0.0.0' });
-    expect(warn).not.toHaveBeenCalled();
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const ctx = testContext({}, { ...BASE, host: '0.0.0.0' });
+    const appWarn = vi.spyOn(ctx.logger, 'warn');
+    http = await startHttp(ctx);
+    expect(appWarn).toHaveBeenCalledTimes(1);
+    expect(consoleWarn).not.toHaveBeenCalled();
   });
 });
