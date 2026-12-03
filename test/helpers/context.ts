@@ -9,6 +9,7 @@ const BASE_CONFIG: Config = {
   host: '127.0.0.1',
   port: 3000,
   allowedHosts: [],
+  trustProxy: 0,
   authTokens: [],
   rateLimitRpm: 60,
   logsMaxBlockRange: 10,

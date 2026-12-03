@@ -117,6 +117,31 @@ describe('http app', () => {
     expect(reply.status).toBe(400);
   });
 
+  describe('auth failure limit keying', () => {
+    const attempt = (port: number, ip: string) =>
+      raw(port, {
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: '{}',
+      });
+
+    it('keys on the forwarded client IP when TRUST_PROXY is set', async () => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const port = await start({ trustProxy: 1 });
+      for (let i = 0; i < 20; i += 1) expect((await attempt(port, '203.0.113.1')).status).toBe(401);
+      expect((await attempt(port, '203.0.113.1')).status).toBe(429);
+      expect((await attempt(port, '203.0.113.2')).status).toBe(401);
+      expect(errors).not.toHaveBeenCalled();
+    });
+
+    it('ignores X-Forwarded-For by default, without console warnings', async () => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const port = await start();
+      for (let i = 0; i < 20; i += 1) expect((await attempt(port, '203.0.113.1')).status).toBe(401);
+      expect((await attempt(port, '203.0.113.2')).status).toBe(429);
+      expect(errors).not.toHaveBeenCalled();
+    });
+  });
+
   it('enforces RATE_LIMIT_RPM per token on /mcp but not on /healthz', async () => {
     const port = await start({ rateLimitRpm: 2 });
     const get = () => raw(port, { method: 'GET', headers: auth });

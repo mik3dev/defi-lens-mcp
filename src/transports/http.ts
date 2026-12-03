@@ -141,6 +141,7 @@ function useHostChecks(app: express.Express, ctx: AppContext): void {
 export function createHttpApp(ctx: AppContext): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  if (ctx.config.trustProxy > 0) app.set('trust proxy', ctx.config.trustProxy);
   useHostChecks(app, ctx);
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });

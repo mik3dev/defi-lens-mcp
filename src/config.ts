@@ -11,6 +11,7 @@ export interface Config {
   host: string;
   port: number;
   allowedHosts: string[]; // Host/Origin allow-list for a non-local HOST
+  trustProxy: number; // reverse-proxy hops whose X-Forwarded-For is trusted; 0 = none
   authTokens: string[];
   rateLimitRpm: number;
   cacheTtlSeconds?: number;
@@ -73,11 +74,12 @@ const envSchema = z.object({
   HOST: text.default('127.0.0.1'),
   PORT: integer(1, 65535).default(3000),
   ALLOWED_HOSTS: hostList.default([]),
+  TRUST_PROXY: integer(0, 16).default(0),
   MCP_AUTH_TOKENS: tokenList.default([]),
-  RATE_LIMIT_RPM: integer(1).default(60),
-  CACHE_TTL_SECONDS: integer(1).optional(),
-  LOGS_MAX_BLOCK_RANGE: integer(1).default(10),
-  LOGS_MAX_REQUESTS: integer(1).default(30),
+  RATE_LIMIT_RPM: integer(1, 10_000).default(60),
+  CACHE_TTL_SECONDS: integer(1, 86_400).optional(),
+  LOGS_MAX_BLOCK_RANGE: integer(1, 100_000).default(10),
+  LOGS_MAX_REQUESTS: integer(1, 1000).default(30),
   TOOL_TIMEOUT_MS: integer(1_000, 120_000).default(30_000),
   MAX_UPSTREAM_CONCURRENCY: integer(1, 64).default(8),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
@@ -203,6 +205,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     host: parsed.HOST,
     port: parsed.PORT,
     allowedHosts: parsed.ALLOWED_HOSTS,
+    trustProxy: parsed.TRUST_PROXY,
     authTokens: parsed.MCP_AUTH_TOKENS,
     rateLimitRpm: parsed.RATE_LIMIT_RPM,
     cacheTtlSeconds: parsed.CACHE_TTL_SECONDS,

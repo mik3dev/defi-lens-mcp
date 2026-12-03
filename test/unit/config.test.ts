@@ -132,6 +132,40 @@ describe('loadConfig', () => {
     });
   });
 
+  it('defaults TRUST_PROXY to off and parses a hop count', () => {
+    expect(loadConfig(base).trustProxy).toBe(0);
+    expect(loadConfig({ ...base, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    expect(loadConfig({ ...base, TRUST_PROXY: '0' }).trustProxy).toBe(0);
+  });
+
+  it.each(['true', '-1', '1.5', '17', 'loopback'])('rejects TRUST_PROXY=%s by name only', (v) => {
+    const fail = () => loadConfig({ ...base, TRUST_PROXY: v });
+    expect(fail).toThrow(/TRUST_PROXY/);
+    expect(fail).not.toThrow(new RegExp(`=${v}`));
+  });
+
+  it.each([
+    ['RATE_LIMIT_RPM', '10001'],
+    ['CACHE_TTL_SECONDS', '86401'],
+    ['LOGS_MAX_BLOCK_RANGE', '100001'],
+    ['LOGS_MAX_REQUESTS', '1001'],
+  ])('caps %s and names it in the error without echoing the value', (name, value) => {
+    const fail = () => loadConfig({ ...base, [name]: value });
+    expect(fail).toThrow(new RegExp(name));
+    expect(fail).not.toThrow(new RegExp(value));
+  });
+
+  it('accepts the documented maxima', () => {
+    const c = loadConfig({
+      ...base,
+      RATE_LIMIT_RPM: '10000',
+      CACHE_TTL_SECONDS: '86400',
+      LOGS_MAX_BLOCK_RANGE: '100000',
+      LOGS_MAX_REQUESTS: '1000',
+    });
+    expect(c).toMatchObject({ rateLimitRpm: 10_000, logsMaxRequests: 1000 });
+  });
+
   it('parses ALLOWED_HOSTS as a trimmed comma-separated list', () => {
     const c = loadConfig({ ...base, ALLOWED_HOSTS: ' mcp.example.com, [::1] ,,' });
     expect(c.allowedHosts).toEqual(['mcp.example.com', '[::1]']);

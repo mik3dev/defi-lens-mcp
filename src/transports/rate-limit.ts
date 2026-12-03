@@ -6,6 +6,11 @@ const WINDOW_MS = 60_000;
 const AUTH_FAILURES_PER_WINDOW = 20;
 const UNAUTHORIZED = 401;
 
+// express-rate-limit's own validation prints to the console, which stdout/stderr consumers may
+// parse. Its two proxy checks are disabled because TRUST_PROXY is validated at startup and
+// documented in SECURITY.md.
+const validate = { trustProxy: false, xForwardedForHeader: false } as const;
+
 const rateLimited = { error: 'rate_limited' };
 
 /** 429 with a Retry-After (whole seconds, 1-60) taken from the limiter's reset time. */
@@ -27,6 +32,7 @@ export function tokenRateLimit(rpm: number): express.RequestHandler {
     legacyHeaders: false,
     standardHeaders: false,
     handler: rejectRateLimited,
+    validate,
     keyGenerator: (req) => digest(presentedToken(req.headers.authorization) ?? '').toString('hex'),
   });
 }
@@ -42,6 +48,7 @@ export function authFailureLimit(): express.RequestHandler {
     legacyHeaders: false,
     standardHeaders: false,
     handler: rejectRateLimited,
+    validate,
     skipSuccessfulRequests: true,
     requestWasSuccessful: (_req, res) => res.statusCode !== UNAUTHORIZED,
   });
