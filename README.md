@@ -82,7 +82,7 @@ Each block starts the server with `npx` over stdio; pin the version (`defi-lens-
 **Claude Code** — one command:
 
 ```sh
-claude mcp add --transport stdio --env ALCHEMY_API_KEY=<your-alchemy-key> defi-lens -- npx -y defi-lens-mcp
+claude mcp add --transport stdio defi-lens --env ALCHEMY_API_KEY=<your-alchemy-key> -- npx -y defi-lens-mcp
 ```
 
 To connect a client to a server running over HTTP (next section), point it at `https://<your-host>/mcp` with the header `Authorization: Bearer <your-token>`, for example `claude mcp add --transport http defi-lens https://<your-host>/mcp --header "Authorization: Bearer <your-token>"`.
