@@ -1,9 +1,9 @@
 name: Release
 
-# Runs only for version tags. Never triggered by branch pushes or pull requests.
+# Runs only for plain semver tags (no prereleases). Never triggered by branch pushes or pull requests.
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions: {}
 
@@ -42,7 +42,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
           registry-url: https://registry.npmjs.org
 
       # Required: `npm publish` runs the prepack script (`pnpm build`).
@@ -56,7 +55,7 @@ jobs:
 
   publish-image:
     name: Publish container image
-    needs: verify
+    needs: [verify, publish-npm]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -100,8 +99,6 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.value }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   github-release:
     name: Create GitHub release
