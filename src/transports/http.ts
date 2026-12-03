@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
@@ -6,21 +6,14 @@ import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import type express from 'express';
 import type { AppContext } from '../context.js';
 import { buildServer } from '../server.js';
+import { authFailureLimit, tokenRateLimit } from './rate-limit.js';
+import { digest, presentedToken } from './token.js';
 
 const BODY_LIMIT = '1mb';
 
 function readVersion(): string {
   const pkg = createRequire(import.meta.url)('../../package.json') as { version: string };
   return pkg.version;
-}
-
-function digest(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-function presentedToken(header: string | undefined): string | undefined {
-  const match = /^Bearer (.*)$/i.exec(header ?? '');
-  return match?.[1];
 }
 
 /**
@@ -92,7 +85,12 @@ export function createHttpApp(ctx: AppContext): express.Express {
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  app.use('/mcp', bearerAuth(ctx.config.authTokens));
+  app.use(
+    '/mcp',
+    authFailureLimit(),
+    bearerAuth(ctx.config.authTokens),
+    tokenRateLimit(ctx.config.rateLimitRpm),
+  );
   app.post('/mcp', handlePost(ctx, readVersion()));
   app.get('/mcp', methodNotAllowed);
   app.delete('/mcp', methodNotAllowed);
