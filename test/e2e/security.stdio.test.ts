@@ -62,8 +62,11 @@ describe('stdio security: tools failing against an unreachable RPC', () => {
     }
   });
 
-  it('keeps the RPC key out of stdout, tool errors and stderr', () => {
+  it('keeps the RPC key out of stdout, tool errors (fixed viem text only) and stderr', () => {
     expect(results).toHaveLength(CALLS.length);
+    // viem's HTTP errors carry fixed text, so the client half proves absence only; redaction of
+    // echoed upstream text is exercised in test/unit/security/secrets.test.ts.
+    for (const r of results) expect(r).toContain('HTTP request failed.');
     const everything = [...session.rawStdout(), ...results, session.stderr()].join('\n');
     expect(everything).not.toContain(RPC_KEY);
     expect(session.stderr()).toContain('tool call'); // the failures were logged, redacted

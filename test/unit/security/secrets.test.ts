@@ -1,4 +1,5 @@
 import { PassThrough } from 'node:stream';
+import { BaseError, createPublicClient, custom } from 'viem';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CHAINS } from '../../../src/chains.js';
 import { ConfigError, loadConfig } from '../../../src/config.js';
@@ -83,20 +84,36 @@ function leaked(text: string): string[] {
   return SECRET_VALUES.filter((s) => text.includes(s));
 }
 
-/** Every upstream request fails with an error that echoes the URL and all request headers. */
+const ECHO = `upstream rejected ${RPC_URL} keys=${ETHERSCAN_KEY},${TENDERLY_KEY},${RPC_KEY},${ALCHEMY_KEY},${AUTH_TOKEN}`;
+
+/**
+ * Chain client whose every request fails with a viem error whose short message (the only part of an
+ * upstream error that reaches a client) echoes the URL and every key. viem's own HTTP errors carry
+ * fixed text, so this is what forces secrets into the client error path.
+ */
+function echoingClient() {
+  return createPublicClient({
+    transport: custom({
+      async request() {
+        throw new BaseError(ECHO);
+      },
+    }),
+  });
+}
+
+/** Any request that still goes through fetch (e.g. Tenderly) throws an error echoing URL and headers. */
 function stubFailingUpstream(): void {
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
-    const headers = JSON.stringify(init?.headers ?? {});
-    throw new Error(
-      `connect ECONNREFUSED ${url} headers=${headers} keys=${ETHERSCAN_KEY},${TENDERLY_KEY},${RPC_KEY}`,
-    );
+    throw new Error(`ECONNREFUSED ${url} headers=${JSON.stringify(init?.headers ?? {})} ${ECHO}`);
   });
 }
 
 async function runAllCalls(logLines: PassThrough) {
   const ctx = {
     ...testContext(config.rpcUrls, config),
+    clients: { ethereum: echoingClient() },
+    indexerClients: { ethereum: echoingClient() },
     logger: createLogger('debug', config.secrets, logLines),
   };
   const { client, close } = await connectInMemory(ctx);
@@ -147,6 +164,8 @@ describe('secrets never leave the server', () => {
       expect(results).toHaveLength(CALLS.length);
       for (const [i, text] of results.entries()) {
         expect(leaked(text), CALLS[i]?.label).toEqual([]);
+        // Upstream text did reach the client path: redaction, not absence, keeps it clean.
+        expect(text, CALLS[i]?.label).toContain('[REDACTED]');
       }
     });
 
