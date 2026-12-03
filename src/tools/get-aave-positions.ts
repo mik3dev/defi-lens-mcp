@@ -4,6 +4,7 @@ import { z } from 'zod/v4';
 import type { ChainId } from '../chains.js';
 import type { AppContext } from '../context.js';
 import { pinBlock } from '../lib/blocks.js';
+import { AppError } from '../lib/errors.js';
 import { type Amount, toAmount, usdValue } from '../lib/format.js';
 import { AAVE_V3_MARKET_NAME } from '../protocols/aave/addresses.js';
 import {
@@ -148,12 +149,21 @@ export function aaveWarnings(position: AavePosition): string[] {
   return [...liquidatable, ...unpriced];
 }
 
+function parseInput(input: AavePositionsInput): z.output<typeof inputSchema> {
+  const parsed = inputSchema.safeParse(input);
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues
+    .map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message))
+    .join('; ');
+  throw new AppError('INVALID_INPUT', `Invalid input: ${issues}`);
+}
+
 export async function getAavePositions(
   ctx: AppContext,
   input: AavePositionsInput,
   signal?: AbortSignal,
 ): Promise<ToolOutput<AavePositionsData>> {
-  const { chain, address } = inputSchema.parse(input);
+  const { chain, address } = parseInput(input);
   const block = await pinBlock(ctx, chain);
   signal?.throwIfAborted();
   const position = await readAavePosition(ctx, chain, address, block);
