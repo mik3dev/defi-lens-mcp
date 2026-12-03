@@ -186,11 +186,11 @@ describe('runTool', () => {
     expect(lines[0]).toMatchObject({
       tool: 'tool_a',
       chain: 'base',
-      upstreamRequests: '0',
+      upstreamRequests: 0,
       outcome: 'ok',
     });
     expect(lines[1]).toMatchObject({ tool: 'tool_b', chain: 'polygon', outcome: 'INVALID_INPUT' });
-    expect(Number(lines[0]?.durationMs)).toBeGreaterThanOrEqual(0);
+    expect(lines[0]?.durationMs).toBeGreaterThanOrEqual(0);
   });
 
   it('logs only the failure when the success result cannot be built', async () => {
@@ -223,7 +223,7 @@ describe('runTool', () => {
       }),
     ]);
     const byTool = Object.fromEntries(lines.map((l) => [l.tool, l.upstreamRequests]));
-    expect(byTool).toEqual({ three: '3', one: '1' });
+    expect(byTool).toEqual({ three: 3, one: 1 });
   });
 
   it('passes fn an AbortSignal that is not aborted', async () => {
