@@ -20,9 +20,13 @@ const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
 /**
  * Bearer-token gate. Compares SHA-256 digests (fixed length) with timingSafeEqual against every
  * configured token, so neither token content nor length leaks through timing. Every failure
- * (missing header, wrong scheme, wrong token) produces the same response.
+ * (missing header, wrong scheme, wrong token) produces the same response. `onFailure` runs
+ * synchronously right before the 401 is sent (used to count failures per client).
  */
-export function bearerAuth(tokens: string[]): express.RequestHandler {
+export function bearerAuth(
+  tokens: string[],
+  onFailure?: (req: express.Request) => void,
+): express.RequestHandler {
   const expected = tokens.map(digest);
   return (req, res, next) => {
     const token = presentedToken(req.headers.authorization);
@@ -32,6 +36,7 @@ export function bearerAuth(tokens: string[]): express.RequestHandler {
       next();
       return;
     }
+    onFailure?.(req);
     res.status(401).set('WWW-Authenticate', 'Bearer').json({ error: 'unauthorized' });
   };
 }
@@ -114,16 +119,18 @@ function errorHandler(ctx: AppContext): express.ErrorRequestHandler {
 }
 
 /**
- * DNS-rebinding protection. ALLOWED_HOSTS, when set, is the Host/Origin allow-list whatever HOST is
- * (a same-host TLS proxy forwards its public Host). Without it, a local bind accepts only
- * localhost and a non-local bind is protected only by the bearer token (logged as a warning).
+ * DNS-rebinding protection for /mcp only; /healthz returns no chain data and must answer local
+ * container healthchecks whatever the Host. ALLOWED_HOSTS, when set, is the Host/Origin allow-list
+ * whatever HOST is (a same-host TLS proxy forwards its public Host). Without it, a local bind
+ * accepts only localhost and a non-local bind is protected only by the bearer token (logged as a
+ * warning).
  */
 function useHostChecks(app: express.Express, ctx: AppContext): void {
   const { host, allowedHosts } = ctx.config;
   if (allowedHosts.length > 0) {
-    app.use(hostHeaderValidation(allowedHosts), originValidation(allowedHosts));
+    app.use('/mcp', hostHeaderValidation(allowedHosts), originValidation(allowedHosts));
   } else if (LOCAL_HOSTS.includes(host)) {
-    app.use(localhostHostValidation(), localhostOriginValidation());
+    app.use('/mcp', localhostHostValidation(), localhostOriginValidation());
   } else {
     ctx.logger.warn(
       'binding to a non-local HOST without ALLOWED_HOSTS: Host/Origin are not checked',
@@ -134,8 +141,8 @@ function useHostChecks(app: express.Express, ctx: AppContext): void {
 
 /**
  * Express app: unauthenticated /healthz, then stateless MCP on /mcp behind
- * authFailureLimit -> bearerAuth -> tokenRateLimit -> body parsing -> handler, so nothing
- * unauthenticated reaches the JSON parser.
+ * authFailureLimit.guard -> bearerAuth (counts its 401s) -> tokenRateLimit -> body parsing ->
+ * handler, so nothing unauthenticated reaches the JSON parser.
  */
 export function createHttpApp(ctx: AppContext): express.Express {
   const app = express();
@@ -145,10 +152,11 @@ export function createHttpApp(ctx: AppContext): express.Express {
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
+  const authFailures = authFailureLimit();
   app.use(
     '/mcp',
-    authFailureLimit(),
-    bearerAuth(ctx.config.authTokens),
+    authFailures.guard,
+    bearerAuth(ctx.config.authTokens, authFailures.recordFailure),
     tokenRateLimit(ctx.config.rateLimitRpm),
     requireJsonContentType,
     express.json({ limit: BODY_LIMIT }),

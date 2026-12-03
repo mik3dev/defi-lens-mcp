@@ -53,8 +53,9 @@ describe('http security', () => {
   });
 
   it('rejects a request whose Host header is not allowed', async () => {
-    const rebound = await raw(http.port, { headers: { host: 'evil.example' } });
+    const rebound = await raw(http.port, { path: '/mcp', headers: { host: 'evil.example' } });
     expect(rebound.status).toBe(403);
+    expect((await raw(http.port, { headers: { host: 'evil.example' } })).status).toBe(200);
     const authed = await raw(http.port, {
       method: 'POST',
       path: '/mcp',
@@ -67,7 +68,10 @@ describe('http security', () => {
   });
 
   it('rejects a request whose Origin is not local', async () => {
-    const res = await raw(http.port, { headers: { origin: 'https://evil.example' } });
+    const res = await raw(http.port, {
+      path: '/mcp',
+      headers: { origin: 'https://evil.example' },
+    });
     expect(res.status).toBe(403);
   });
 

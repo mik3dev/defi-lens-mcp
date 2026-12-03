@@ -279,11 +279,15 @@ Tool handlers contain orchestration only. Protocol readers know contracts and ma
 | `TENDERLY_ACCOUNT`, `TENDERLY_PROJECT`, `TENDERLY_ACCESS_KEY` | Required when backend is `tenderly` | — |
 | `ETHERSCAN_API_KEY` | Optional extra ABI source | — |
 | `HOST`, `PORT` | HTTP bind | `127.0.0.1`, `3000` |
-| `MCP_AUTH_TOKENS` | Comma-separated bearer tokens; required for HTTP | — |
-| `RATE_LIMIT_RPM` | Requests per minute per token | `60` |
-| `CACHE_TTL_SECONDS` | TTL for volatile data | per-chain block time |
-| `LOGS_MAX_BLOCK_RANGE` | Blocks per `eth_getLogs` request | free-tier value from the phase 0 spike |
-| `LOGS_MAX_REQUESTS` | `eth_getLogs` requests per tool call | set in phase 5 |
+| `ALLOWED_HOSTS` | Comma-separated hostnames accepted in `Host`/`Origin`; when set, replaces the localhost defaults | — |
+| `TRUST_PROXY` | Reverse-proxy hops whose `X-Forwarded-For` is trusted (0–16) | `0` |
+| `MCP_AUTH_TOKENS` | Comma-separated bearer tokens (each ≥ 32 characters); required for HTTP | — |
+| `RATE_LIMIT_RPM` | Requests per minute per token (max 10000) | `60` |
+| `CACHE_TTL_SECONDS` | TTL for volatile data (max 86400) | per-chain block time |
+| `LOGS_MAX_BLOCK_RANGE` | Blocks per `eth_getLogs` request (max 100000) | `10` (Alchemy free-tier limit, phase 0 spike) |
+| `LOGS_MAX_REQUESTS` | `eth_getLogs` requests per tool call (max 1000) | `30` |
+| `TOOL_TIMEOUT_MS` | Deadline per tool call, all upstream work included (1000–120000) | `30000` |
+| `MAX_UPSTREAM_CONCURRENCY` | Process-wide cap on in-flight upstream HTTP requests (1–64) | `8` |
 | `LOG_LEVEL` | `debug` … `error` | `info` |
 
 At least one chain must end up enabled or startup fails. A `.env.example` documents all of it; `.env` is git-ignored.

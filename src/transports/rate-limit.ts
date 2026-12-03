@@ -4,7 +4,6 @@ import { digest, presentedToken } from './token.js';
 
 const WINDOW_MS = 60_000;
 const AUTH_FAILURES_PER_WINDOW = 20;
-const UNAUTHORIZED = 401;
 
 // express-rate-limit's own validation prints to the console, which stdout/stderr consumers may
 // parse. Its two proxy checks are disabled because TRUST_PROXY is validated at startup and
@@ -52,18 +51,29 @@ export interface AuthFailureLimitOptions {
   onSweep?: () => void;
 }
 
+export interface AuthFailureLimiter {
+  /** Answers 429 (before auth) once the client is over budget; never counts anything itself. */
+  guard: express.RequestHandler;
+  /** Counts one failed authentication for the request's client. Call it synchronously at rejection. */
+  recordFailure: (req: express.Request) => void;
+}
+
 /**
- * Counts only requests that end in 401, per client (20 per minute, fixed window; IPv6 keyed by /56
- * like express-rate-limit). The count is checked before auth without incrementing and bumped when
- * a response finishes with 401, so in-flight authenticated requests never count. Once over, every
+ * Limits failed authentications per client (20 per minute, fixed window; IPv6 keyed by /56 like
+ * express-rate-limit). `guard` only checks the count; `recordFailure` is called by bearerAuth at the
+ * moment it rejects with 401, so the very next request's check already sees it and a concurrent
+ * burst cannot overshoot. Authenticated requests never count, in flight or not. Once over, every
  * request from that client is answered 429 before auth runs (even with a valid token), which slows
  * token guessing. Memory is bounded: expired entries are swept at most once per window, and when
  * the table is still full the oldest entry is evicted.
  */
-export function authFailureLimit(options: AuthFailureLimitOptions = {}): express.RequestHandler {
+export function authFailureLimit(options: AuthFailureLimitOptions = {}): AuthFailureLimiter {
   const { maxEntries = MAX_TRACKED_IPS, onSweep } = options;
   const windows = new Map<string, FailureWindow>();
   let lastSweep = 0;
+
+  const keyOf = (req: express.Request): string =>
+    req.ip === undefined ? 'unknown' : ipKeyGenerator(req.ip, IPV6_SUBNET);
 
   const makeRoom = (now: number): void => {
     if (windows.size < maxEntries) return;
@@ -87,10 +97,9 @@ export function authFailureLimit(options: AuthFailureLimitOptions = {}): express
     return w;
   };
 
-  return (req, res, next) => {
-    const key = req.ip === undefined ? 'unknown' : ipKeyGenerator(req.ip, IPV6_SUBNET);
+  const guard: express.RequestHandler = (req, res, next) => {
     const now = Date.now();
-    const existing = current(key, now);
+    const existing = current(keyOf(req), now);
     if (existing && existing.count >= AUTH_FAILURES_PER_WINDOW) {
       const seconds = Math.min(
         WINDOW_MS / 1000,
@@ -99,17 +108,20 @@ export function authFailureLimit(options: AuthFailureLimitOptions = {}): express
       res.status(429).set('Retry-After', String(seconds)).json(rateLimited);
       return;
     }
-    res.on('finish', () => {
-      if (res.statusCode !== UNAUTHORIZED) return;
-      const at = Date.now();
-      const w = current(key, at);
-      if (w) {
-        windows.set(key, { ...w, count: w.count + 1 });
-        return;
-      }
-      makeRoom(at);
-      windows.set(key, { count: 1, resetAt: at + WINDOW_MS });
-    });
     next();
   };
+
+  const recordFailure = (req: express.Request): void => {
+    const key = keyOf(req);
+    const at = Date.now();
+    const w = current(key, at);
+    if (w) {
+      windows.set(key, { ...w, count: w.count + 1 });
+      return;
+    }
+    makeRoom(at);
+    windows.set(key, { count: 1, resetAt: at + WINDOW_MS });
+  };
+
+  return { guard, recordFailure };
 }

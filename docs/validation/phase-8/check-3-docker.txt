@@ -1,0 +1,34 @@
+# Phase 8 gate, check 3 and Docker commands of check 4: image built from HEAD (docker build -t ghcr.io/mik3dev/defi-lens-mcp:0.1.0 ., local tag only, never pushed).
+# Block 1 is the README 'Try it locally' command verbatim; the only change is that the 'echo "$MCP_AUTH_TOKENS"' line writes to /dev/null so the token is not printed. The token was generated in the subshell; the client read it from the container's environment (docker exec), never from argv or a file.
+# The client without a token: the SDK threw SdkHttpError 'Error POSTing to endpoint' (stack trace, which contains local paths, omitted); the curl 401 is the wire-level evidence.
+
+## Block 1: Try it locally
+container running: yes
+README: curl http://127.0.0.1:3000/healthz -> {"status":"ok"} [HTTP 200]
+POST /mcp without token -> HTTP 401
+token length in container env: 44
+--- SDK client (Streamable HTTP, Authorization: Bearer from env)
+tools/list: 7 tools
+ - get_aave_positions
+ - get_large_movements
+ - get_pool_state
+ - get_swap_quote
+ - get_token_balances
+ - get_uniswap_positions
+ - simulate_transaction
+--- SDK client, no token
+rejected: SdkHttpError 'Error POSTing to endpoint' (see header note)
+--- container user and health
+1000
+TRANSPORT=http HOST=0.0.0.0 PORT=3000
+health=starting
+server log lines (redacted check):        2; contains token: 0; contains key: 0
+{"host":"0.0.0.0","level":"warn","msg":"binding to a non-local HOST without ALLOWED_HOSTS: Host/Origin are not checked","time":"2026-12-03T15:49:13.736Z"}
+{"host":"0.0.0.0","port":3000,"level":"info","msg":"http transport listening","time":"2026-12-03T15:49:13.757Z"}
+
+## Block 2: Behind a TLS reverse proxy (placeholder <your-public-host> = mcp.example.com; port stays on loopback, Host header set by curl)
+healthz (any Host) -> {"status":"ok"} [HTTP 200]
+/mcp Host mcp.example.com, valid token -> HTTP 200
+/mcp Host 127.0.0.1:3000 (not in ALLOWED_HOSTS), valid token -> HTTP 403
+/mcp Host mcp.example.com, no token -> HTTP 401
+startup warning about Host/Origin present: 0 (expect 0)
