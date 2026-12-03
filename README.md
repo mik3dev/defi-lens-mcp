@@ -98,7 +98,7 @@ docker run --rm -p 127.0.0.1:3000:3000 \
   ghcr.io/mik3dev/defi-lens-mcp:0.1.0
 ```
 
-`-e NAME` without a value copies the variable from your shell. Publish the port on `127.0.0.1` as above and put your TLS proxy in front; set `ALLOWED_HOSTS` to your public hostname. Without Docker, the same settings work with `TRANSPORT=http npx -y defi-lens-mcp` (default bind `127.0.0.1:3000`).
+`-e NAME` without a value copies the variable from your shell. Publish the port on `127.0.0.1` as above and put your TLS proxy in front; set `ALLOWED_HOSTS` to your public hostname. Without Docker, the same settings work with `TRANSPORT=http MCP_AUTH_TOKENS=<token> npx -y defi-lens-mcp` (`MCP_AUTH_TOKENS` is required in HTTP mode; default bind `127.0.0.1:3000`).
 
 ## Configuration
 
