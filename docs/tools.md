@@ -636,6 +636,8 @@ Response (`structuredContent`):
 | `scan` | object | `requestedFromBlock`, `fromBlock` (oldest block actually covered), `toBlock`, `requests`, `logsScanned`, `truncated`. In wallet mode `requests` counts indexer requests and `logsScanned` the transfers fetched. |
 | `priceNote` | string | `USD values use prices at block <n> for the whole window.` |
 
+An empty `movements` list with `scan.truncated: true` means the window was not fully scanned, not that nothing happened.
+
 **Additional error codes:** `INDEXER_NOT_CONFIGURED` (wallet mode without `ALCHEMY_API_KEY`); `NOT_FOUND` (a pool token that is not a readable ERC-20). `minUsd` for a token without a USD feed is `INVALID_INPUT` (`No USD price feed for <symbol>: use minAmount`).
 
 **Warnings**

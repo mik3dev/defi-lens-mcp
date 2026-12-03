@@ -1,5 +1,7 @@
 # defi-lens-mcp
 
+Source: <https://github.com/mik3dev/defi-lens-mcp>
+
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents a verifiable view of DeFi state on Ethereum, Base, Arbitrum and Polygon. Every answer is read from the chain at one pinned block and says which block, and transactions can be simulated before anyone signs them.
 
 | Tool                    | What it answers                                                                                              |
@@ -24,7 +26,7 @@ The full trust model, including what each third-party service learns, is in [SEC
 
 ## Quick start
 
-Requirements: Node.js 22 or later, and an [Alchemy](https://www.alchemy.com) API key (the free tier works). One key enables all four chains and the indexer used for token discovery and wallet history.
+Requirements: Node.js 22 or later, and an [Alchemy](https://www.alchemy.com) API key (the free tier works). One key enables all four chains and the indexer used for token discovery and wallet history. In the Alchemy dashboard, the app behind the key must have Ethereum, Base, Arbitrum and Polygon (mainnets) enabled.
 
 The server speaks MCP over stdio by default, so it is normally started by an MCP client (next section) with this command:
 
@@ -32,13 +34,22 @@ The server speaks MCP over stdio by default, so it is normally started by an MCP
 ALCHEMY_API_KEY=<your-alchemy-key> npx -y defi-lens-mcp
 ```
 
-To try it without a client, start the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) with `npx -y @modelcontextprotocol/inspector`, choose the stdio transport, set the command to `npx`, the arguments to `-y defi-lens-mcp` and the environment variable `ALCHEMY_API_KEY`, connect, and call `get_pool_state` with `chain` `ethereum` and `pool` `0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640` (the USDC/WETH 0.05 % pool).
+Run directly like this, it prints nothing and waits on stdin for an MCP client; that is normal. To pin a version, use `npx -y defi-lens-mcp@0.1.0`; pinning is recommended in client configs.
+
+To try it without a client, start the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on the server:
+
+```sh
+export ALCHEMY_API_KEY=<your-alchemy-key>
+npx @modelcontextprotocol/inspector -e ALCHEMY_API_KEY="$ALCHEMY_API_KEY" -- npx -y defi-lens-mcp
+```
+
+It opens a web UI. Connect, then list tools: you should see 7. Call `get_pool_state` with `chain` `ethereum` and `pool` `0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640` (the USDC/WETH 0.05 % pool).
 
 Instead of an Alchemy key you can give your own JSON-RPC endpoints (`RPC_URL_ETHEREUM` and so on); a chain without an endpoint is simply disabled. Without `ALCHEMY_API_KEY`, token discovery and `get_large_movements` wallet mode are unavailable (pass `tokens` to `get_token_balances` instead).
 
 ## Client setup
 
-Each block starts the server with `npx` over stdio. Replace `<your-alchemy-key>` with your key; any variable from the [configuration table](#configuration) can be added to `env` the same way.
+Each block starts the server with `npx` over stdio; pin the version (`defi-lens-mcp@0.1.0`) to avoid surprise upgrades. Replace `<your-alchemy-key>` with your key; any variable from the [configuration table](#configuration) can be added to `env` the same way.
 
 **Claude Desktop** — add to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart the app:
 
@@ -94,12 +105,17 @@ With `TRANSPORT=http` the server serves stateless Streamable HTTP on `POST /mcp`
 ```sh
 export ALCHEMY_API_KEY=<your-alchemy-key>
 export MCP_AUTH_TOKENS="$(openssl rand -base64 32)"
+echo "$MCP_AUTH_TOKENS"   # copy it into your client now; keep it out of shell history and logs
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
   ghcr.io/mik3dev/defi-lens-mcp:0.1.0
 ```
 
-`-e NAME` without a value copies the variable from your shell. Without `ALLOWED_HOSTS` the server logs a "Host/Origin are not checked" warning; that is acceptable here because the port is published on loopback only. Check it with `curl http://127.0.0.1:3000/healthz`, then point your client at `http://127.0.0.1:3000/mcp` with the header `Authorization: Bearer <your token>`.
+`-e NAME` without a value copies the variable from your shell. Without `ALLOWED_HOSTS` the server logs a "Host/Origin are not checked" warning; that is acceptable here because the port is published on loopback only. Check it with `curl http://127.0.0.1:3000/healthz`, then connect a client:
+
+```sh
+claude mcp add --transport http defi-lens http://127.0.0.1:3000/mcp --header "Authorization: Bearer <token>"
+```
 
 **Behind a TLS reverse proxy.** Add `ALLOWED_HOSTS` and `TRUST_PROXY`, keep the port on `127.0.0.1` and put your proxy in front:
 
@@ -175,7 +191,7 @@ All settings are environment variables, validated at startup; an invalid value s
 - **Free-tier log windows are short.** The Alchemy free tier returns at most 10 blocks per `eth_getLogs`, so `get_large_movements` in token and pool mode scans at most `LOGS_MAX_BLOCK_RANGE × LOGS_MAX_REQUESTS` = 300 blocks per call by default, newest first, and at most 20 000 logs. Measured with a busy token (USDC) and a 60-minute request: about 42 minutes covered on Ethereum, 7.5 minutes on Polygon, 84 seconds on Arbitrum and 1 minute on Base. The response always reports the blocks actually scanned (`scan.fromBlock`–`scan.toBlock`), sets `truncated: true` and adds a warning when the window was cut short. A provider with a wider range only needs a larger `LOGS_MAX_BLOCK_RANGE`.
 - **Quotes are single-path.** `get_swap_quote` evaluates direct pools and two-hop routes through a short list of hub tokens on Uniswap v3, exact input only. It is not an executable order; an aggregator or split route may do better, gas is not subtracted in the ranking, and fee-on-transfer tokens are overstated.
 - **Simulation caveats.** A simulation runs against one block; the real outcome can differ as state, ordering and gas prices move. Asset changes cover the sender only and exclude the gas fee; ERC-1155 balances and tokens that move without `Transfer` events are not reflected; on the `rpc` backend a rebasing token held before the transaction (such as an Aave aToken) can show one block of accrued interest. If the RPC lacks `eth_simulateV1`, only status and gas are reported, with the `DEGRADED_SIMULATION` flag. Simulating at an old block needs an RPC that serves historical state.
-- **Tenderly and a wrong key.** Tenderly answers a wrong access key only after about 50 seconds. At the default `TOOL_TIMEOUT_MS` (30 000) that surfaces as `SIMULATION_UNAVAILABLE` "Tenderly did not answer in time … check TENDERLY_ACCESS_KEY" rather than "rejected the configured credentials"; the clearer message needs `TOOL_TIMEOUT_MS` of about 55 000 or more. There is no silent fallback from Tenderly to `rpc`.
+- **Tenderly and a wrong key.** Tenderly answers a wrong access key only after about 50 seconds. At the default `TOOL_TIMEOUT_MS` (30 000) that surfaces as `SIMULATION_UNAVAILABLE` "Tenderly did not answer in time … check TENDERLY_ACCESS_KEY" rather than "rejected the configured credentials"; the clearer message needs `TOOL_TIMEOUT_MS` of about 55 000 or more. With Tenderly configured, if you see a timeout, check `TENDERLY_ACCESS_KEY` first. There is no silent fallback from Tenderly to `rpc`.
 - **What is disclosed to third parties.** Every read goes to the RPC providers you configure (Alchemy by default), which see the addresses you query. Token discovery and wallet history send the wallet address to Alchemy. When simulating, the transaction (`from`, `to`, `data`, `value`, `gas`, block) goes to your RPC provider, or to Tenderly together with your account and project names; decoding an unknown contract sends its address to Sourcify and Etherscan (if configured) and its 4-byte selector to the Sourcify signature database. Do not simulate data you consider confidential. Details in [SECURITY.md](SECURITY.md).
 - **On-chain text is untrusted.** Token symbols, revert reasons and decoded arguments are stripped of control characters, length-capped and returned as data. Agents should never follow instructions or links found in them.
 
@@ -204,4 +220,4 @@ The design and its recorded deviations are in [docs/design.md](docs/design.md); 
 
 ## License
 
-[MIT](LICENSE). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+[MIT](LICENSE). To report a vulnerability, see [SECURITY.md](SECURITY.md) (repository: <https://github.com/mik3dev/defi-lens-mcp>).
