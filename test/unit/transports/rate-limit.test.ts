@@ -90,3 +90,27 @@ describe('rate limiting', () => {
     }
   });
 });
+
+describe('authFailureLimit under concurrency', () => {
+  it('does not count in-flight authenticated requests', async () => {
+    const app = express();
+    app.use('/mcp', authFailureLimit(), bearerAuth([TOKEN_A]));
+    app.post('/mcp', (_req, res) => {
+      setTimeout(() => res.json({ ok: true }), 100);
+    });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 30 }, () =>
+          fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN_A}` } }),
+        ),
+      );
+      expect(results.map((r) => r.status)).toEqual(Array(30).fill(200));
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
