@@ -1,0 +1,61 @@
+# Phase 8 gate, checks 1 and 2: stdio, packed tarball, MCP SDK client (@modelcontextprotocol/client 2.4.0, StdioClientTransport). 2026-12-03.
+# Container: fresh node:22 (docker run --rm), no repository clone. Mounted read-only: the packed tarball (pnpm pack of HEAD) and the scratch client scripts plus a copy of docs/tools.md (data for the examples). Key passed with -e ALCHEMY_API_KEY from a subshell; value never shown.
+# Install: npm install -g defi-lens-mcp-0.1.0.tgz (stand-in for the published npx defi-lens-mcp). The client spawns the installed bin with only PATH and ALCHEMY_API_KEY.
+# For each tool the client sends the request of the docs/tools.md example and compares the keys and types of the result with the documented response (arrays by first element); values differ by block, shapes must match.
+
+node v22.23.5; installed: +-- defi-lens-mcp@0.1.0
+/usr/local/bin/defi-lens-mcp
+tools/list: 7 tools
+ - get_aave_positions
+ - get_large_movements
+ - get_pool_state
+ - get_swap_quote
+ - get_token_balances
+ - get_uniswap_positions
+ - simulate_transaction
+
+## get_aave_positions  (1555 ms)
+request keys: chain, address
+isError: false; chain=base blockNumber=65611408 blockTimestamp=2026-12-03T15:44:17.000Z warnings=[]
+data keys: address, market, priceSource, summary, reserves
+shape vs docs/tools.md example: MATCH (0 notes)
+
+## get_large_movements  (5331 ms)
+request keys: chain, mode, token, minUsd, lookbackMinutes, limit
+isError: false; chain=ethereum blockNumber=26550589 blockTimestamp=2026-12-03T15:44:11.000Z warnings=[]
+data keys: mode, source, subject, threshold, movements, scan, priceNote
+shape vs docs/tools.md example: MATCH (0 notes)
+
+## get_pool_state  (544 ms)
+request keys: chain, pool
+isError: false; chain=ethereum blockNumber=26550589 blockTimestamp=2026-12-03T15:44:11.000Z warnings=[]
+data keys: pool, token0, token1, feeTier, tickSpacing, sqrtPriceX96, tick, liquidity, price0In1, price1In0, reserves, tvlUsd
+shape vs docs/tools.md example: MATCH (0 notes)
+
+## get_swap_quote  (1621 ms)
+request keys: chain, tokenIn, tokenOut, amountIn
+isError: false; chain=ethereum blockNumber=26550589 blockTimestamp=2026-12-03T15:44:11.000Z warnings=[]
+data keys: tokenIn, tokenOut, amountIn, amountInUsd, slippageBps, wrappedNativeUsed, routesEvaluated, best, alternatives
+shape vs docs/tools.md example: MATCH (0 notes)
+
+## get_token_balances  (365 ms)
+request keys: chain, address, tokens
+isError: false; chain=ethereum blockNumber=26550589 blockTimestamp=2026-12-03T15:44:11.000Z warnings=[]
+data keys: address, discovery, balances, totalUsd
+shape vs docs/tools.md example: MATCH (0 notes)
+
+## get_uniswap_positions  (997 ms)
+request keys: chain, address
+isError: false; chain=arbitrum blockNumber=529814908 blockTimestamp=2026-12-03T15:44:26.000Z warnings=[]
+data keys: address, totalNfts, positions, totalValueUsd
+shape vs docs/tools.md example: MATCH (2 notes)
+   $.data.positions: doc non-empty array vs actual empty (noted)
+   $.data.totalValueUsd: doc number vs actual null (nullable, noted)
+
+## simulate_transaction  (511 ms)
+request keys: chain, from, to, data, value, blockNumber
+isError: false; chain=ethereum blockNumber=26550589 blockTimestamp=2026-12-03T15:44:11.000Z warnings=["Simulated against historical block 26343529; USD values use current prices."]
+data keys: backend, simulatedAtBlock, status, revertReason, gasUsed, decodedCall, assetChanges, transfers, approvals, riskFlags
+shape vs docs/tools.md example: MATCH (0 notes)
+
+SUMMARY: 7/7 tools match documented shape

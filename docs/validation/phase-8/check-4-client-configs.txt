@@ -1,0 +1,15 @@
+# Phase 8 gate, check 4: client-configuration snippets. Validated by syntax only; no server was added to the user's configuration (claude was run with a temporary CLAUDE_CONFIG_DIR and --scope project in a scratch directory, dummy values).
+README json block 1 parses; mcpServers keys: defi-lens; command=npx; args=["-y","defi-lens-mcp"]; env keys=ALCHEMY_API_KEY
+README json block 2 parses; mcpServers keys: defi-lens; command=npx; args=["-y","defi-lens-mcp"]; env keys=ALCHEMY_API_KEY
+README json block 3 parses; envelope example, keys: chain,blockNumber,blockTimestamp,data,warnings
+2.1.335 (Claude Code)
+Usage: claude mcp add [options] <name> <commandOrUrl> [args...]
+  claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
+  claude mcp add --transport http corridor https://app.corridor.dev/api/mcp --header "Authorization: Bearer ..."
+  -e, --env <env...>           Set environment variables (e.g. -e KEY=value)
+  -H, --header <header...>     Set headers for HTTP/SSE servers, repeat for more
+  -t, --transport <transport>  Transport type (stdio, sse, http). Defaults to
+
+# Finding: 'claude mcp add --transport stdio --env KEY=v defi-lens -- npx ...' (the README form at head 793327b) fails: --env is variadic and takes 'defi-lens' as a second variable ('Invalid environment variable format: defi-lens').
+# Fixed form (README at 1d457fc), accepted: claude mcp add --transport stdio defi-lens --env ALCHEMY_API_KEY=<key> -- npx -y defi-lens-mcp  -> {type: stdio, command: npx, args: [-y, defi-lens-mcp], env: {ALCHEMY_API_KEY: <key>}}
+# HTTP form accepted: claude mcp add --transport http <name> <url> --header "Authorization: Bearer <token>" -> {type: http, url, headers: {Authorization}}
