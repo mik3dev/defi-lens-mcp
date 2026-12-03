@@ -53,7 +53,7 @@ describe('stdio protocol (offline)', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
     expect(result.isError).toBe(true);
     // Rejected by the SDK's input validation before the handler (and any RPC) runs.
     const [first] = result.content as { type: string; text: string }[];
-    expect(first?.text).toMatch(/invalid|validation/i);
+    expect(first?.text).toMatch(/^Input validation error/);
   });
 
   it('reports CHAIN_NOT_CONFIGURED for a chain with no RPC', async () => {

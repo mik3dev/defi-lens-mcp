@@ -185,7 +185,9 @@ export async function startProxyServer(
     rpcUrl,
     stop: async () => {
       await close();
-      if (opts.recordTo) await writeRecording(opts.recordTo, recorded);
+      if (opts.recordTo && recorded.length > 0) {
+        await writeRecording(opts.recordTo, recorded, { merge: true });
+      }
     },
   };
 }

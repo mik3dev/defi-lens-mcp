@@ -6,6 +6,8 @@ import type { Endpoint } from './rpc-server.js';
 
 const READY_TIMEOUT_MS = 60_000;
 const READY_POLL_MS = 200;
+const READY_POLL_TIMEOUT_MS = 2_000;
+const START_ATTEMPTS = 3; // a free port can be taken between probing and binding
 
 export function hasAnvil(): boolean {
   return spawnSync('anvil', ['--version'], { stdio: 'ignore' }).status === 0;
@@ -27,6 +29,7 @@ async function isReady(url: string): Promise<boolean> {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId' }),
+      signal: AbortSignal.timeout(READY_POLL_TIMEOUT_MS),
     });
     return res.ok;
   } catch {
@@ -79,11 +82,25 @@ async function waitReady(proc: AnvilProcess, rpcUrl: string, fail: (why: string)
  * Starts anvil on a free local port; forks `forkUrl` at `forkBlockNumber` when given. Anvil output is
  * captured, never printed, and redacted of the fork URL before it appears in an error.
  */
-export async function startAnvil(opts: {
+export async function startAnvil(opts: AnvilOptions): Promise<Endpoint> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await startAnvilOnce(opts);
+    } catch (e) {
+      // Only an early exit (e.g. the probed port was taken meanwhile) is worth another port.
+      const early = e instanceof Error && e.message.startsWith('anvil exited with code');
+      if (!early || attempt >= START_ATTEMPTS) throw e;
+    }
+  }
+}
+
+interface AnvilOptions {
   forkUrl?: string;
   forkBlockNumber?: bigint;
   binary?: string;
-}): Promise<Endpoint> {
+}
+
+async function startAnvilOnce(opts: AnvilOptions): Promise<Endpoint> {
   const port = await freePort();
   const fork = opts.forkUrl
     ? ['--fork-url', opts.forkUrl, '--fork-block-number', String(opts.forkBlockNumber ?? 0n)]

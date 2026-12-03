@@ -14,7 +14,7 @@ import { type Endpoint, startRpcServer } from '../../helpers/rpc-server.js';
 
 // Fork mode loads the repo .env; never let the real one into this worker's environment.
 const loadEnvFile = vi.fn();
-const initialEnvKeys = Object.keys(process.env).sort();
+const initialEnv = { ...process.env };
 beforeEach(() => {
   vi.spyOn(process, 'loadEnvFile').mockImplementation(loadEnvFile);
 });
@@ -40,7 +40,7 @@ describe('chain endpoint selection', () => {
     vi.stubEnv('CHAIN_MODE', 'fork');
     hasRpc();
     vi.unstubAllEnvs();
-    expect(Object.keys(process.env).sort()).toEqual(initialEnvKeys);
+    expect({ ...process.env }).toEqual(initialEnv); // names and values
   });
 
   it('detects missing recordings', () => {
