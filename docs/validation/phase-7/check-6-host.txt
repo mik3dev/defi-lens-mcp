@@ -1,0 +1,39 @@
+# Phase 7 gate, check 6 (foreign Host / Origin). Driver: a scratch Node script (node:http client) against the built server; bearer token generated per server start inside the subshell and read from the environment (never printed). Times UTC, 2026-12-03.
+
+## Server 1: HOST=127.0.0.1, ALLOWED_HOSTS unset
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* and ALCHEMY_API_KEY from .env (values not shown)
+start 13:57:32 UTC
+GET /healthz, Host: evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: evil.example:<port>
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: 127.0.0.1:<port>, Origin: http://evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: localhost:<port> (control)
+  -> HTTP 200 ok tools=7
+POST /mcp tools/list, valid token, Host: mcp.example.test (control when ALLOWED_HOSTS is set)
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: mcp.example.test"},"id":null}
+# server stderr lines:        1; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1}
+# tool calls logged: 0, sum upstreamRequests: 0
+
+## Server 2: HOST=127.0.0.1, ALLOWED_HOSTS=mcp.example.test
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug ALLOWED_HOSTS=mcp.example.test MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* and ALCHEMY_API_KEY from .env (values not shown)
+start 13:57:33 UTC
+GET /healthz, Host: evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: evil.example:<port>
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example"},"id":null}
+POST /mcp tools/list, valid token, Host: 127.0.0.1:<port>, Origin: http://evil.example
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: 127.0.0.1"},"id":null}
+POST /mcp tools/list, valid token, Host: localhost:<port> (control)
+  -> HTTP 403 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: localhost"},"id":null}
+POST /mcp tools/list, valid token, Host: mcp.example.test (control when ALLOWED_HOSTS is set)
+  -> HTTP 200 ok tools=7
+# server stderr lines:        1; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1}
+# tool calls logged: 0, sum upstreamRequests: 0

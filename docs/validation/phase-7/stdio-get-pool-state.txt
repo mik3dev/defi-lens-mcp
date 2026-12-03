@@ -1,0 +1,52 @@
+$ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_pool_state --tool-arg chain=ethereum --tool-arg pool=0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640
+# env: TRANSPORT=stdio, RPC_URL_* and ALCHEMY_API_KEY set (values not shown); 2026-12-03 14:03:31 UTC
+
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"chain\":\"ethereum\",\"blockNumber\":\"26550086\",\"blockTimestamp\":\"2026-12-03T14:03:23.000Z\",\"data\":{\"pool\":\"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640\",\"token0\":{\"address\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"symbol\":\"USDC\",\"decimals\":6},\"token1\":{\"address\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"symbol\":\"WETH\",\"decimals\":18},\"feeTier\":500,\"tickSpacing\":10,\"sqrtPriceX96\":\"2007000998252876807696651957311752\",\"tick\":202806,\"liquidity\":\"1160381055935965029\",\"price0In1\":\"0.000641705866304\",\"price1In0\":\"1558.34635852\",\"reserves\":{\"amount0\":{\"raw\":\"10910875395058\",\"formatted\":\"10910875.395058\",\"decimals\":6},\"amount1\":{\"raw\":\"34137398411008112430569\",\"formatted\":\"34137.398411008112430569\",\"decimals\":18},\"usd0\":10907975.17526924,\"usd1\":53256128.10089438},\"tvlUsd\":64164103.276163615},\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "chain": "ethereum",
+    "blockNumber": "26550086",
+    "blockTimestamp": "2026-12-03T14:03:23.000Z",
+    "data": {
+      "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+      "token0": {
+        "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "symbol": "USDC",
+        "decimals": 6
+      },
+      "token1": {
+        "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        "symbol": "WETH",
+        "decimals": 18
+      },
+      "feeTier": 500,
+      "tickSpacing": 10,
+      "sqrtPriceX96": "2007000998252876807696651957311752",
+      "tick": 202806,
+      "liquidity": "1160381055935965029",
+      "price0In1": "0.000641705866304",
+      "price1In0": "1558.34635852",
+      "reserves": {
+        "amount0": {
+          "raw": "10910875395058",
+          "formatted": "10910875.395058",
+          "decimals": 6
+        },
+        "amount1": {
+          "raw": "34137398411008112430569",
+          "formatted": "34137.398411008112430569",
+          "decimals": 18
+        },
+        "usd0": 10907975.17526924,
+        "usd1": 53256128.10089438
+      },
+      "tvlUsd": 64164103.276163615
+    },
+    "warnings": []
+  }
+}

@@ -1,0 +1,11 @@
+# Phase 7 gate, check 2 (wrong tokens then a valid one). Driver: a scratch Node script (node:http client) against the built server; bearer token generated per server start inside the subshell and read from the environment (never printed). Times UTC, 2026-12-03.
+
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* and ALCHEMY_API_KEY from .env (values not shown)
+start 13:57:24 UTC: 50 sequential POST /mcp with distinct random wrong tokens
+statuses: {"401":20,"429":30}; requests 1-20 -> 401, 21-50 -> 429
+401 headers: WWW-Authenticate=Bearer body={"error":"unauthorized"}
+429 body {"error":"rate_limited"}; Retry-After range 60-60 s
+then valid token: HTTP 429 body {"error":"rate_limited"} Retry-After 60
+# server stderr lines:        1; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1}
+# tool calls logged: 0, sum upstreamRequests: 0

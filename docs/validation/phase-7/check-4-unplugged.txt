@@ -1,0 +1,29 @@
+# Phase 7 gate, check 4 (RPC unplugged mid-call through the counting proxy). Driver: a scratch Node script (node:http client) against the built server; bearer token generated per server start inside the subshell and read from the environment (never printed). Times UTC, 2026-12-03.
+
+## Variant A: connections destroyed after 3 forwarded requests
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 14:02:40 UTC: get_swap_quote LINK->UNI on ethereum; proxy forwards 3 upstream request(s), then destroys every further connection
+after 1557 ms: isError UPSTREAM_ERROR retryable=true
+result: {"content":[{"type":"text","text":"{\"code\":\"UPSTREAM_ERROR\",\"message\":\"HTTP request failed.\",\"retryable\":true}"}],"isError":true}
+proxy: {"total":6,"inFlight":0,"maxInFlight":1,"inFlightHeaders":0,"maxInFlightHeaders":1,"upstreamStatus":{"200":3},"rpcErrors":{},"methods":{"eth_getBlockByNumber":1,"eth_call":5},"dropped":3,"hung":0,"clientAborts":0,"firstAt":1796306560174,"lastAt":1796306561684,"mode":"drop","pendingMode":null,"afterN":0,"timelinePoints":6}
+healthz after: 200 {"status":"ok"}
+# server stderr lines:        2; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"warn tool call outcome=UPSTREAM_ERROR tool=get_swap_quote":1}
+# tool calls logged: 1, sum upstreamRequests: 6
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_swap_quote UPSTREAM_ERROR durationMs=1523 upstreamRequests=6 error=AppError message="HTTP request failed."
+
+## Variant B: connections accepted and never answered after 3 forwarded requests
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 14:02:42 UTC: get_swap_quote LINK->UNI on ethereum; proxy forwards 3 upstream request(s), then accepts and never answers further requests
+after 30030 ms: isError UPSTREAM_TIMEOUT retryable=true
+result: {"content":[{"type":"text","text":"{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"The request took longer than 30 seconds.\",\"retryable\":true}"}],"isError":true}
+proxy: {"total":5,"inFlight":0,"maxInFlight":1,"inFlightHeaders":0,"maxInFlightHeaders":1,"upstreamStatus":{"200":3},"rpcErrors":{},"methods":{"eth_getBlockByNumber":1,"eth_call":4},"dropped":0,"hung":2,"clientAborts":0,"firstAt":1796306562728,"lastAt":1796306578851,"mode":"hang","pendingMode":null,"afterN":0,"timelinePoints":6}
+healthz after: 200 {"status":"ok"}
+# server stderr lines:        2; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"warn tool call outcome=UPSTREAM_TIMEOUT tool=get_swap_quote":1}
+# tool calls logged: 1, sum upstreamRequests: 5
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_swap_quote UPSTREAM_TIMEOUT durationMs=30001 upstreamRequests=5 error=AppError message="The request took longer than 30 seconds."

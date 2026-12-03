@@ -1,0 +1,214 @@
+# Phase 7 gate, check 3 (20 concurrent worst-case calls, MAX_UPSTREAM_CONCURRENCY default 8 unless stated). Driver: a scratch Node script (node:http client) against the built server; bearer token generated per server start inside the subshell and read from the environment (never printed). Times UTC, 2026-12-03.
+# The counting proxy forwards each JSON-RPC POST to the provider URL taken from its own environment; maxInFlight counts from request arrival at the proxy until the upstream body has been written back (the proxy buffers the body, so the server reads it at loopback speed); maxInFlightHeaders counts until upstream headers arrive.
+
+## Run 1 (13:57:42): discarded for its inputs - three scans used minUsd on tokens without a Chainlink feed (INVALID_INPUT from the driver's own mistake); kept for completeness
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 13:57:42 UTC: 20 concurrent tools/call (10 get_swap_quote token->token on ethereum, 10 get_large_movements token mode on ethereum)
+wall 6493 ms
+  get_swap_quote       ok                                       2605 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6281 ms
+  get_swap_quote       ok                                       2868 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5912 ms
+  get_swap_quote       ok                                       2729 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6403 ms
+  get_swap_quote       ok                                       2652 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6029 ms
+  get_swap_quote       ok                                       3003 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5925 ms
+  get_swap_quote       ok                                       2755 ms
+  get_large_movements  isError INVALID_INPUT retryable=false    857 ms
+  get_swap_quote       ok                                       2880 ms
+  get_large_movements  isError INVALID_INPUT retryable=false    1147 ms
+  get_swap_quote       ok                                       3278 ms
+  get_large_movements  isError INVALID_INPUT retryable=false    1151 ms
+  get_swap_quote       ok                                       3054 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6490 ms
+  get_swap_quote       ok                                       2911 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6367 ms
+outcomes {"get_swap_quote: ok":10,"get_large_movements: isError UPSTREAM_ERROR retryable=true":7,"get_large_movements: isError INVALID_INPUT retryable=false":3}
+healthz after: 200 {"status":"ok"}
+proxy upstream: {"total":195,"inFlight":0,"maxInFlight":8,"inFlightHeaders":0,"maxInFlightHeaders":8,"upstreamStatus":{"200":172,"429":23},"rpcErrors":{"429":19},"methods":{"eth_getBlockByNumber":2,"eth_call":63,"eth_getLogs":130},"dropped":0,"hung":0,"clientAborts":0,"firstAt":1796306262436,"lastAt":1796306268712,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":390}
+# server stderr lines:       21; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"warn tool call outcome=INVALID_INPUT tool=get_large_movements":3,"info tool call outcome=ok tool=get_swap_quote":10,"warn tool call outcome=UPSTREAM_ERROR tool=get_large_movements":7}
+# tool calls logged: 20, sum upstreamRequests: 195
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_large_movements INVALID_INPUT durationMs=787 upstreamRequests=0 error=AppError message="No USD price feed for UNI: use minAmount"
+get_large_movements INVALID_INPUT durationMs=1078 upstreamRequests=0 error=AppError message="No USD price feed for WBTC: use minAmount"
+get_large_movements INVALID_INPUT durationMs=1081 upstreamRequests=0 error=AppError message="No USD price feed for AAVE: use minAmount"
+get_swap_quote ok durationMs=2561 upstreamRequests=6
+get_swap_quote ok durationMs=2591 upstreamRequests=4
+get_swap_quote ok durationMs=2671 upstreamRequests=5
+get_swap_quote ok durationMs=2689 upstreamRequests=4
+get_swap_quote ok durationMs=2812 upstreamRequests=5
+get_swap_quote ok durationMs=2812 upstreamRequests=6
+get_swap_quote ok durationMs=2839 upstreamRequests=5
+get_swap_quote ok durationMs=2940 upstreamRequests=5
+get_swap_quote ok durationMs=2983 upstreamRequests=5
+get_swap_quote ok durationMs=3209 upstreamRequests=8
+get_large_movements UPSTREAM_ERROR durationMs=5855 upstreamRequests=20 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=5860 upstreamRequests=22 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=5967 upstreamRequests=22 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=6227 upstreamRequests=19 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=6295 upstreamRequests=21 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=6345 upstreamRequests=19 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6418 upstreamRequests=19 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+
+## Run 2 (13:58:28): provider still throttling after run 1 - the shared latest-block read got HTTP 429 three times (viem retries), so all 20 calls failed fast, retryable
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 13:58:28 UTC: 20 concurrent tools/call (10 get_swap_quote token->token on ethereum, 10 get_large_movements token mode on ethereum)
+wall 1280 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1279 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1279 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1278 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_swap_quote       isError UPSTREAM_ERROR retryable=true    1277 ms
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    1277 ms
+outcomes {"get_swap_quote: isError UPSTREAM_ERROR retryable=true":10,"get_large_movements: isError UPSTREAM_ERROR retryable=true":10}
+healthz after: 200 {"status":"ok"}
+proxy upstream: {"total":3,"inFlight":0,"maxInFlight":1,"inFlightHeaders":0,"maxInFlightHeaders":1,"upstreamStatus":{"429":3},"rpcErrors":{},"methods":{"eth_getBlockByNumber":3},"dropped":0,"hung":0,"clientAborts":0,"firstAt":1796306308286,"lastAt":1796306309332,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":6}
+# server stderr lines:       21; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"warn tool call outcome=UPSTREAM_ERROR tool=get_swap_quote":10,"warn tool call outcome=UPSTREAM_ERROR tool=get_large_movements":10}
+# tool calls logged: 20, sum upstreamRequests: 3
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_swap_quote UPSTREAM_ERROR durationMs=1221 upstreamRequests=3 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1211 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1209 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1208 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1207 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1206 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1205 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1203 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1200 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1198 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1197 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1196 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1196 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1195 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1194 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1193 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1192 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1192 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_swap_quote UPSTREAM_ERROR durationMs=1191 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=1190 upstreamRequests=0 error=HttpRequestError details="Unexpected end of JSON input"
+
+## Run 3 (14:00:12, after a 90 s pause): the run recorded for check 3
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 14:00:12 UTC: 20 concurrent tools/call (10 get_swap_quote token->token on ethereum, 10 get_large_movements token mode on ethereum)
+wall 6164 ms
+  get_swap_quote       ok                                       2851 ms bestHops=2 routesEvaluated=19
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6155 ms
+  get_swap_quote       ok                                       3002 ms bestHops=2 routesEvaluated=19
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5973 ms
+  get_swap_quote       ok                                       2743 ms bestHops=2 routesEvaluated=14
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6136 ms
+  get_swap_quote       ok                                       2842 ms bestHops=1 routesEvaluated=14
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6141 ms
+  get_swap_quote       ok                                       3210 ms bestHops=1 routesEvaluated=18
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6162 ms
+  get_swap_quote       ok                                       2915 ms bestHops=2 routesEvaluated=18
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5978 ms
+  get_swap_quote       ok                                       3134 ms bestHops=2 routesEvaluated=22
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5971 ms
+  get_swap_quote       ok                                       3550 ms bestHops=2 routesEvaluated=30
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    6149 ms
+  get_swap_quote       ok                                       3202 ms bestHops=2 routesEvaluated=24
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5974 ms
+  get_swap_quote       ok                                       3190 ms bestHops=2 routesEvaluated=22
+  get_large_movements  isError UPSTREAM_ERROR retryable=true    5843 ms
+outcomes {"get_swap_quote: ok":10,"get_large_movements: isError UPSTREAM_ERROR retryable=true":10}
+healthz after: 200 {"status":"ok"}
+proxy upstream: {"total":209,"inFlight":0,"maxInFlight":8,"inFlightHeaders":0,"maxInFlightHeaders":8,"upstreamStatus":{"200":179,"429":30},"rpcErrors":{"429":21},"methods":{"eth_getBlockByNumber":2,"eth_call":63,"eth_getLogs":144},"dropped":0,"hung":0,"clientAborts":0,"firstAt":1796306412360,"lastAt":1796306418307,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":418}
+# server stderr lines:       21; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"info tool call outcome=ok tool=get_swap_quote":10,"warn tool call outcome=UPSTREAM_ERROR tool=get_large_movements":10}
+# tool calls logged: 20, sum upstreamRequests: 209
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_swap_quote ok durationMs=2683 upstreamRequests=5
+get_swap_quote ok durationMs=2783 upstreamRequests=4
+get_swap_quote ok durationMs=2811 upstreamRequests=6
+get_swap_quote ok durationMs=2851 upstreamRequests=4
+get_swap_quote ok durationMs=2949 upstreamRequests=5
+get_swap_quote ok durationMs=3070 upstreamRequests=6
+get_swap_quote ok durationMs=3121 upstreamRequests=5
+get_swap_quote ok durationMs=3135 upstreamRequests=5
+get_swap_quote ok durationMs=3148 upstreamRequests=5
+get_swap_quote ok durationMs=3484 upstreamRequests=8
+get_large_movements UPSTREAM_ERROR durationMs=5773 upstreamRequests=14 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=5906 upstreamRequests=16 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=5920 upstreamRequests=17 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=5906 upstreamRequests=11 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+get_large_movements UPSTREAM_ERROR durationMs=5915 upstreamRequests=17 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6080 upstreamRequests=14 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6083 upstreamRequests=18 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6083 upstreamRequests=16 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6104 upstreamRequests=15 error=HttpRequestError details="Unexpected end of JSON input"
+get_large_movements UPSTREAM_ERROR durationMs=6099 upstreamRequests=18 error=RpcRequestError status=429 details="Your app has exceeded its compute units per second capacity. If you ha"
+
+## Run 4 (14:01:30, extra): same calls with MAX_UPSTREAM_CONCURRENCY=2
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug MAX_UPSTREAM_CONCURRENCY=2 MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 14:01:30 UTC: 20 concurrent tools/call (10 get_swap_quote token->token on ethereum, 10 get_large_movements token mode on ethereum)
+wall 30082 ms
+  get_swap_quote       ok                                       6332 ms bestHops=2 routesEvaluated=19
+  get_large_movements  ok                                       21989 ms scanBlocks=26549907-26550076 truncated=true
+  get_swap_quote       ok                                       8029 ms bestHops=2 routesEvaluated=19
+  get_large_movements  isError UPSTREAM_TIMEOUT retryable=true  30064 ms
+  get_swap_quote       ok                                       7077 ms bestHops=2 routesEvaluated=14
+  get_large_movements  ok                                       23744 ms scanBlocks=26549897-26550076 truncated=true
+  get_swap_quote       ok                                       7225 ms bestHops=1 routesEvaluated=14
+  get_large_movements  isError UPSTREAM_TIMEOUT retryable=true  30068 ms
+  get_swap_quote       ok                                       8643 ms bestHops=1 routesEvaluated=18
+  get_large_movements  ok                                       28690 ms scanBlocks=26549778-26550076 truncated=false
+  get_swap_quote       ok                                       7379 ms bestHops=2 routesEvaluated=18
+  get_large_movements  ok                                       29307 ms scanBlocks=26549778-26550076 truncated=false
+  get_swap_quote       ok                                       8981 ms bestHops=2 routesEvaluated=22
+  get_large_movements  isError UPSTREAM_TIMEOUT retryable=true  30076 ms
+  get_swap_quote       ok                                       10042 ms bestHops=2 routesEvaluated=30
+  get_large_movements  ok                                       29467 ms scanBlocks=26549778-26550076 truncated=false
+  get_swap_quote       ok                                       8680 ms bestHops=2 routesEvaluated=24
+  get_large_movements  ok                                       21986 ms scanBlocks=26549907-26550076 truncated=true
+  get_swap_quote       ok                                       9131 ms bestHops=2 routesEvaluated=22
+  get_large_movements  isError UPSTREAM_TIMEOUT retryable=true  30078 ms
+outcomes {"get_swap_quote: ok":10,"get_large_movements: ok":6,"get_large_movements: isError UPSTREAM_TIMEOUT retryable=true":4}
+healthz after: 200 {"status":"ok"}
+proxy upstream: {"total":372,"inFlight":2,"maxInFlight":2,"inFlightHeaders":2,"maxInFlightHeaders":2,"upstreamStatus":{"200":370},"rpcErrors":{},"methods":{"eth_getBlockByNumber":47,"eth_call":63,"eth_getLogs":262},"dropped":0,"hung":0,"clientAborts":0,"firstAt":1796306490295,"lastAt":1796306520199,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":742}
+# server stderr lines:       21; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"info tool call outcome=ok tool=get_swap_quote":10,"info tool call outcome=ok tool=get_large_movements":6,"warn tool call outcome=UPSTREAM_TIMEOUT tool=get_large_movements":4}
+# tool calls logged: 20, sum upstreamRequests: 383
+
+# server log, one line per tool call (fields: tool, outcome, durationMs, upstreamRequests, error class and upstream status)
+get_swap_quote ok durationMs=6277 upstreamRequests=6
+get_swap_quote ok durationMs=7012 upstreamRequests=5
+get_swap_quote ok durationMs=7158 upstreamRequests=4
+get_swap_quote ok durationMs=7305 upstreamRequests=4
+get_swap_quote ok durationMs=7966 upstreamRequests=5
+get_swap_quote ok durationMs=8573 upstreamRequests=5
+get_swap_quote ok durationMs=8604 upstreamRequests=5
+get_swap_quote ok durationMs=8906 upstreamRequests=6
+get_swap_quote ok durationMs=9053 upstreamRequests=5
+get_swap_quote ok durationMs=9966 upstreamRequests=8
+get_large_movements ok durationMs=21906 upstreamRequests=34
+get_large_movements ok durationMs=21925 upstreamRequests=19
+get_large_movements ok durationMs=23678 upstreamRequests=35
+get_large_movements ok durationMs=28617 upstreamRequests=31
+get_large_movements ok durationMs=29233 upstreamRequests=34
+get_large_movements ok durationMs=29391 upstreamRequests=33
+get_large_movements UPSTREAM_TIMEOUT durationMs=30002 upstreamRequests=32 error=AppError message="The request took longer than 30 seconds."
+get_large_movements UPSTREAM_TIMEOUT durationMs=30000 upstreamRequests=39 error=AppError message="The request took longer than 30 seconds."
+get_large_movements UPSTREAM_TIMEOUT durationMs=30001 upstreamRequests=40 error=AppError message="The request took longer than 30 seconds."
+get_large_movements UPSTREAM_TIMEOUT durationMs=30001 upstreamRequests=33 error=AppError message="The request took longer than 30 seconds."

@@ -1,0 +1,31 @@
+# Phase 7 gate, check 1 (burst at RATE_LIMIT_RPM=60). Driver: a scratch Node script (node:http client) against the built server; bearer token generated per server start inside the subshell and read from the environment (never printed). Times UTC, 2026-12-03.
+
+## Run A: 200 concurrent tools/list
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 13:56:46 UTC: 200 concurrent POST /mcp (tools/list), valid token
+wall 292 ms; status counts {"200":60,"429":140}
+outcomes {"ok tools=7":60,"HTTP 429":140}
+429 bodies {"{\"error\":\"rate_limited\"}":140}
+429 Retry-After: present on 140/140, range 60-60 s
+healthz during burst: 2 probes, statuses {"200":2}, max latency 112 ms
+healthz after burst: 200 {"status":"ok"} (2 ms)
+one more valid tools/list right after: HTTP 429, Retry-After 60
+proxy upstream: {"total":0,"inFlight":0,"maxInFlight":0,"inFlightHeaders":0,"maxInFlightHeaders":0,"upstreamStatus":{},"rpcErrors":{},"methods":{},"dropped":0,"hung":0,"clientAborts":0,"firstAt":null,"lastAt":null,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":0}
+# server stderr lines:        1; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1}
+# tool calls logged: 0, sum upstreamRequests: 0
+
+## Run B: 200 concurrent tools/call get_pool_state (ethereum, USDC/WETH 0.05 %), upstream through the counting proxy
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* -> local counting proxy, ALCHEMY_API_KEY unset (values not shown)
+start 13:56:53 UTC: 200 concurrent POST /mcp (tools/call get_pool_state), valid token
+wall 4834 ms; status counts {"200":60,"429":140}
+outcomes {"ok":60,"HTTP 429":140}
+429 bodies {"{\"error\":\"rate_limited\"}":140}
+429 Retry-After: present on 140/140, range 60-60 s
+healthz during burst: 46 probes, statuses {"200":46}, max latency 88 ms
+healthz after burst: 200 {"status":"ok"} (8 ms)
+one more valid tools/list right after: HTTP 429, Retry-After 56
+proxy upstream: {"total":183,"inFlight":0,"maxInFlight":8,"inFlightHeaders":0,"maxInFlightHeaders":8,"upstreamStatus":{"200":182,"fetchError":1},"rpcErrors":{},"methods":{"eth_getBlockByNumber":1,"eth_call":182},"dropped":0,"hung":0,"clientAborts":0,"firstAt":1796306213509,"lastAt":1796306218004,"mode":"pass","pendingMode":null,"afterN":0,"timelinePoints":366}
+# server stderr lines:       61; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"info tool call outcome=ok tool=get_pool_state":60}
+# tool calls logged: 60, sum upstreamRequests: 183
