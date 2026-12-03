@@ -65,7 +65,11 @@ export async function requestJson(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limits.timeoutMs);
   try {
-    const response = await ctx.fetch(url, { ...init, signal: controller.signal });
+    const response = await ctx.fetch(url, {
+      ...init,
+      redirect: 'error',
+      signal: controller.signal,
+    });
     const text = await readCapped(response, controller, limits.maxBodyBytes);
     try {
       return { status: response.status, body: JSON.parse(text) as unknown };

@@ -8,10 +8,14 @@ const BASE_CONFIG: Config = {
   simulationBackend: 'rpc',
   host: '127.0.0.1',
   port: 3000,
+  allowedHosts: [],
+  trustProxy: 0,
   authTokens: [],
   rateLimitRpm: 60,
   logsMaxBlockRange: 10,
   logsMaxRequests: 30,
+  toolTimeoutMs: 30_000,
+  maxUpstreamConcurrency: 8,
   logLevel: 'error',
   secrets: [],
 };
@@ -34,7 +38,7 @@ export function testContext(
   if (!opts.indexerUrls) return ctx;
   const entries = Object.entries(opts.indexerUrls) as [ChainId, string][];
   const indexerClients = Object.fromEntries(
-    entries.map(([chain, url]) => [chain, createClient(chain, url)]),
+    entries.map(([chain, url]) => [chain, createClient(chain, url, ctx.limitUpstream)]),
   );
   return { ...ctx, indexerClients };
 }

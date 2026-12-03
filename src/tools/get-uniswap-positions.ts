@@ -239,14 +239,17 @@ export function uniswapWarnings(input: WarningInput): string[] {
 export async function getUniswapPositions(
   ctx: AppContext,
   input: UniswapPositionsInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<UniswapPositionsData>> {
   const sel = parseInput(input);
   const block = await pinBlock(ctx, sel.chain);
+  signal?.throwIfAborted();
   const includeClosed = sel.includeClosed ?? false;
   const result = await readPositions(ctx, sel.chain, sel.address, block, {
     includeClosed,
     maxPositions: sel.maxPositions ?? DEFAULT_MAX_POSITIONS,
   });
+  signal?.throwIfAborted();
   const tokens = result.positions.flatMap((p) => [p.token0, p.token1]);
   const addresses = [...new Set(tokens.map((t) => t.address))];
   const prices = await getUsdPrices(ctx, sel.chain, addresses, block);
@@ -272,6 +275,7 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(uniswapPositionsDataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getUniswapPositions(ctx, args)),
+    (args) =>
+      runTool(ctx, TOOL_NAME, args.chain, (signal) => getUniswapPositions(ctx, args, signal)),
   );
 }

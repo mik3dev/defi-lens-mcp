@@ -2,7 +2,7 @@ const MAX_SYMBOL_LENGTH = 32;
 /** Symbol used when a token has none, or none survives sanitizing. */
 export const FALLBACK_SYMBOL = 'UNKNOWN';
 // Control/format/unassigned/surrogate characters plus the line and paragraph separators.
-const UNSAFE = /[\p{C}\p{Zl}\p{Zp}]/gu;
+export const UNSAFE = /[\p{C}\p{Zl}\p{Zp}]/gu;
 
 /**
  * Strips control/format characters and line/paragraph separators, trims and truncates to

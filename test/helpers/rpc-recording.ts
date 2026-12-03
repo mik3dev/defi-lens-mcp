@@ -59,8 +59,14 @@ export async function readRecording(path: string): Promise<RecordedEntry[]> {
 }
 
 /** Writes entries sorted by request key, keys sorted, pretty-printed: stable and reviewable diffs. */
-export async function writeRecording(path: string, entries: RecordedEntry[]): Promise<void> {
-  const byKey = new Map(entries.map((e) => [requestKey(e.method, e.params), e]));
+export async function writeRecording(
+  path: string,
+  entries: RecordedEntry[],
+  opts: { merge?: boolean } = {},
+): Promise<void> {
+  // merge: keep what an earlier run recorded, so a partial run cannot shrink a fixture.
+  const previous = opts.merge ? await readRecording(path).catch(() => []) : [];
+  const byKey = new Map([...previous, ...entries].map((e) => [requestKey(e.method, e.params), e]));
   const sorted = [...byKey.keys()].sort().map((k) => sortKeys(byKey.get(k)));
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(sorted, null, 2)}\n`);

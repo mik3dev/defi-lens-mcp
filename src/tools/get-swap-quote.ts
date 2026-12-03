@@ -353,15 +353,20 @@ function warningsOf(
 export async function getSwapQuote(
   ctx: AppContext,
   input: SwapQuoteInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<SwapQuoteData>> {
   const parsed = parseInput(input);
   const chain: ChainId = parsed.chain;
   const addresses = resolveAddresses(chain, parsed);
   const block = await pinBlock(ctx, chain);
+  signal?.throwIfAborted();
   const sel = await selectTokens(ctx, chain, addresses, block);
+  signal?.throwIfAborted();
   const amountIn = parseAmount(parsed.amountIn, sel.tokenIn.decimals, 'amountIn');
   const { paths, live } = await livePaths(ctx, chain, sel, block);
+  signal?.throwIfAborted();
   const { ranked, failed } = await quoteRanked(ctx, chain, paths, amountIn, block);
+  signal?.throwIfAborted();
   const shown = ranked.slice(0, 1 + MAX_ALTERNATIVES);
   if (shown.length === 0) throw noRoute(sel.tokenIn, sel.tokenOut);
   const prices = await getUsdPrices(ctx, chain, [sel.tokenIn.address, sel.tokenOut.address], block);
@@ -411,6 +416,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(swapQuoteDataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getSwapQuote(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getSwapQuote(ctx, args, signal)),
   );
 }

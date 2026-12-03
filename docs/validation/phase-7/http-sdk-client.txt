@@ -1,0 +1,286 @@
+# Phase 7 gate, HTTP demonstration. Client: scripted MCP SDK client (@modelcontextprotocol/client 2.4.0, StreamableHTTPClientTransport), because the Inspector CLI takes headers only as argv and the bearer token must not appear in argv or files. Header built from the environment. Times UTC, 2026-12-03.
+# server: node dist/index.js, TRANSPORT=http HOST=127.0.0.1 PORT=<port> RATE_LIMIT_RPM=60 LOG_LEVEL=debug  MCP_AUTH_TOKENS=<generated, 32 random bytes base64>; RPC_URL_* and ALCHEMY_API_KEY from .env (values not shown)
+# 14:04:09 UTC connect without Authorization header -> rejected: Error POSTing to endpoint: {"error":"unauthorized"}
+# 14:04:09 UTC connected with the bearer token (header built from the environment)
+
+## initialize: serverVersion
+{
+  "name": "defi-lens-mcp",
+  "version": "0.1.0"
+}
+
+## initialize: serverCapabilities
+{
+  "tools": {
+    "listChanged": true
+  }
+}
+
+## tools/list (14:04:09 UTC): names
+[
+  "get_aave_positions",
+  "get_large_movements",
+  "get_pool_state",
+  "get_swap_quote",
+  "get_token_balances",
+  "get_uniswap_positions",
+  "simulate_transaction"
+]
+
+## tools/call get_pool_state (14:04:10 UTC): structuredContent
+{
+  "chain": "ethereum",
+  "blockNumber": "26550089",
+  "blockTimestamp": "2026-12-03T14:03:59.000Z",
+  "data": {
+    "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+    "token0": {
+      "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "symbol": "USDC",
+      "decimals": 6
+    },
+    "token1": {
+      "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "symbol": "WETH",
+      "decimals": 18
+    },
+    "feeTier": 500,
+    "tickSpacing": 10,
+    "sqrtPriceX96": "2006087606627997499765766588771288",
+    "tick": 202797,
+    "liquidity": "1161665516790561310",
+    "price0In1": "0.000641121915035",
+    "price1In0": "1559.76574275",
+    "reserves": {
+      "amount0": {
+        "raw": "10931792510460",
+        "formatted": "10931792.51046",
+        "decimals": 6
+      },
+      "amount1": {
+        "raw": "34124044728718212014532",
+        "formatted": "34124.044728718212014532",
+        "decimals": 18
+      },
+      "usd0": 10928886.730692795,
+      "usd1": 53235295.65765756
+    },
+    "tvlUsd": 64164182.38835036
+  },
+  "warnings": []
+}
+
+## tools/call get_swap_quote (14:04:11 UTC): structuredContent
+{
+  "chain": "ethereum",
+  "blockNumber": "26550089",
+  "blockTimestamp": "2026-12-03T14:03:59.000Z",
+  "data": {
+    "tokenIn": {
+      "address": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+      "symbol": "LINK",
+      "decimals": 18
+    },
+    "tokenOut": {
+      "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+      "symbol": "UNI",
+      "decimals": 18
+    },
+    "amountIn": {
+      "raw": "10000000000000000000",
+      "formatted": "10",
+      "decimals": 18
+    },
+    "amountInUsd": 85.0552426,
+    "slippageBps": 50,
+    "wrappedNativeUsed": false,
+    "routesEvaluated": 19,
+    "best": {
+      "hops": [
+        {
+          "tokenIn": {
+            "address": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+            "symbol": "LINK",
+            "decimals": 18
+          },
+          "tokenOut": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "feeTier": 500,
+          "pool": "0x5d4F3C6fA16908609BAC31Ff148Bd002AA6b8c83"
+        },
+        {
+          "tokenIn": {
+            "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "symbol": "WETH",
+            "decimals": 18
+          },
+          "tokenOut": {
+            "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+            "symbol": "UNI",
+            "decimals": 18
+          },
+          "feeTier": 500,
+          "pool": "0xfaA318479b7755b2dBfDD34dC306cb28B420Ad12"
+        }
+      ],
+      "amountOut": {
+        "raw": "19026306468292997606",
+        "formatted": "19.026306468292997606",
+        "decimals": 18
+      },
+      "minAmountOut": {
+        "raw": "18931174935951532617",
+        "formatted": "18.931174935951532617",
+        "decimals": 18
+      },
+      "amountOutUsd": null,
+      "executionPrice": "1.90263064682",
+      "priceImpactPct": 0.0061,
+      "gasEstimate": "181265"
+    },
+    "alternatives": [
+      {
+        "hops": [
+          {
+            "tokenIn": {
+              "address": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+              "symbol": "LINK",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "feeTier": 3000,
+            "pool": "0xa6Cc3C2531FdaA6Ae1A3CA84c2855806728693e8"
+          },
+          {
+            "tokenIn": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+              "symbol": "UNI",
+              "decimals": 18
+            },
+            "feeTier": 500,
+            "pool": "0xfaA318479b7755b2dBfDD34dC306cb28B420Ad12"
+          }
+        ],
+        "amountOut": {
+          "raw": "19021887031999199717",
+          "formatted": "19.021887031999199717",
+          "decimals": 18
+        },
+        "minAmountOut": {
+          "raw": "18926777596839203718",
+          "formatted": "18.926777596839203718",
+          "decimals": 18
+        },
+        "amountOutUsd": null,
+        "executionPrice": "1.90218870319",
+        "priceImpactPct": 0.0017,
+        "gasEstimate": "166105"
+      },
+      {
+        "hops": [
+          {
+            "tokenIn": {
+              "address": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+              "symbol": "LINK",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+              "symbol": "UNI",
+              "decimals": 18
+            },
+            "feeTier": 3000,
+            "pool": "0x9f178e86E42DDF2379CB3D2AcF9Ed67A1eD2550a"
+          }
+        ],
+        "amountOut": {
+          "raw": "18998975870276741791",
+          "formatted": "18.998975870276741791",
+          "decimals": 18
+        },
+        "minAmountOut": {
+          "raw": "18903980990925358082",
+          "formatted": "18.903980990925358082",
+          "decimals": 18
+        },
+        "amountOutUsd": null,
+        "executionPrice": "1.89989758702",
+        "priceImpactPct": 0.0555,
+        "gasEstimate": "91695"
+      },
+      {
+        "hops": [
+          {
+            "tokenIn": {
+              "address": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+              "symbol": "LINK",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "feeTier": 500,
+            "pool": "0x5d4F3C6fA16908609BAC31Ff148Bd002AA6b8c83"
+          },
+          {
+            "tokenIn": {
+              "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            "tokenOut": {
+              "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+              "symbol": "UNI",
+              "decimals": 18
+            },
+            "feeTier": 3000,
+            "pool": "0x1d42064Fc4Beb5F8aAF85F4617AE8b3b5B8Bd801"
+          }
+        ],
+        "amountOut": {
+          "raw": "18964377851406540242",
+          "formatted": "18.964377851406540242",
+          "decimals": 18
+        },
+        "minAmountOut": {
+          "raw": "18869555962149507540",
+          "formatted": "18.86955596214950754",
+          "decimals": 18
+        },
+        "amountOutUsd": null,
+        "executionPrice": "1.89643778514",
+        "priceImpactPct": 0.0051,
+        "gasEstimate": "167002"
+      }
+    ]
+  },
+  "warnings": []
+}
+
+## tools/call get_pool_state on a non-pool address (14:04:11 UTC): error result
+{
+  "isError": true,
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"code\":\"INVALID_INPUT\",\"message\":\"0x0000000000000000000000000000000000000001 is not a Uniswap v3 pool on ethereum\",\"retryable\":false}"
+    }
+  ]
+}
+# server stderr lines:        4; token occurrences in stderr+stdout: 0
+# server log records: {"info http transport listening":1,"info tool call outcome=ok tool=get_pool_state":1,"info tool call outcome=ok tool=get_swap_quote":1,"warn tool call outcome=INVALID_INPUT tool=get_pool_state":1}
+# tool calls logged: 3, sum upstreamRequests: 12

@@ -296,16 +296,20 @@ async function readMetadata(
 export async function simulateTransaction(
   ctx: AppContext,
   input: SimulateTransactionInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<SimulationData>> {
   const parsed = parseInput(input);
   const chain: ChainId = parsed.chain;
   const block = await pinBlock(ctx, chain);
+  signal?.throwIfAborted();
   const tx = toSimTx(parsed);
   if (tx.blockNumber !== undefined && tx.blockNumber > block.number) {
     throw new AppError('INVALID_INPUT', `blockNumber is after the latest block ${block.number}.`);
   }
   const sim = await simulate(ctx, chain, tx);
+  signal?.throwIfAborted();
   const target = await inspectTarget(ctx, chain, tx, sim);
+  signal?.throwIfAborted();
   // A reverted transaction rolls its logs back: nothing it emitted happened.
   const transfers = sim.status === 'reverted' ? [] : extractTransfers(sim);
   const approvals = sim.status === 'reverted' ? [] : extractApprovals(sim);
@@ -349,6 +353,7 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(dataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => simulateTransaction(ctx, args)),
+    (args) =>
+      runTool(ctx, TOOL_NAME, args.chain, (signal) => simulateTransaction(ctx, args, signal)),
   );
 }

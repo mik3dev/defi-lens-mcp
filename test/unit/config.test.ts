@@ -17,7 +17,10 @@ describe('loadConfig', () => {
       logLevel: 'info',
       logsMaxBlockRange: 10,
       logsMaxRequests: 30,
+      toolTimeoutMs: 30_000,
+      maxUpstreamConcurrency: 8,
       authTokens: [],
+      allowedHosts: [],
       rpcUrls: { ethereum: 'https://rpc.example' },
     });
     expect(c.cacheTtlSeconds).toBeUndefined();
@@ -37,6 +40,20 @@ describe('loadConfig', () => {
     const c = loadConfig({ ALCHEMY_API_KEY: 'k', RPC_URL_BASE: 'https://base.example' });
     expect(c.rpcUrls.base).toBe('https://base.example');
     expect(c.rpcUrls.ethereum).toBe('https://eth-mainnet.g.alchemy.com/v2/k');
+  });
+
+  it('registers long path segments and query values of explicit RPC URLs as secrets', () => {
+    const c = loadConfig({
+      RPC_URL_ETHEREUM:
+        'https://rpc.example/v2/PATHSECRET0123456789?apikey=QUERYSECRET0123456789&x=short',
+      RPC_URL_BASE: 'https://user:pw@base.example/rpc',
+    });
+    expect(c.secrets).toEqual(
+      expect.arrayContaining(['PATHSECRET0123456789', 'QUERYSECRET0123456789', 'pw']),
+    );
+    expect(c.secrets).not.toContain('v2');
+    expect(c.secrets).not.toContain('short');
+    expect(c.secrets).not.toContain('');
   });
 
   it('treats empty strings as unset', () => {
@@ -115,6 +132,62 @@ describe('loadConfig', () => {
     });
   });
 
+  it('defaults TRUST_PROXY to off and parses a hop count', () => {
+    expect(loadConfig(base).trustProxy).toBe(0);
+    expect(loadConfig({ ...base, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    expect(loadConfig({ ...base, TRUST_PROXY: '0' }).trustProxy).toBe(0);
+  });
+
+  it.each(['true', '-1', '1.5', '17', 'loopback'])('rejects TRUST_PROXY=%s by name only', (v) => {
+    const fail = () => loadConfig({ ...base, TRUST_PROXY: v });
+    expect(fail).toThrow(/TRUST_PROXY/);
+    expect(fail).not.toThrow(new RegExp(`=${v}`));
+  });
+
+  it.each([
+    ['RATE_LIMIT_RPM', '10001'],
+    ['CACHE_TTL_SECONDS', '86401'],
+    ['LOGS_MAX_BLOCK_RANGE', '100001'],
+    ['LOGS_MAX_REQUESTS', '1001'],
+  ])('caps %s and names it in the error without echoing the value', (name, value) => {
+    const fail = () => loadConfig({ ...base, [name]: value });
+    expect(fail).toThrow(new RegExp(name));
+    expect(fail).not.toThrow(new RegExp(value));
+  });
+
+  it('accepts the documented maxima', () => {
+    const c = loadConfig({
+      ...base,
+      RATE_LIMIT_RPM: '10000',
+      CACHE_TTL_SECONDS: '86400',
+      LOGS_MAX_BLOCK_RANGE: '100000',
+      LOGS_MAX_REQUESTS: '1000',
+    });
+    expect(c).toMatchObject({ rateLimitRpm: 10_000, logsMaxRequests: 1000 });
+  });
+
+  it('parses ALLOWED_HOSTS as a trimmed comma-separated list', () => {
+    const c = loadConfig({ ...base, ALLOWED_HOSTS: ' mcp.example.com, [::1] ,,' });
+    expect(c.allowedHosts).toEqual(['mcp.example.com', '[::1]']);
+  });
+
+  it.each([
+    'mcp.example.com:443',
+    'https://mcp.example.com',
+    'mcp.example.com/path',
+    'a.test,b.test:8080',
+  ])('rejects an ALLOWED_HOSTS entry with a port, scheme or path without echoing it', (value) => {
+    try {
+      loadConfig({ ...base, ALLOWED_HOSTS: value });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConfigError);
+      expect((e as Error).message).toContain('ALLOWED_HOSTS');
+      expect((e as Error).message).not.toContain('example.com');
+      expect((e as Error).message).not.toContain('8080');
+    }
+  });
+
   it('never includes variable values in error messages', () => {
     const secret = 'sekret-value';
     try {
@@ -155,5 +228,49 @@ describe('loadConfig', () => {
       ]),
     );
     expect(new Set(c.secrets).size).toBe(c.secrets.length);
+  });
+
+  it('reads TOOL_TIMEOUT_MS and MAX_UPSTREAM_CONCURRENCY', () => {
+    const c = loadConfig({
+      ...base,
+      TOOL_TIMEOUT_MS: '1000',
+      MAX_UPSTREAM_CONCURRENCY: '64',
+    });
+    expect(c).toMatchObject({
+      toolTimeoutMs: 1000,
+      maxUpstreamConcurrency: 64,
+    });
+  });
+
+  it.each([
+    ['TOOL_TIMEOUT_MS', '500'],
+    ['TOOL_TIMEOUT_MS', '120001'],
+    ['MAX_UPSTREAM_CONCURRENCY', '0'],
+    ['MAX_UPSTREAM_CONCURRENCY', '65'],
+  ])('rejects %s=%s naming the variable', (name, value) => {
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(name);
+  });
+
+  it.each(['abc/../x', 'key with space', 'k?x=1', 'k#f', 'k%2F', 'k\u00e9y', 'a/b'])(
+    'rejects an Alchemy key with unsafe characters without echoing it (%s)',
+    (key) => {
+      let message = '';
+      try {
+        loadConfig({ ALCHEMY_API_KEY: key });
+      } catch (e) {
+        expect(e).toBeInstanceOf(ConfigError);
+        message = (e as Error).message;
+      }
+      expect(message).toContain('ALCHEMY_API_KEY');
+      expect(message).not.toContain(key);
+    },
+  );
+
+  it('accepts alphanumerics, dash and underscore in the Alchemy key', () => {
+    const key = 'Ab0-_zZ9';
+    expect(loadConfig({ ALCHEMY_API_KEY: key }).rpcUrls.ethereum).toBe(
+      `https://eth-mainnet.g.alchemy.com/v2/${key}`,
+    );
   });
 });

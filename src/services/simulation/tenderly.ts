@@ -18,9 +18,21 @@ import type {
 
 /**
  * Longer than other upstream calls: Tenderly answers a wrong key with 403 only after about 50 s,
- * and a shorter timeout would surface rejected credentials as UPSTREAM_TIMEOUT.
+ * and a shorter timeout would surface rejected credentials as UPSTREAM_TIMEOUT. Capped by the tool
+ * timeout, see tenderlyTimeoutMs.
  */
 export const TENDERLY_TIMEOUT_MS = 60_000;
+/** Margin by which the Tenderly deadline precedes the tool timeout, so it answers first. */
+const TOOL_TIMEOUT_MARGIN_MS = 5_000;
+const MIN_TENDERLY_TIMEOUT_MS = 1_000;
+
+/** Tenderly HTTP deadline: TENDERLY_TIMEOUT_MS, but at least 5 s inside the tool timeout (min 1 s). */
+export function tenderlyTimeoutMs(toolTimeoutMs: number): number {
+  return Math.max(
+    MIN_TENDERLY_TIMEOUT_MS,
+    Math.min(TENDERLY_TIMEOUT_MS, toolTimeoutMs - TOOL_TIMEOUT_MARGIN_MS),
+  );
+}
 /** Quick-mode responses are about 65 KB. */
 const MAX_BODY_BYTES = 2_000_000;
 const API = 'https://api.tenderly.co/api/v1';
@@ -192,7 +204,12 @@ function isAbort(e: unknown): boolean {
 /** Errors carry no cause: the request headers hold the access key. */
 function transportError(e: unknown): AppError {
   if (isAbort(e)) {
-    return new AppError('UPSTREAM_TIMEOUT', 'Tenderly request timed out', { retryable: true });
+    // Not UPSTREAM_TIMEOUT: this fires before the tool timeout and the caller can switch backend.
+    return new AppError(
+      'SIMULATION_UNAVAILABLE',
+      'Tenderly did not answer in time; try again, or use the rpc simulation backend. If it persists, check TENDERLY_ACCESS_KEY.',
+      { retryable: true },
+    );
   }
   const tooLarge = isBodyTooLarge(e);
   return new AppError(
@@ -234,7 +251,10 @@ async function post(
     },
     body: requestBody(chain, tx, blockNumber),
   };
-  const limits = { timeoutMs: TENDERLY_TIMEOUT_MS, maxBodyBytes: MAX_BODY_BYTES };
+  const limits = {
+    timeoutMs: tenderlyTimeoutMs(ctx.config.toolTimeoutMs),
+    maxBodyBytes: MAX_BODY_BYTES,
+  };
   const res = await requestJson(ctx, url, init, limits).catch((e: unknown) => {
     throw transportError(e);
   });

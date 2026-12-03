@@ -50,8 +50,9 @@ describe('bearerAuth', () => {
   });
 
   it('rejects a Basic scheme', () => {
-    const { res, next } = run('Basic VDMyYTpUMzJh');
+    const { res, headers, next } = run('Basic VDMyYTpUMzJh');
     expect(res.statusCode).toBe(401);
+    expect(headers['WWW-Authenticate']).toBe('Bearer');
     expect(res.body).toEqual(rejected);
     expect(next).not.toHaveBeenCalled();
   });

@@ -56,6 +56,8 @@ class RecordingTransport implements Transport {
   }
 
   async close(): Promise<void> {
+    // pid is undefined when the spawn itself failed: no process will ever emit 'close'.
+    if (this.child.pid === undefined) return;
     if (this.child.exitCode !== null || this.child.signalCode !== null) return;
     const exited = new Promise<void>((resolve) => this.child.once('close', () => resolve()));
     this.child.stdin?.end();

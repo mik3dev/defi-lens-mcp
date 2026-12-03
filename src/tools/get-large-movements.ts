@@ -42,6 +42,7 @@ const MAX_LOOKBACK_MINUTES = 1440;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const MAX_AMOUNT_LENGTH = 100;
+const MAX_MIN_USD = 1e15; // far above any realistic value; keeps the input bounded
 const ZERO_DECIMAL = /^0+(\.0+)?$/;
 /** Most getBlock calls in flight for one response's timestamps. */
 const MAX_TIMESTAMP_REQUESTS = 10;
@@ -79,7 +80,12 @@ const inputSchema = z.object({
   token: addressSchema.optional().describe('ERC-20 token (mode "token" only)'),
   pool: addressSchema.optional().describe('Uniswap v3 pool (mode "pool" only)'),
   address: addressSchema.optional().describe('Wallet or contract address (mode "wallet" only)'),
-  minUsd: z.number().positive().optional().describe('Minimum USD value. Not with minAmount'),
+  minUsd: z
+    .number()
+    .positive()
+    .max(MAX_MIN_USD)
+    .optional()
+    .describe('Minimum USD value. Not with minAmount'),
   minAmount: z
     .string()
     .max(MAX_AMOUNT_LENGTH)
@@ -298,10 +304,13 @@ function runMode(ctx: AppContext, q: MovementQuery, block: PinnedBlock): Promise
 export async function getLargeMovements(
   ctx: AppContext,
   input: LargeMovementsInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<LargeMovementsData>> {
   const q = parseMovementQuery(input);
   const block = await pinBlock(ctx, q.chain);
+  signal?.throwIfAborted();
   const result = await runMode(ctx, q, block);
+  signal?.throwIfAborted();
   const ranked = rankMovements(result.movements, result.threshold, q.limit);
   const timestamps = await blockTimestamps(
     ctx,
@@ -339,6 +348,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema: envelope(largeMovementsDataSchema),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getLargeMovements(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getLargeMovements(ctx, args, signal)),
   );
 }

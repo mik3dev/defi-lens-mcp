@@ -14,6 +14,11 @@ const SIGNATURE_DB_URL = 'https://api.4byte.sourcify.dev/signature-database/v1/l
 /** A service answered, but not with something usable. Carries no URL: it may hold a key. */
 class UnusableResponse extends Error {}
 
+/** Approximate memory of a cached lookup: its serialized length. */
+function weigh(value: unknown): number {
+  return value === null ? 0 : JSON.stringify(value).length;
+}
+
 /**
  * Cached lookup: a found value lives forever, a miss (null) 10 minutes. A thrown failure is not
  * cached. Concurrent callers share one in-flight lookup.
@@ -23,7 +28,7 @@ async function cachedLookup<T>(
   key: string,
   fn: () => Promise<T | null>,
 ): Promise<T | null> {
-  const value = await ctx.cache.wrap<T | null>(key, 'forever', fn);
+  const value = await ctx.cache.wrap<T | null>(key, 'forever', fn, weigh);
   if (value === null) ctx.cache.set(key, null, MISS_TTL_MS);
   return value;
 }

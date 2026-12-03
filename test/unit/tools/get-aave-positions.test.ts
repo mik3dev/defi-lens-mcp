@@ -1,5 +1,6 @@
 import type { Address } from 'viem';
 import { describe, expect, it } from 'vitest';
+import { AppError } from '../../../src/lib/errors.js';
 import type { AaveMarket } from '../../../src/protocols/aave/market.js';
 import {
   type AavePosition,
@@ -7,7 +8,12 @@ import {
   type AaveSummary,
   parseHealthFactor,
 } from '../../../src/protocols/aave/positions.js';
-import { aaveWarnings, toAaveData } from '../../../src/tools/get-aave-positions.js';
+import {
+  aaveWarnings,
+  getAavePositions,
+  toAaveData,
+} from '../../../src/tools/get-aave-positions.js';
+import { testContext } from '../../helpers/context.js';
 
 const USER: Address = '0x3333333333333333333333333333333333333333';
 const MARKET: AaveMarket = {
@@ -142,5 +148,16 @@ describe('aaveWarnings', () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain(DAI);
     expect(warnings[0]).not.toContain(USDC);
+  });
+});
+
+describe('getAavePositions input', () => {
+  it('maps an invalid address to INVALID_INPUT', async () => {
+    const call = getAavePositions(testContext({}), {
+      chain: 'ethereum',
+      address: '0x12' as Address,
+    });
+    await expect(call).rejects.toBeInstanceOf(AppError);
+    await expect(call).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   });
 });

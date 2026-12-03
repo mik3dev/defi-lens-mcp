@@ -241,12 +241,16 @@ function capRows(
 export async function getTokenBalances(
   ctx: AppContext,
   input: TokenBalancesInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<TokenBalancesData>> {
   const sel = parseInput(input);
   const chain: ChainId = sel.chain;
   const block = await pinBlock(ctx, chain);
+  signal?.throwIfAborted();
   const candidates = await candidatesFor(ctx, sel);
+  signal?.throwIfAborted();
   const read = await readHoldings(ctx, chain, sel.address, candidates.tokens, block);
+  signal?.throwIfAborted();
   const keepZero = candidates.discovery === 'explicit';
   const held = read.holdings.filter((h) => keepZero || h.raw !== 0n || isNative(h.token.address));
   const addresses = held.map((h) => h.token.address);
@@ -288,6 +292,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getTokenBalances(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getTokenBalances(ctx, args, signal)),
   );
 }

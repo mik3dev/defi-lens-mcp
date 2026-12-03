@@ -66,4 +66,43 @@ describe('TtlCache', () => {
     await expect(c.wrap('k', 1000, fn)).resolves.toBeUndefined();
     expect(fn).toHaveBeenCalledTimes(1);
   });
+  describe('weight bound', () => {
+    it('evicts the oldest entries until a heavy one fits', () => {
+      const c = new TtlCache(10, 100);
+      c.set('a', 1, 'forever', 40);
+      c.set('b', 2, 'forever', 40);
+      c.set('c', 3, 'forever', 40);
+      expect(c.get('a')).toBeUndefined();
+      expect(c.get('b')).toBe(2);
+      expect(c.get('c')).toBe(3);
+    });
+    it('does not store an entry heavier than the whole budget', () => {
+      const c = new TtlCache(10, 100);
+      c.set('a', 1, 'forever', 10);
+      c.set('big', 2, 'forever', 101);
+      expect(c.has('big')).toBe(false);
+      expect(c.get('a')).toBe(1);
+    });
+    it('releases the weight of an overwritten or expired entry', () => {
+      const c = new TtlCache(10, 100);
+      c.set('a', 1, 50, 90);
+      vi.advanceTimersByTime(51);
+      expect(c.get('a')).toBeUndefined();
+      c.set('b', 2, 'forever', 90);
+      expect(c.get('b')).toBe(2);
+      c.set('b', 3, 'forever', 90);
+      expect(c.get('b')).toBe(3);
+    });
+    it('wrap uses the weigher and still returns an unstored heavy value', async () => {
+      const c = new TtlCache(10, 100);
+      const value = await c.wrap(
+        'k',
+        'forever',
+        async () => 'x'.repeat(500),
+        (v) => v.length,
+      );
+      expect(value).toHaveLength(500);
+      expect(c.has('k')).toBe(false);
+    });
+  });
 });

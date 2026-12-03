@@ -76,6 +76,15 @@ describe('recording files', () => {
     expect(read.map((e) => e.method)).toEqual(['eth_blockNumber', 'eth_call', 'eth_getBalance']);
   });
 
+  it('merge keeps entries from an earlier run, so a partial run cannot shrink a fixture', async () => {
+    const path = join(dir, 'merge.json');
+    await writeRecording(path, entries);
+    const [first] = entries;
+    if (!first) throw new Error('no entries');
+    await writeRecording(path, [first], { merge: true });
+    expect(await readRecording(path)).toHaveLength(entries.length);
+  });
+
   it('fails with a re-record hint when the file is missing', async () => {
     await expect(readRecording(join(dir, 'nope.json'))).rejects.toThrow(
       /Record with: RECORD=1 pnpm test:fork \(runs test files serially to stay under provider rate limits\)/,

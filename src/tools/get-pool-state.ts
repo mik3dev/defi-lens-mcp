@@ -93,7 +93,12 @@ export interface PoolStateData {
   liquidity: string;
   price0In1: string;
   price1In0: string;
-  reserves: { amount0: Amount; amount1: Amount; usd0: number | null; usd1: number | null };
+  reserves: {
+    amount0: Amount;
+    amount1: Amount;
+    usd0: number | null;
+    usd1: number | null;
+  };
   tvlUsd: number | null;
 }
 
@@ -168,12 +173,16 @@ function toData(state: PoolState, price0: Price | null, price1: Price | null): P
 export async function getPoolState(
   ctx: AppContext,
   input: PoolStateInput,
+  signal?: AbortSignal,
 ): Promise<ToolOutput<PoolStateData>> {
   const sel = parseInput(input);
   const chain: ChainId = sel.chain;
   const block = await pinBlock(ctx, chain);
+  signal?.throwIfAborted();
   const pool = await resolvePool(ctx, chain, sel, block);
+  signal?.throwIfAborted();
   const state = await readPoolState(ctx, chain, pool, block);
+  signal?.throwIfAborted();
   const { token0, token1 } = state;
   const prices = await getUsdPrices(ctx, chain, [token0.address, token1.address], block);
   const symbols = new Map([
@@ -202,6 +211,6 @@ export function register(server: McpServer, ctx: AppContext): void {
       outputSchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    (args) => runTool(ctx, TOOL_NAME, args.chain, () => getPoolState(ctx, args)),
+    (args) => runTool(ctx, TOOL_NAME, args.chain, (signal) => getPoolState(ctx, args, signal)),
   );
 }

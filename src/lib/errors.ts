@@ -1,4 +1,5 @@
 import { BaseError, HttpRequestError, RpcRequestError, TimeoutError } from 'viem';
+import { UNSAFE } from './sanitize.js';
 
 export type ErrorCode =
   | 'INVALID_INPUT'
@@ -34,11 +35,19 @@ function isRetryableHttp(status: number | undefined): boolean {
   return status === undefined || status === 429 || status >= 500;
 }
 
-const MAX_UPSTREAM_MESSAGE = 200;
+// Generous memory bound only; the client-facing cap is applied by clientMessage, after redaction.
+const MAX_STORED_MESSAGE = 4000;
+const MAX_CLIENT_MESSAGE = 200;
 
-// Upstream text is untrusted: drop control characters and cap the length. Secret redaction happens in runTool.
+// Upstream text is untrusted: drop control characters. Redaction and the length cap happen at
+// output (clientMessage), so a cut can never leave part of a secret behind.
 function cleanUpstreamMessage(text: string): string {
-  return text.replace(/\p{C}/gu, '').slice(0, MAX_UPSTREAM_MESSAGE);
+  return Array.from(text.replace(UNSAFE, '')).slice(0, MAX_STORED_MESSAGE).join('');
+}
+
+/** Message for a client: secrets redacted first, then capped by code points. */
+export function clientMessage(message: string, secrets: string[]): string {
+  return Array.from(redact(message, secrets)).slice(0, MAX_CLIENT_MESSAGE).join('');
 }
 
 function fromViem(e: BaseError): AppError {
@@ -65,7 +74,7 @@ function fromViem(e: BaseError): AppError {
   });
 }
 
-/** Maps any thrown value to an AppError whose message is safe to return to clients. */
+/** Maps any thrown value to an AppError; pass its message through clientMessage before returning it. */
 export function toAppError(e: unknown): AppError {
   if (e instanceof AppError) return e;
   if (e instanceof BaseError) return fromViem(e);

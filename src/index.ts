@@ -1,15 +1,10 @@
 #!/usr/bin/env node
-import { createRequire } from 'node:module';
 import { type Config, ConfigError, loadConfig } from './config.js';
 import { createContext } from './context.js';
 import { redact } from './lib/errors.js';
+import { readVersion } from './lib/version.js';
 import { startHttp } from './transports/http.js';
 import { startStdio } from './transports/stdio.js';
-
-function readVersion(): string {
-  const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
-  return pkg.version;
-}
 
 let config: Config | undefined;
 

@@ -18,8 +18,21 @@ describe('createLogger', () => {
     const lines = text().trim().split('\n');
     expect(lines).toHaveLength(1);
     const rec = JSON.parse(lines[0] as string);
-    expect(rec).toMatchObject({ level: 'info', msg: 'hello', a: '1' });
+    expect(rec).toMatchObject({ level: 'info', msg: 'hello', a: 1 });
     expect(new Date(rec.time).toISOString()).toBe(rec.time);
+  });
+  it('keeps numbers and booleans typed and stringifies the rest', () => {
+    const { out, text } = capture();
+    createLogger('info', [], out).info('typed', { n: 589, ok: false, id: 5n, obj: { a: 1 } });
+    expect(JSON.parse(text())).toMatchObject({ n: 589, ok: false, id: '5', obj: '{"a":1}' });
+  });
+  it('logs an Error field as redacted name and message only, never the stack', () => {
+    const { out, text } = capture();
+    const error = new TypeError('failed https://h/v2/SECRET');
+    createLogger('info', ['SECRET'], out).info('boom', { error });
+    const rec = JSON.parse(text());
+    expect(rec.error).toEqual({ name: 'TypeError', message: 'failed https://h/v2/[REDACTED]' });
+    expect(text()).not.toContain('at ');
   });
   it('drops messages below level', () => {
     const { out, text } = capture();
