@@ -42,6 +42,20 @@ describe('loadConfig', () => {
     expect(c.rpcUrls.ethereum).toBe('https://eth-mainnet.g.alchemy.com/v2/k');
   });
 
+  it('registers long path segments and query values of explicit RPC URLs as secrets', () => {
+    const c = loadConfig({
+      RPC_URL_ETHEREUM:
+        'https://rpc.example/v2/PATHSECRET0123456789?apikey=QUERYSECRET0123456789&x=short',
+      RPC_URL_BASE: 'https://user:pw@base.example/rpc',
+    });
+    expect(c.secrets).toEqual(
+      expect.arrayContaining(['PATHSECRET0123456789', 'QUERYSECRET0123456789', 'pw']),
+    );
+    expect(c.secrets).not.toContain('v2');
+    expect(c.secrets).not.toContain('short');
+    expect(c.secrets).not.toContain('');
+  });
+
   it('treats empty strings as unset', () => {
     const c = loadConfig({ ...base, ALCHEMY_API_KEY: '', PORT: '', CACHE_TTL_SECONDS: '' });
     expect(c.alchemyApiKey).toBeUndefined();

@@ -99,6 +99,35 @@ function parseEnv(env: Record<string, string | undefined>): Env {
   throw new ConfigError(`Invalid configuration for: ${names.join(', ')}`);
 }
 
+const MIN_URL_SECRET_LENGTH = 16;
+
+/**
+ * Secret-looking parts of an explicit RPC URL: userinfo, long path segments and long query values
+ * (provider keys), so a provider that echoes only the key part is still redacted.
+ */
+function urlSecretParts(raw: string): string[] {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return [];
+  }
+  const parts = [
+    url.username,
+    url.password,
+    ...url.pathname.split('/'),
+    ...[...url.searchParams.values()],
+  ];
+  const decoded = parts.flatMap((p) => {
+    try {
+      return [p, decodeURIComponent(p)];
+    } catch {
+      return [p];
+    }
+  });
+  return decoded.filter((p) => p.length >= MIN_URL_SECRET_LENGTH || p === url.password);
+}
+
 function explicitRpcUrl(env: Env, chain: ChainId): string | undefined {
   switch (chain) {
     case 'ethereum':
@@ -110,6 +139,10 @@ function explicitRpcUrl(env: Env, chain: ChainId): string | undefined {
     case 'polygon':
       return env.RPC_URL_POLYGON;
   }
+}
+
+function explicitRpcUrls(env: Env): string[] {
+  return CHAIN_IDS.flatMap((chain) => explicitRpcUrl(env, chain) ?? []);
 }
 
 function resolveRpcUrls(env: Env): Partial<Record<ChainId, string>> {
@@ -157,6 +190,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     tenderly?.accessKey,
     parsed.ETHERSCAN_API_KEY,
     ...Object.values(rpcUrls),
+    ...explicitRpcUrls(parsed).flatMap(urlSecretParts),
   ].filter((s): s is string => Boolean(s));
 
   return {
