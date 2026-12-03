@@ -19,13 +19,13 @@ Balances, token metadata, Aave v3 and Uniswap v3 state, Chainlink prices, and ev
 
 ### What comes from third parties
 
-| Service | Used for | Sent to it |
-|---------|----------|------------|
-| Alchemy (indexer APIs and RPC) | Token discovery, wallet transfer history, default RPC | Queried wallet and contract addresses, chain, your API key |
-| Sourcify | Verified contract ABIs | Chain ID and contract address |
-| Etherscan (optional, needs `ETHERSCAN_API_KEY`) | Fallback verified ABIs | Chain ID, contract address, your API key |
-| Signature database (Sourcify 4byte) | Function signatures by selector | The 4-byte selector only |
-| Tenderly (optional, `SIMULATION_BACKEND=tenderly`) | Transaction simulation | See below |
+| Service                                            | Used for                                              | Sent to it                                                 |
+| -------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Alchemy (indexer APIs and RPC)                     | Token discovery, wallet transfer history, default RPC | Queried wallet and contract addresses, chain, your API key |
+| Sourcify                                           | Verified contract ABIs                                | Chain ID and contract address                              |
+| Etherscan (optional, needs `ETHERSCAN_API_KEY`)    | Fallback verified ABIs                                | Chain ID, contract address, your API key                   |
+| Signature database (Sourcify 4byte)                | Function signatures by selector                       | The 4-byte selector only                                   |
+| Tenderly (optional, `SIMULATION_BACKEND=tenderly`) | Transaction simulation                                | See below                                                  |
 
 Only these fixed hosts and your configured RPC URLs are contacted. No tool input is ever used as a URL or host, and redirects from the fixed hosts are refused.
 

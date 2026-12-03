@@ -1,5 +1,6 @@
 import type { Address } from 'viem';
 import { describe, expect, it } from 'vitest';
+import { AppError } from '../../../src/lib/errors.js';
 import type { AaveMarket } from '../../../src/protocols/aave/market.js';
 import {
   type AavePosition,
@@ -7,7 +8,6 @@ import {
   type AaveSummary,
   parseHealthFactor,
 } from '../../../src/protocols/aave/positions.js';
-import { AppError } from '../../../src/lib/errors.js';
 import {
   aaveWarnings,
   getAavePositions,
