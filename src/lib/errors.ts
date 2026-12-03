@@ -1,4 +1,5 @@
 import { BaseError, HttpRequestError, RpcRequestError, TimeoutError } from 'viem';
+import { UNSAFE } from './sanitize.js';
 
 export type ErrorCode =
   | 'INVALID_INPUT'
@@ -41,7 +42,7 @@ const MAX_CLIENT_MESSAGE = 200;
 // Upstream text is untrusted: drop control characters. Redaction and the length cap happen at
 // output (clientMessage), so a cut can never leave part of a secret behind.
 function cleanUpstreamMessage(text: string): string {
-  return Array.from(text.replace(/\p{C}/gu, '')).slice(0, MAX_STORED_MESSAGE).join('');
+  return Array.from(text.replace(UNSAFE, '')).slice(0, MAX_STORED_MESSAGE).join('');
 }
 
 /** Message for a client: secrets redacted first, then capped by code points. */

@@ -38,6 +38,10 @@ describe('toAppError', () => {
     const wrapped = new BaseError('wrapper', { cause: new TimeoutError({ body, url }) });
     expect(toAppError(wrapped)).toMatchObject({ code: 'UPSTREAM_TIMEOUT' });
   });
+  it('strips line and paragraph separators from upstream text', () => {
+    const e = toAppError(new BaseError('line\u2028one\u2029two\u0000end'));
+    expect(e.message).toBe('lineonetwoend');
+  });
   it('maps HTTP 429 as retryable', () => {
     expect(toAppError(new HttpRequestError({ url, status: 429 }))).toMatchObject({
       code: 'UPSTREAM_ERROR',
