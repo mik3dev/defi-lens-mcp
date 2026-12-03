@@ -79,6 +79,44 @@ describe('http app', () => {
     });
   });
 
+  it.each([
+    'text/plain',
+    'application/foo+json',
+    'application/json-seq',
+    'application/x-www-form-urlencoded',
+  ])('rejects a batch sent as %s before it can reach the handler', async (type) => {
+    const port = await start();
+    const batch = JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'tools/list' }]);
+    const reply = await raw(port, {
+      headers: { ...auth, 'content-type': type, accept: 'application/json, text/event-stream' },
+      body: batch,
+    });
+    expect(reply.status).toBe(415);
+    expect(reply.body).not.toContain('"result"');
+  });
+
+  it('rejects a POST with no Content-Type', async () => {
+    const port = await start();
+    const { 'content-type': _omit, ...noType } = auth;
+    const reply = await raw(port, { headers: noType, body: '[]' });
+    expect(reply.status).toBe(415);
+  });
+
+  it('still rejects a batch when the charset is given', async () => {
+    const port = await start();
+    const reply = await raw(port, {
+      headers: { ...auth, 'content-type': 'application/json; charset=utf-8' },
+      body: '[{"jsonrpc":"2.0","id":1,"method":"tools/list"}]',
+    });
+    expect(reply.status).toBe(400);
+  });
+
+  it.each(['"x"', '1', 'null', 'true'])('rejects the non-object JSON body %s', async (body) => {
+    const port = await start();
+    const reply = await raw(port, { headers: auth, body });
+    expect(reply.status).toBe(400);
+  });
+
   it('enforces RATE_LIMIT_RPM per token on /mcp but not on /healthz', async () => {
     const port = await start({ rateLimitRpm: 2 });
     const get = () => raw(port, { method: 'GET', headers: auth });

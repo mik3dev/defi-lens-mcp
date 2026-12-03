@@ -45,12 +45,31 @@ function methodNotAllowed(_req: express.Request, res: express.Response): void {
 }
 
 /**
- * A JSON-RPC batch runs up to 100 calls in one HTTP request, which would multiply the per-token
- * budget. MCP no longer defines batching, so arrays are refused after the body is parsed.
+ * express.json only parses application/json; for any other type req.body stays undefined and the
+ * SDK transport could parse the raw body itself. Refuse such POSTs up front (fail closed).
  */
-const rejectBatch: express.RequestHandler = (req, res, next) => {
-  if (Array.isArray(req.body)) {
-    res.status(400).json(jsonRpcError(-32600, 'Batch requests are not supported'));
+const requireJsonContentType: express.RequestHandler = (req, res, next) => {
+  if (req.method === 'POST' && !req.is('application/json')) {
+    res.status(415).json(jsonRpcError(-32600, 'Content-Type must be application/json'));
+    return;
+  }
+  next();
+};
+
+/**
+ * A JSON-RPC batch runs up to 100 calls in one HTTP request, which would multiply the per-token
+ * budget. MCP no longer defines batching, so only a single JSON object is accepted: arrays,
+ * scalars and a missing body are refused.
+ */
+const requireSingleMessage: express.RequestHandler = (req, res, next) => {
+  const body: unknown = req.body;
+  if (req.method === 'POST' && (typeof body !== 'object' || body === null || Array.isArray(body))) {
+    const batch = Array.isArray(body);
+    res
+      .status(400)
+      .json(
+        jsonRpcError(-32600, batch ? 'Batch requests are not supported' : 'Invalid request body'),
+      );
     return;
   }
   next();
@@ -131,8 +150,9 @@ export function createHttpApp(ctx: AppContext): express.Express {
     authFailureLimit(),
     bearerAuth(ctx.config.authTokens),
     tokenRateLimit(ctx.config.rateLimitRpm),
+    requireJsonContentType,
     express.json({ limit: BODY_LIMIT }),
-    rejectBatch,
+    requireSingleMessage,
   );
   app.post('/mcp', handlePost(ctx, readVersion()));
   app.get('/mcp', methodNotAllowed);
