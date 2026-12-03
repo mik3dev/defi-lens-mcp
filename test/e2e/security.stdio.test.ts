@@ -118,6 +118,11 @@ describe('stdio security: hostile token symbols', () => {
       expect(Array.from(token.symbol).length).toBeLessThanOrEqual(32);
       expect(token.symbol.length).toBeGreaterThan(0);
     }
+    // A fallback symbol must not pass: both tokens' symbols were read and sanitized.
+    const symbolOf = (address: Address) =>
+      balances.find((b) => b.token.address.toLowerCase() === address)?.token.symbol;
+    expect(symbolOf(LONG)).toBe('A'.repeat(32));
+    expect(symbolOf(HOSTILE)).toContain('USD');
     const text = JSON.stringify(result.content);
     // JSON text escapes control characters, so a raw one can only come from an unsanitized field.
     expect(text).not.toMatch(/[\p{C}\p{Zl}\p{Zp}]/u);

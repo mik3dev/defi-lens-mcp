@@ -105,6 +105,7 @@ describe('readPositions scan', () => {
     const result = await read(ctx, { includeClosed: false, maxPositions: 10 });
     expect(POSITION_SCAN_CAP).toBe(200);
     expect(indices).toHaveLength(200);
+    expect(new Set(indices).size).toBe(200);
     // Chunks run concurrently behind the upstream limiter, so arrival order is not issue order.
     const sorted = [...indices].sort((a, b) => (a < b ? -1 : 1));
     expect(sorted[0]).toBe(4_800n);

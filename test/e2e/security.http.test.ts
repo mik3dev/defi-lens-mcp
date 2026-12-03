@@ -94,13 +94,13 @@ describe('http security', () => {
     }
   });
 
-  it('binds to 127.0.0.1 unless HOST is set', async () => {
+  it('binds to 127.0.0.1 unless HOST is set', async (t) => {
     expect(config.host).toBe('127.0.0.1');
     expect(loadConfig({ ...ENV, HOST: '0.0.0.0' }).host).toBe('0.0.0.0');
     const external = Object.values(networkInterfaces())
       .flatMap((list) => list ?? [])
       .find((i) => i.family === 'IPv4' && !i.internal);
-    if (!external) return; // no non-loopback interface to probe on this machine
+    if (!external) return t.skip('no non-loopback interface to probe on this machine');
     await expect(raw(http.port, { host: external.address })).rejects.toMatchObject({
       code: 'ECONNREFUSED',
     });
