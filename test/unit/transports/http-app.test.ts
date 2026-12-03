@@ -61,6 +61,24 @@ describe('http app', () => {
 
   const auth = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
 
+  it('rejects a JSON-RPC batch so every call counts against the rate limit', async () => {
+    const port = await start();
+    const batch = [
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    ];
+    const reply = await raw(port, {
+      headers: { ...auth, accept: 'application/json, text/event-stream' },
+      body: JSON.stringify(batch),
+    });
+    expect(reply.status).toBe(400);
+    expect(JSON.parse(reply.body)).toEqual({
+      jsonrpc: '2.0',
+      error: { code: -32600, message: 'Batch requests are not supported' },
+      id: null,
+    });
+  });
+
   it('enforces RATE_LIMIT_RPM per token on /mcp but not on /healthz', async () => {
     const port = await start({ rateLimitRpm: 2 });
     const get = () => raw(port, { method: 'GET', headers: auth });

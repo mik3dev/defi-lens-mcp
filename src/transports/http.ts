@@ -44,6 +44,18 @@ function methodNotAllowed(_req: express.Request, res: express.Response): void {
   res.status(405).set('Allow', 'POST').json(jsonRpcError(-32000, 'Method not allowed'));
 }
 
+/**
+ * A JSON-RPC batch runs up to 100 calls in one HTTP request, which would multiply the per-token
+ * budget. MCP no longer defines batching, so arrays are refused after the body is parsed.
+ */
+const rejectBatch: express.RequestHandler = (req, res, next) => {
+  if (Array.isArray(req.body)) {
+    res.status(400).json(jsonRpcError(-32600, 'Batch requests are not supported'));
+    return;
+  }
+  next();
+};
+
 function handlePost(ctx: AppContext, version: string): express.RequestHandler {
   return async (req, res) => {
     const server = buildServer(ctx, version);
@@ -120,6 +132,7 @@ export function createHttpApp(ctx: AppContext): express.Express {
     bearerAuth(ctx.config.authTokens),
     tokenRateLimit(ctx.config.rateLimitRpm),
     express.json({ limit: BODY_LIMIT }),
+    rejectBatch,
   );
   app.post('/mcp', handlePost(ctx, readVersion()));
   app.get('/mcp', methodNotAllowed);
