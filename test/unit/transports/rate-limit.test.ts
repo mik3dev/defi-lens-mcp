@@ -114,3 +114,63 @@ describe('authFailureLimit under concurrency', () => {
     }
   });
 });
+
+describe('authFailureLimit bounds and keying', () => {
+  const LIMIT = 20;
+
+  function drive(mw: express.RequestHandler, ip: string, status: number): number {
+    let sent = 0;
+    const finish: (() => void)[] = [];
+    const res = {
+      statusCode: status,
+      on: (_e: string, cb: () => void) => finish.push(cb),
+      status(code: number) {
+        sent = code;
+        return res;
+      },
+      set: () => res,
+      json: () => res,
+    };
+    let passed = false;
+    mw({ ip } as express.Request, res as unknown as express.Response, () => {
+      passed = true;
+    });
+    if (passed) {
+      sent = status;
+      for (const cb of finish) cb();
+    }
+    return sent;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shares one budget across IPv6 addresses in the same /56', () => {
+    const mw = authFailureLimit();
+    for (let i = 0; i < LIMIT; i++) expect(drive(mw, `2001:db8:abcd:12::${i + 1}`, 401)).toBe(401);
+    expect(drive(mw, '2001:db8:abcd:34::1', 200)).toBe(429);
+    expect(drive(mw, '2001:db8:abcd:ff00::1', 200)).toBe(200);
+  });
+
+  it('caps the table and evicts the oldest entry instead of growing', () => {
+    const mw = authFailureLimit({ maxEntries: 3 });
+    for (let i = 0; i < LIMIT; i++) drive(mw, '10.0.0.1', 401);
+    expect(drive(mw, '10.0.0.1', 200)).toBe(429);
+    for (const ip of ['10.0.0.2', '10.0.0.3', '10.0.0.4']) drive(mw, ip, 401);
+    expect(drive(mw, '10.0.0.1', 200)).toBe(200); // evicted
+  });
+
+  it('sweeps expired entries at most once per window, not on every failure', () => {
+    const onSweep = vi.fn();
+    const mw = authFailureLimit({ maxEntries: 3, onSweep });
+    for (let i = 0; i < 50; i++) drive(mw, `10.1.0.${i}`, 401);
+    expect(onSweep).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(WINDOW_MS);
+    for (let i = 0; i < 50; i++) drive(mw, `10.2.0.${i}`, 401);
+    expect(onSweep).toHaveBeenCalledTimes(2);
+  });
+});
