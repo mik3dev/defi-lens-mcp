@@ -1,0 +1,31 @@
+title = "defi-lens-mcp gitleaks config"
+
+[extend]
+useDefault = true
+
+# Narrow allowlists only: no rule is disabled. Each entry targets one rule.
+
+[[allowlists]]
+description = "0x-prefixed or bare hex of exactly 20 or 32 bytes: EVM addresses, hashes, storage slots and pool ids that generic-api-key mistakes for keys"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''^(0x)?[0-9a-fA-F]{40}$''',
+  '''^(0x)?[0-9a-fA-F]{64}$''',
+]
+
+[[allowlists]]
+description = "Deliberately fake secrets that the redaction tests feed through the code"
+targetRules = ["generic-api-key"]
+condition = "OR"
+paths = [
+  '''^test/unit/security/secrets\.test\.ts$''',
+  '''^test/unit/lib/errors\.test\.ts$''',
+  '''^test/e2e/security\.stdio\.test\.ts$''',
+  '''^test/contract/simulation-tenderly\.test\.ts$''',
+]
+
+[[allowlists]]
+description = "Placeholder bearer value in a recorded curl transcript"
+targetRules = ["curl-auth-header"]
+paths = ['''^docs/validation/phase-0/http-curl\.txt$''']
