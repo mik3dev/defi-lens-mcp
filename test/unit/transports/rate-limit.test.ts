@@ -2,7 +2,11 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bearerAuth } from '../../../src/transports/http.js';
-import { authFailureLimit, tokenRateLimit } from '../../../src/transports/rate-limit.js';
+import {
+  type AuthFailureLimiter,
+  authFailureLimit,
+  tokenRateLimit,
+} from '../../../src/transports/rate-limit.js';
 
 const RPM = 5;
 const TOKEN_A = 'token-a-0123456789-0123456789-0123';
@@ -14,7 +18,13 @@ function buildApp(): express.Express {
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  app.use('/mcp', authFailureLimit(), bearerAuth([TOKEN_A, TOKEN_B]), tokenRateLimit(RPM));
+  const failures = authFailureLimit();
+  app.use(
+    '/mcp',
+    failures.guard,
+    bearerAuth([TOKEN_A, TOKEN_B], failures.recordFailure),
+    tokenRateLimit(RPM),
+  );
   app.post('/mcp', (_req, res) => {
     res.json({ ok: true });
   });
@@ -94,7 +104,8 @@ describe('rate limiting', () => {
 describe('authFailureLimit under concurrency', () => {
   it('does not count in-flight authenticated requests', async () => {
     const app = express();
-    app.use('/mcp', authFailureLimit(), bearerAuth([TOKEN_A]));
+    const failures = authFailureLimit();
+    app.use('/mcp', failures.guard, bearerAuth([TOKEN_A], failures.recordFailure));
     app.post('/mcp', (_req, res) => {
       setTimeout(() => res.json({ ok: true }), 100);
     });
@@ -115,15 +126,48 @@ describe('authFailureLimit under concurrency', () => {
   });
 });
 
+describe('authFailureLimit burst', () => {
+  it('lets exactly 20 concurrent wrong-token requests through as 401, then 429', async () => {
+    const app = express();
+    // Slow response writes keep every request in flight until all 50 have passed the guard.
+    app.use((_req, res, next) => {
+      const end = res.end.bind(res) as (...args: unknown[]) => express.Response;
+      res.end = ((...args: unknown[]) => {
+        setTimeout(() => end(...args), 150);
+        return res;
+      }) as typeof res.end;
+      next();
+    });
+    const failures = authFailureLimit();
+    app.use('/mcp', failures.guard, bearerAuth([TOKEN_A], failures.recordFailure));
+    app.post('/mcp', (_req, res) => {
+      res.json({ ok: true });
+    });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 50 }, (_, i) =>
+          fetch(url, { method: 'POST', headers: { authorization: `Bearer wrong-${i}` } }),
+        ),
+      );
+      const statuses = results.map((r) => r.status);
+      expect(statuses.filter((s) => s === 401)).toHaveLength(20);
+      expect(statuses.filter((s) => s === 429)).toHaveLength(30);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
+
 describe('authFailureLimit bounds and keying', () => {
   const LIMIT = 20;
 
-  function drive(mw: express.RequestHandler, ip: string, status: number): number {
+  function drive(limiter: AuthFailureLimiter, ip: string, status: number): number {
     let sent = 0;
-    const finish: (() => void)[] = [];
     const res = {
-      statusCode: status,
-      on: (_e: string, cb: () => void) => finish.push(cb),
       status(code: number) {
         sent = code;
         return res;
@@ -131,13 +175,14 @@ describe('authFailureLimit bounds and keying', () => {
       set: () => res,
       json: () => res,
     };
+    const req = { ip } as express.Request;
     let passed = false;
-    mw({ ip } as express.Request, res as unknown as express.Response, () => {
+    limiter.guard(req, res as unknown as express.Response, () => {
       passed = true;
     });
     if (passed) {
       sent = status;
-      for (const cb of finish) cb();
+      if (status === 401) limiter.recordFailure(req);
     }
     return sent;
   }
