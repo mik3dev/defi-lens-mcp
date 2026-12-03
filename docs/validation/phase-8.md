@@ -1,7 +1,7 @@
 # Phase 8 validation — documentation and release
 
 - Date: 2026-12-03
-- Commit: gated at `1d457fc` (branch `phase-8-release`; `src/` is identical to `793327b` and to the final-review fix wave `b1b6ee4` in every commit of the gate). Commits made by the gate: `26e65cb` (`test: re-record fixtures at the phase 8 gate`), `1d457fc` (`docs: fix the Claude Code stdio add command`, found by check 4); this record is the commit after `1d457fc`. The final whole-branch review and its fix wave ran before the gate (as in phases 3–7), so every command and check below ran once, on final code
+- Commit: gated at `1d457fc` (branch `phase-8-release`; `src/` is identical to `793327b` and to the final-review fix wave `b1b6ee4` in every commit of the gate). Commits made by the gate: `26e65cb` (`test: re-record fixtures at the phase 8 gate`), `1d457fc` (`docs: fix the Claude Code stdio add command`, found by check 4); this record is the commit after `1d457fc`. Post-gate changes (`e3903be`, `f4f36dd`) are listed under Post-gate changes The final whole-branch review and its fix wave ran before the gate (as in phases 3–7), so every command and check below ran once, on final code
 - RPC provider and tier: Alchemy free tier, all four chains (`RPC_URL_*`, `ALCHEMY_API_KEY`); `rpc` simulation backend for the manual checks, Tenderly Free in the live suite only. The clean-machine checks used only `ALCHEMY_API_KEY`
 - Pinned blocks (`test/fixtures/blocks.ts`, unchanged since phase 0): ethereum `26499763`, base `62611111`, arbitrum `527782324`, polygon `98004500`
 
@@ -98,6 +98,15 @@ Remaining minors from phase 8 (all "stay deferred" in the reviewers' triage), on
 - The `ci.yml` verify job's checkout token is read-only; the release jobs set `persist-credentials: false`.
 - Re-running a release after a partial failure fails at `npm publish` for the version already published: re-run failed jobs only.
 - Declined to judge by the final review, recorded for the owner: the `NPM_TOKEN` type (an OTP error on publish means it is not an automation token), the exact tags behind the SHA pins of `docker/build-push-action` and `pnpm/action-setup`, and the rendering of the README's relative links on npmjs.com.
+
+## Post-gate changes
+
+After the gate (run at `cb71c19`) the owner asked to fix the auth-failure limiter burst race (phase 7 open item):
+
+- `e3903be` `fix: count auth failures when auth rejects, closing the burst race`: each 401 is counted synchronously at the auth decision (`bearerAuth` calls `onFailure` before replying). Test: 50 concurrent wrong tokens give exactly 20 x 401 + 30 x 429; it failed first with 50 x 401.
+- `f4f36dd` `test: lock auth-failure counting in the HTTP app wiring`: `createHttpApp` test, 21 sequential wrong-token POSTs give 20 x 401 then 429 with `Retry-After`. It fails if the `onFailure` callback is dropped from the `createHttpApp` wiring, and passes with it.
+
+Re-run after `f4f36dd`: `pnpm lint` pass (200 files, same five info diagnostics), `pnpm typecheck` pass, `pnpm build` pass, `pnpm coverage` pass: 75 test files passed, 2 skipped; 1008 tests passed, 8 skipped; statements 97.44 %, branches 92.85 %, functions 99.17 %, lines 98.6 %. The fork and live suites were not re-run: the `src/` change is transport-only and the recorded fixtures are unaffected.
 
 ## Release runbook and owner actions (no code)
 
