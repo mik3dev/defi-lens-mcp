@@ -1,20 +1,15 @@
 import {
   type Address,
-  BaseError,
-  ContractFunctionRevertedError,
   decodeAbiParameters,
   decodeFunctionResult,
-  ExecutionRevertedError,
   encodeFunctionData,
   type Hex,
-  HttpRequestError,
   type PublicClient,
-  RpcRequestError,
-  TimeoutError,
 } from 'viem';
 import type { ChainId } from '../../chains.js';
 import type { PinnedBlock } from '../../lib/blocks.js';
 import { AppError, toAppError } from '../../lib/errors.js';
+import { isExecutionRevert } from '../../lib/multicall.js';
 import { positionManagerAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
 
@@ -31,24 +26,6 @@ interface CollectTarget {
   chain: ChainId;
   owner: Address;
   block: PinnedBlock;
-}
-
-const isTransportFailure = (e: unknown): boolean =>
-  e instanceof TimeoutError ||
-  e instanceof HttpRequestError ||
-  (e instanceof RpcRequestError && e.status !== undefined);
-
-const isRevert = (e: unknown): boolean =>
-  e instanceof ExecutionRevertedError || e instanceof ContractFunctionRevertedError;
-
-/**
- * True when an eth_call failed because its execution reverted (viem maps JSON-RPC code 3 and
- * "execution reverted" answers to ExecutionRevertedError), not because the request failed: a
- * timeout, HTTP error or non-2xx JSON-RPC answer anywhere in the cause chain is a transport failure.
- */
-export function isExecutionRevert(e: unknown): boolean {
-  if (!(e instanceof BaseError)) return false;
-  return e.walk(isTransportFailure) === null && e.walk(isRevert) !== null;
 }
 
 function unreadable(chain: ChainId): AppError {

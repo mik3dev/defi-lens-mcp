@@ -10,10 +10,15 @@ import { type ChainId, getClient } from '../../chains.js';
 import type { AppContext } from '../../context.js';
 import type { PinnedBlock } from '../../lib/blocks.js';
 import { AppError, toAppError } from '../../lib/errors.js';
-import { isBigint, isString, type Outcome, success } from '../../lib/multicall.js';
+import {
+  isBigint,
+  isExecutionRevert,
+  isString,
+  type Outcome,
+  success,
+} from '../../lib/multicall.js';
 import { quoterV2Abi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
-import { isExecutionRevert } from './collects.js';
 import { getSqrtRatioAtTick, MAX_TICK, MIN_TICK } from './math.js';
 import { encodePath, type PoolKey, poolKey, poolKeyId, type SwapPath } from './paths.js';
 import { isSlot0 } from './pool.js';
