@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The container image is now also built for `linux/arm64` (Apple Silicon, ARM servers); 0.1.0 was published for `linux/amd64` only, so a plain `docker pull` failed on arm64 hosts.
+
 ## [0.1.0] - 2026-12-06
 
 First release.
