@@ -168,16 +168,20 @@ describe('upstream slots and timeouts (phase 7 findings 1, 2, 4)', () => {
 
   it('a shared cache fetch survives the abort of the call that started it', async () => {
     let releaseBlocker = (): void => undefined;
+    let blockerArrived = (): void => undefined;
+    const arrived = new Promise<void>((r) => (blockerArrived = r));
     const ep = await serve(async (req) => {
       if ((req as { method?: string }).method === 'eth_chainId') {
-        await new Promise<void>((r) => (releaseBlocker = r));
+        const held = new Promise<void>((r) => (releaseBlocker = r));
+        blockerArrived();
+        await held;
       }
       return { result: '0x10' };
     });
     const ctx = testContext({ ethereum: ep.rpcUrl }, { maxUpstreamConcurrency: 1 });
     const client = getClient(ctx, 'ethereum');
     const blocker = client.request({ method: 'eth_chainId' }); // holds the only slot
-    await sleep(10);
+    await arrived; // a fixed sleep raced the request under full-suite load
     const shared = () =>
       ctx.cache.wrap('shared:block', 60_000, () => client.request({ method: 'eth_blockNumber' }));
     const creator = new AbortController();
