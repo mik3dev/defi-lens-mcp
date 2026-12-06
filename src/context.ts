@@ -1,10 +1,12 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { createPublicClient, http, type PublicClient } from 'viem';
+import { createPublicClient, http, type PublicClient, TimeoutError } from 'viem';
 import { alchemyUrl, CHAIN_IDS, CHAINS, type ChainId } from './chains.js';
 import type { Config } from './config.js';
 import { TtlCache } from './lib/cache.js';
-import { createLimiter } from './lib/limiter.js';
+import { createLimiter, type Limiter } from './lib/limiter.js';
 import { createLogger, type Logger } from './lib/logger.js';
+import { requestScope } from './lib/scope.js';
+
+export { requestScope };
 
 export interface AppContext {
   config: Config;
@@ -16,14 +18,7 @@ export interface AppContext {
   limitUpstream: UpstreamLimiter; // the one process-wide limiter behind every client and fetch
 }
 
-export type UpstreamLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
-
-/** Per-tool-call scope; runTool opens it, the RPC transports count every HTTP request into it. */
-export const requestScope = new AsyncLocalStorage<{
-  upstreamRequests: number;
-  /** Aborted when the tool call times out: no new upstream request starts after that. */
-  signal?: AbortSignal;
-}>();
+export type UpstreamLimiter = Limiter;
 
 const CACHE_MAX_ENTRIES = 10_000;
 /** Approximate bytes (serialized length) of cached ABIs; a larger ABI is served but not kept. */
@@ -36,13 +31,75 @@ function countUpstreamRequest(): void {
   if (store) store.upstreamRequests += 1;
 }
 
-/** Runs `base` inside the limiter and refuses to start once the current tool call was aborted. */
-function limitedFetch(limit: UpstreamLimiter, base: () => typeof fetch): typeof fetch {
-  return (input, init) =>
-    limit(async () => {
-      requestScope.getStore()?.signal?.throwIfAborted();
-      return base()(input, init);
-    });
+/**
+ * Keeps the slot (and stops the timer) until the body is read to the end, cancelled or fails: the
+ * request is in flight until then. Without a body, at once.
+ */
+function holdUntilBodyEnd(response: Response, done: () => void): Response {
+  if (!response.body) {
+    done();
+    return response;
+  }
+  const reader = response.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = await reader.read();
+        if (chunk.done) {
+          done();
+          controller.close();
+        } else controller.enqueue(chunk.value);
+      } catch (e) {
+        done();
+        controller.error(e);
+      }
+    },
+    cancel(reason) {
+      done();
+      return reader.cancel(reason);
+    },
+  });
+  const { status, statusText, headers } = response;
+  return new Response(body, { status, statusText, headers });
+}
+
+const anySignal = (signals: Array<AbortSignal | null | undefined>): AbortSignal | undefined => {
+  const live = signals.filter((s): s is AbortSignal => s instanceof AbortSignal);
+  return live.length > 0 ? AbortSignal.any(live) : undefined;
+};
+
+/**
+ * `base` behind the limiter. Waiting for a slot stops when the request or the tool call is aborted
+ * (the waiter leaves the queue), and no request starts once the tool call was aborted. With
+ * `timeoutMs`, the timeout starts once the slot is held, so queueing does not count, and covers the
+ * body; it fails with viem's TimeoutError, which viem retries like its own.
+ */
+function limitedFetch(limit: Limiter, base: () => typeof fetch, timeoutMs?: number): typeof fetch {
+  return async (input, init) => {
+    const scopeSignal = requestScope.getStore()?.signal;
+    const release = await limit.acquire(anySignal([init?.signal, scopeSignal]));
+    const timeout = new AbortController();
+    const timer =
+      timeoutMs === undefined
+        ? undefined
+        : setTimeout(() => {
+            timeout.abort(new TimeoutError({ body: {}, url: String(input) }));
+            release(); // also frees the slot of a body nobody reads
+          }, timeoutMs);
+    const done = (): void => {
+      clearTimeout(timer);
+      release();
+    };
+    try {
+      scopeSignal?.throwIfAborted();
+      const signal = anySignal([init?.signal, timeout.signal]);
+      const response = await base()(input, { ...init, ...(signal && { signal }) });
+      return holdUntilBodyEnd(response, done);
+    } catch (e) {
+      done();
+      throw timeout.signal.aborted ? timeout.signal.reason : e;
+    }
+  };
 }
 
 /**
@@ -53,7 +110,8 @@ function limitedFetch(limit: UpstreamLimiter, base: () => typeof fetch): typeof 
 export function createClient(
   chain: ChainId,
   url: string,
-  limit: UpstreamLimiter = (fn) => fn(),
+  limit: UpstreamLimiter = createLimiter(Number.MAX_SAFE_INTEGER),
+  timeoutMs = RPC_TIMEOUT_MS,
 ): PublicClient {
   return createPublicClient({
     chain: CHAINS[chain].viemChain,
@@ -62,8 +120,8 @@ export function createClient(
     transport: http(url, {
       batch: false,
       retryCount: RPC_RETRY_COUNT,
-      timeout: RPC_TIMEOUT_MS,
-      fetchFn: limitedFetch(limit, () => globalThis.fetch),
+      timeout: 0, // ours, started once a slot is held (limitedFetch); viem's would count the queue
+      fetchFn: limitedFetch(limit, () => globalThis.fetch, timeoutMs),
       onFetchRequest: countUpstreamRequest,
     }),
   }) as PublicClient;

@@ -47,6 +47,53 @@ describe('createLimiter', () => {
       expect(max).toBe(1);
     }
   });
+  // Phase 7 finding 2: an aborted waiter stayed queued and still took a slot later.
+  it('drops a waiter whose signal aborts, which never runs and frees no extra slot', async () => {
+    const limit = createLimiter(1);
+    let releaseFirst = (): void => undefined;
+    const first = limit(() => new Promise<void>((r) => (releaseFirst = r)));
+    const controller = new AbortController();
+    let ran = false;
+    const aborted = limit(async () => {
+      ran = true;
+    }, controller.signal);
+    const third = limit(async () => 3);
+    controller.abort(new Error('gone'));
+    await expect(aborted).rejects.toThrow('gone');
+    releaseFirst();
+    await first;
+    await expect(third).resolves.toBe(3);
+    expect(ran).toBe(false);
+  });
+  it('rejects at once when the signal is already aborted', async () => {
+    const limit = createLimiter(1);
+    await expect(limit(async () => 1, AbortSignal.abort(new Error('late')))).rejects.toThrow(
+      'late',
+    );
+    await expect(limit(async () => 2)).resolves.toBe(2);
+  });
+  it('acquire hands out a slot that is held until its release is called (once)', async () => {
+    const limit = createLimiter(1);
+    const release = await limit.acquire();
+    let ran = false;
+    const queued = limit(async () => {
+      ran = true;
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(ran).toBe(false);
+    release();
+    release(); // a second call must not free another slot
+    await queued;
+    const held = await limit.acquire();
+    let second = false;
+    const next = limit(async () => {
+      second = true;
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(second).toBe(false);
+    held();
+    await next;
+  });
   it('rejects invalid concurrency', () => {
     expect(() => createLimiter(0)).toThrow(RangeError);
   });

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Under load, time spent waiting for an upstream slot no longer counts toward the 15 s RPC timeout, and a request whose tool call was aborted leaves the queue instead of taking a slot later. Calls that queued behind slow requests used to time out and retry.
+- The upstream slot is now held until the response body is read, so `MAX_UPSTREAM_CONCURRENCY` also bounds requests whose bodies are still downloading.
+- A cached value several tool calls wait for (latest block, Aave market, ABIs) is no longer lost when the call that started fetching it times out: the other calls get it.
 - `get_swap_quote`: a quote whose best route runs out of liquidity before swapping all of `amountIn` now carries a `Partial fill` warning, instead of only `High price impact`.
 - `simulate_transaction`: when Sourcify or Etherscan fails to answer and the target reads as unverified, a warning now says `UNVERIFIED_CONTRACT` may be a false alarm. An Etherscan refusal (rate limit, bad key) is no longer cached for 10 minutes as "not verified": Etherscan is skipped for 30 s instead and the lookup counts as failed. Only a definite not-verified answer is cached.
 - `get_aave_positions`: one reverting oracle feed no longer fails the whole call. The other reserves keep their prices, the account summary (health factor included) is returned, and the affected token gets null USD values with the existing "no price" warning.
