@@ -14,6 +14,7 @@ import { isBigint, isString, type Outcome, success } from '../../lib/multicall.j
 import { quoterV2Abi, uniswapV3FactoryAbi, uniswapV3PoolAbi } from './abis.js';
 import { UNISWAP_V3 } from './addresses.js';
 import { isExecutionRevert } from './collects.js';
+import { getSqrtRatioAtTick, MAX_TICK, MIN_TICK } from './math.js';
 import { encodePath, type PoolKey, poolKey, poolKeyId, type SwapPath } from './paths.js';
 import { isSlot0 } from './pool.js';
 
@@ -28,7 +29,14 @@ export interface PathQuote {
   path: SwapPath;
   amountOut: bigint;
   gasEstimate: bigint;
+  /** A hop ran out of liquidity: amountOut is for part of amountIn only. */
+  partialFill: boolean;
 }
+
+/** TickMath bounds; QuoterV2's default price limit is one step inside them. */
+export const MIN_SQRT_RATIO = getSqrtRatioAtTick(MIN_TICK);
+export const MAX_SQRT_RATIO = getSqrtRatioAtTick(MAX_TICK);
+const PRICE_LIMITS = [MIN_SQRT_RATIO + 1n, MAX_SQRT_RATIO - 1n];
 
 /** Paths quoted per multicall. */
 export const QUOTE_CHUNK_SIZE = 10;
@@ -143,8 +151,13 @@ export function prunePaths(paths: SwapPath[], live: Map<string, LivePool>): Swap
   return paths.filter((path) => hopKeys(path).every((hop) => live.has(hop.key)));
 }
 
-const isQuote = (v: unknown): v is readonly [bigint, unknown, unknown, bigint] =>
-  Array.isArray(v) && v.length === 4 && isBigint(v[0]) && isBigint(v[3]);
+const isQuote = (v: unknown): v is readonly [bigint, readonly bigint[], unknown, bigint] =>
+  Array.isArray(v) &&
+  v.length === 4 &&
+  isBigint(v[0]) &&
+  Array.isArray(v[1]) &&
+  v[1].every(isBigint) &&
+  isBigint(v[3]);
 
 const quoteCall = (chain: ChainId, path: SwapPath, amountIn: bigint) => ({
   address: UNISWAP_V3[chain].quoterV2,
@@ -162,7 +175,10 @@ const quoteCall = (chain: ChainId, path: SwapPath, amountIn: bigint) => ({
 function toQuote(path: SwapPath, outcome: Outcome | undefined): PathQuote | null {
   if (outcome?.status === 'failure' && isExecutionRevert(outcome.error)) return null;
   const quote = success(outcome, isQuote);
-  return quote ? { path, amountOut: quote[0], gasEstimate: quote[3] } : null;
+  if (!quote) return null;
+  // A hop that ends at QuoterV2's default price limit could not take all of its input.
+  const partialFill = quote[1].some((after) => PRICE_LIMITS.includes(after));
+  return { path, amountOut: quote[0], gasEstimate: quote[3], partialFill };
 }
 
 /**

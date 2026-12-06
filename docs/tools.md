@@ -507,6 +507,7 @@ Candidate paths are the direct pair at fee tiers 100, 500, 3000 and 10000, plus 
 
 **Warnings**
 
+- `Partial fill: the best route runs out of liquidity before swapping all of amountIn. amountOut is for the part swapped; the full amount cannot be filled at any price on this route.` (a hop of the best route ends at QuoterV2's price limit)
 - `High price impact: <pct>%.` (above 5 %)
 - `<failed> of <routesEvaluated> candidate routes could not be quoted for this amount and were skipped.`
 - `price feed stale: <SYMBOL>`

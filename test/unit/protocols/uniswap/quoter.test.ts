@@ -18,6 +18,8 @@ import {
 import {
   findLivePools,
   type LivePool,
+  MAX_SQRT_RATIO,
+  MIN_SQRT_RATIO,
   midPriceOut,
   priceImpactPct,
   prunePaths,
@@ -252,7 +254,7 @@ describe('findLivePools', () => {
 describe('quotePaths', () => {
   const pathN = (i: number): SwapPath => ({ tokens: [USDC, WETH], fees: [100 + i] });
   const paths = Array.from({ length: 25 }, (_, i) => pathN(i));
-  const quoterResult = (amountOut: bigint, gasEstimate: bigint): Hex =>
+  const quoterResult = (amountOut: bigint, gasEstimate: bigint, after: bigint[] = [1n]): Hex =>
     encodeFunctionResult({
       abi: [
         {
@@ -272,7 +274,7 @@ describe('quotePaths', () => {
         },
       ],
       functionName: 'quoteExactInput',
-      result: [amountOut, [1n], [2], gasEstimate],
+      result: [amountOut, after, after.map(() => 2), gasEstimate],
     });
 
   /** Quoter answering amountOut = fee × amountIn for known paths; unlisted fees revert. */
@@ -295,7 +297,11 @@ describe('quotePaths', () => {
       });
       const [path, amountIn] = args as [Hex, bigint];
       const fee = Number(BigInt(`0x${path.slice(42, 48)}`));
-      return failing.has(fee) ? undefined : quoterResult(BigInt(fee) * amountIn, 90_000n);
+      if (failing.has(fee)) return undefined;
+      // Fee 199 runs out of liquidity: QuoterV2 stops at its default price limit (MIN_SQRT_RATIO + 1).
+      const after =
+        fee === 199 ? [MIN_SQRT_RATIO + 1n] : fee === 198 ? [MAX_SQRT_RATIO - 1n] : [1n];
+      return quoterResult(BigInt(fee) * amountIn, 90_000n, after);
     },
   });
 
@@ -307,6 +313,11 @@ describe('quotePaths', () => {
     return testContext({ ethereum: chain.rpcUrl });
   };
 
+  it('uses the TickMath bounds as price limits (base WETH/USDT stopped at 4295128740, phase 4)', () => {
+    expect(MIN_SQRT_RATIO + 1n).toBe(4295128740n);
+    expect(MAX_SQRT_RATIO).toBe(1461446703485210103287273052203988822378723970342n);
+  });
+
   it('uses chunks of 10', () => {
     expect(QUOTE_CHUNK_SIZE).toBe(10);
   });
@@ -317,7 +328,20 @@ describe('quotePaths', () => {
     expect(chain?.callBlocks).toEqual([BLOCK.number, BLOCK.number, BLOCK.number]);
     expect(failed).toBe(0);
     expect(quotes.map((q) => q.path)).toEqual(paths);
-    expect(quotes[0]).toEqual({ path: paths[0], amountOut: 100_000n, gasEstimate: 90_000n });
+    expect(quotes[0]).toEqual({
+      path: paths[0],
+      amountOut: 100_000n,
+      gasEstimate: 90_000n,
+      partialFill: false,
+    });
+  });
+
+  // Phase 4 finding 1: a quote stopped at the price limit read as a fillable swap.
+  it('marks a quote whose final price sits at the price limit as a partial fill', async () => {
+    const ctx = await start();
+    const limited = [199, 198].map((f): SwapPath => ({ tokens: [USDC, WETH], fees: [f] }));
+    const { quotes } = await quotePaths(ctx, 'ethereum', [...limited, pathN(0)], 1_000n, BLOCK);
+    expect(quotes.map((q) => q.partialFill)).toEqual([true, true, false]);
   });
 
   it('omits the paths that still fail alone, counts them and keeps the input order', async () => {
