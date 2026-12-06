@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Base block time corrected from 2 s to the measured 0.2 s. It sets the default cache lifetime of the latest block and of prices on base, so responses there could lag the chain head by about ten blocks.
+- Aave market addresses (pool, data provider, oracle) are re-read every hour instead of being cached for the life of the process, so a governance change reaches a running server without a restart.
+
 ## [0.1.1] - 2026-12-06
 
 ### Changed

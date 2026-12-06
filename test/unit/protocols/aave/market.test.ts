@@ -1,8 +1,8 @@
 import { type Address, encodeAbiParameters, type Hex, toFunctionSelector } from 'viem';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppError } from '../../../../src/lib/errors.js';
 import { AAVE_V3_ADDRESSES_PROVIDER } from '../../../../src/protocols/aave/addresses.js';
-import { resolveMarket } from '../../../../src/protocols/aave/market.js';
+import { MARKET_TTL_MS, resolveMarket } from '../../../../src/protocols/aave/market.js';
 import { testContext } from '../../../helpers/context.js';
 import { type FakeChain, startFakeChain } from '../../../helpers/fake-chain.js';
 
@@ -24,6 +24,7 @@ const raw = (pool: Address, data: Address, oracle: Address): Record<Hex, Hex> =>
 describe('resolveMarket (fake chain)', () => {
   let chain: FakeChain | undefined;
   afterEach(async () => {
+    vi.useRealTimers();
     await chain?.stop();
   });
 
@@ -67,5 +68,18 @@ describe('resolveMarket (fake chain)', () => {
     });
     contracts[PROVIDER] = { raw: raw(POOL, DATA, ORACLE) };
     expect((await resolveMarket(ctx, 'ethereum', block)).pool).toBe(POOL);
+  });
+
+  // Phase 2 finding 2: a governance oracle change must reach a long-running server without a restart.
+  it('re-reads the market after MARKET_TTL_MS, not before', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const NEW_ORACLE: Address = '0x0000000000000000000000000000000000000a04';
+    const { ctx, contracts } = await setup({ raw: raw(POOL, DATA, ORACLE) });
+    expect((await resolveMarket(ctx, 'ethereum', block)).oracle).toBe(ORACLE);
+    contracts[PROVIDER] = { raw: raw(POOL, DATA, NEW_ORACLE) };
+    vi.advanceTimersByTime(MARKET_TTL_MS - 1);
+    expect((await resolveMarket(ctx, 'ethereum', block)).oracle).toBe(ORACLE);
+    vi.advanceTimersByTime(2);
+    expect((await resolveMarket(ctx, 'ethereum', block)).oracle).toBe(NEW_ORACLE);
   });
 });
