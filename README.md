@@ -34,7 +34,7 @@ The server speaks MCP over stdio by default, so it is normally started by an MCP
 ALCHEMY_API_KEY=<your-alchemy-key> npx -y defi-lens-mcp
 ```
 
-Run directly like this, it prints nothing and waits on stdin for an MCP client; that is normal. To pin a version, use `npx -y defi-lens-mcp@0.1.1`; pinning is recommended in client configs.
+Run directly like this, it prints nothing and waits on stdin for an MCP client; that is normal. To pin a version, use `npx -y defi-lens-mcp@0.1.2`; pinning is recommended in client configs.
 
 To try it without a client, start the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on the server:
 
@@ -49,7 +49,7 @@ Instead of an Alchemy key you can give your own JSON-RPC endpoints (`RPC_URL_ETH
 
 ## Client setup
 
-Each block starts the server with `npx` over stdio; pin the version (`defi-lens-mcp@0.1.1`) to avoid surprise upgrades. Replace `<your-alchemy-key>` with your key; any variable from the [configuration table](#configuration) can be added to `env` the same way.
+Each block starts the server with `npx` over stdio; pin the version (`defi-lens-mcp@0.1.2`) to avoid surprise upgrades. Replace `<your-alchemy-key>` with your key; any variable from the [configuration table](#configuration) can be added to `env` the same way.
 
 **Claude Desktop** — add to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart the app:
 
@@ -98,7 +98,7 @@ With `TRANSPORT=http` the server serves stateless Streamable HTTP on `POST /mcp`
 - **`TRUST_PROXY`.** Behind a reverse proxy, set it to the number of proxy hops (usually `1`) so the failed-authentication limit keys on the real client IP. Leave it at `0` when clients connect directly, or `X-Forwarded-For` can be spoofed.
 - **Bounds.** Request bodies are capped at 1 MB, each tool call has a deadline (`TOOL_TIMEOUT_MS`) and upstream concurrency is capped (`MAX_UPSTREAM_CONCURRENCY`). There is no CORS support.
 
-**Docker.** The image `ghcr.io/mik3dev/defi-lens-mcp` (tags `0.1.1` and `latest`, for `linux/amd64` and `linux/arm64`) runs as a non-root user with `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=3000` preset, exposes port 3000 and has a healthcheck on `/healthz`.
+**Docker.** The image `ghcr.io/mik3dev/defi-lens-mcp` (tags `0.1.2` and `latest`, for `linux/amd64` and `linux/arm64`) runs as a non-root user with `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=3000` preset, exposes port 3000 and has a healthcheck on `/healthz`.
 
 **Try it locally.** Export the secrets in your shell first, so they never appear on the command line:
 
@@ -108,7 +108,7 @@ export MCP_AUTH_TOKENS="$(openssl rand -base64 32)"
 echo "$MCP_AUTH_TOKENS"   # copy it into your client now; keep it out of shell history and logs
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
-  ghcr.io/mik3dev/defi-lens-mcp:0.1.1
+  ghcr.io/mik3dev/defi-lens-mcp:0.1.2
 ```
 
 `-e NAME` without a value copies the variable from your shell. Without `ALLOWED_HOSTS` the server logs a "Host/Origin are not checked" warning; that is acceptable here because the port is published on loopback only. Check it with `curl http://127.0.0.1:3000/healthz`, then connect a client:
@@ -123,7 +123,7 @@ claude mcp add --transport http defi-lens http://127.0.0.1:3000/mcp --header "Au
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e ALCHEMY_API_KEY -e MCP_AUTH_TOKENS \
   -e ALLOWED_HOSTS=<your-public-host> -e TRUST_PROXY=1 \
-  ghcr.io/mik3dev/defi-lens-mcp:0.1.1
+  ghcr.io/mik3dev/defi-lens-mcp:0.1.2
 ```
 
 `--env-file` values override the image's preset `TRANSPORT` and `HOST`, so an env file written for stdio stops the container from serving HTTP.

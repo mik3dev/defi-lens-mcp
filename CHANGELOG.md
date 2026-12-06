@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-06
+
 ### Fixed
 
 - `get_uniswap_positions`: malformed fee-simulation data now fails with the fixed "could not be read" message instead of viem's decoder text.
@@ -51,6 +53,7 @@ First release.
 - Server instructions and a note in every tool description asking agents to cite each result's block number, repeat warnings and risk flags verbatim, and read `usd` fields as totals.
 - README, tool reference (`docs/tools.md`) and security policy.
 
-[Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mik3dev/defi-lens-mcp/releases/tag/v0.1.0
