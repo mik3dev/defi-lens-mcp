@@ -1,4 +1,4 @@
-import { type Address, encodeAbiParameters, type Hex, toEventSelector } from 'viem';
+import { type Address, encodeAbiParameters, getAddress, type Hex, toEventSelector } from 'viem';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DecodedCall } from '../../../src/services/abi.js';
 import type { NormalizedSim } from '../../../src/services/simulation/types.js';
@@ -32,7 +32,9 @@ vi.mock('../../../src/protocols/chainlink/prices.js', () => ({
   staleWarnings: () => [],
 }));
 
-const { simulateTransaction } = await import('../../../src/tools/simulate-transaction.js');
+const { delegateOf, simulateTransaction } = await import(
+  '../../../src/tools/simulate-transaction.js'
+);
 const { testContext } = await import('../../helpers/context.js');
 
 const FROM: Address = '0x00000000000000000000000000000000000000a1';
@@ -130,6 +132,63 @@ describe('simulate_transaction target inspection', () => {
       failed: ['sourcify'],
     });
     expect((await run()).warnings.join(' ')).not.toContain('Could not check');
+  });
+
+  // Phase 6 finding 3: an EIP-7702 delegated EOA has code 0xef0100‖delegate and read as unverified.
+  describe('EIP-7702 delegated account', () => {
+    const DELEGATE: Address = getAddress('0x00000000000000000000000000000000000000d3');
+    const designator = `0xef0100${DELEGATE.slice(2).toLowerCase()}`;
+    const delegateNote = `The target is an EIP-7702 delegated account: its code runs the contract at ${DELEGATE}, which is what verification and decoding use.`;
+
+    it('reads the delegate only from an exact designator', () => {
+      expect(delegateOf(designator as Hex)).toBe(DELEGATE);
+      expect(delegateOf(designator.toUpperCase().replace('0X', '0x') as Hex)).toBe(DELEGATE);
+      expect(delegateOf(`${designator}00` as Hex)).toBeUndefined();
+      expect(delegateOf(designator.slice(0, -2) as Hex)).toBeUndefined();
+      expect(delegateOf('0x6000' as Hex)).toBeUndefined();
+      expect(delegateOf(undefined)).toBeUndefined();
+    });
+
+    it('verifies through the delegate and names it in a warning', async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.lookupAbi.mockImplementation(async (_c, _ch, address: Address) =>
+        address === DELEGATE
+          ? { resolved: { abi: [], source: 'sourcify' }, failed: [] }
+          : { resolved: null, failed: [] },
+      );
+      const { data, warnings } = await run();
+      expect(mocks.lookupAbi).toHaveBeenCalledWith(ctx, 'ethereum', DELEGATE);
+      expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
+      expect(warnings).toContain(delegateNote);
+    });
+
+    it('is flagged when the delegate is not verified', async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      const { data, warnings } = await run();
+      expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+      expect(warnings).toContain(delegateNote);
+    });
+
+    it('decodes the call with the delegate when the account itself gives nothing', async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.decodeCall.mockImplementation(async (_c, _ch, address: Address) =>
+        address === DELEGATE ? decoded('sourcify') : null,
+      );
+      expect((await run('0x12345678')).data.decodedCall?.abiSource).toBe('sourcify');
+      expect(mocks.decodeCall).toHaveBeenCalledWith(
+        ctx,
+        'ethereum',
+        DELEGATE,
+        '0x12345678',
+        SIM_BLOCK,
+      );
+    });
+
+    it('treats a delegate that is a known protocol contract as builtin', async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.isKnown.mockImplementation(async (_c, _ch, address: Address) => address === DELEGATE);
+      expect((await run()).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
+    });
   });
 
   it('a builtin-decoded call to an unverified token keeps abiSource builtin and is flagged', async () => {

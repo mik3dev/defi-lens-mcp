@@ -833,6 +833,7 @@ Response (`structuredContent`):
 - `Simulated against historical block <n>; USD values use current prices.`
 - `Showing the first 100 of <n> transfers.` / `Showing the first 100 of <n> approvals.`
 - `price feed stale: <SYMBOL>`
+- `The target is an EIP-7702 delegated account: its code runs the contract at <delegate>, which is what verification and decoding use.` The delegate, not the account, decides `UNVERIFIED_CONTRACT`.
 - `Could not check whether the target contract is verified: <Sourcify and/or Etherscan> failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.` An outage, a refusal (rate limit, bad key) or an unusable answer is not cached, so a later call asks again (after a refusal, Etherscan is skipped for 30 s); only a definite "not verified" is cached, for 10 minutes.
 
 **Example.** Replay of a mined SwapRouter02 `exactInputSingle` (ETH to USDT) on ethereum at its parent block, `rpc` backend (`docs/validation/phase-6/stdio-swap-rpc.txt`). The receipt of the mined transaction shows the same gas (137 863) and the same 0.638681 USDT received:

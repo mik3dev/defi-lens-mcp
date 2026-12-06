@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { type Address, type Hex, InsufficientFundsError } from 'viem';
+import { type Address, getAddress, type Hex, InsufficientFundsError } from 'viem';
 import { z } from 'zod/v4';
 import { type ChainId, getClient } from '../chains.js';
 import type { AppContext } from '../context.js';
@@ -251,27 +251,51 @@ function verifiedSource(known: boolean, resolved: { source: AbiSource } | null):
   return resolved && VERIFIED_SOURCES.includes(resolved.source) ? resolved.source : null;
 }
 
-/** Decoded call, code presence (at the simulated block), verification and revert text. */
+/** EIP-7702 delegation designator: 0xef0100 followed by the delegate's 20-byte address. */
+const DELEGATION_DESIGNATOR = /^0xef0100([0-9a-f]{40})$/i;
+
+/** The delegate of an EIP-7702 delegated account, from its code; undefined for any other code. */
+export function delegateOf(code: Hex | undefined): Address | undefined {
+  const match = code === undefined ? null : DELEGATION_DESIGNATOR.exec(code);
+  return match ? getAddress(`0x${match[1]}`) : undefined;
+}
+
+const delegateWarning = (delegate: Address): string =>
+  `The target is an EIP-7702 delegated account: its code runs the contract at ${delegate}, which is what verification and decoding use.`;
+
+/**
+ * Decoded call, code presence (at the simulated block), verification and revert text. For an
+ * EIP-7702 delegated account the code that runs is the delegate's, so the delegate is verified and
+ * its ABI used; the account's own address only decodes when the delegate gives nothing.
+ */
 async function inspectTarget(
   ctx: AppContext,
   chain: ChainId,
   tx: SimTx,
   sim: NormalizedSim,
 ): Promise<Target> {
-  const [decodedCall, code] = await Promise.all([
+  const [ownDecoded, code] = await Promise.all([
     decodeCall(ctx, chain, tx.to, tx.data, sim.blockNumber),
     getClient(ctx, chain).getCode({ address: tx.to, blockNumber: sim.blockNumber }),
   ]);
   const hasCode = code !== undefined && code !== '0x';
-  const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
-  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, tx.to) : null;
+  const delegate = delegateOf(code);
+  const subject = delegate ?? tx.to;
+  const decodedCall = delegate
+    ? ((await decodeCall(ctx, chain, delegate, tx.data, sim.blockNumber)) ?? ownDecoded)
+    : ownDecoded;
+  const known = hasCode && (await isKnownProtocolContract(ctx, chain, subject));
+  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, subject) : null;
   let revertReason = decodeRevert(sim.revertData);
   if (hasCode && revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
-    lookup = lookup ?? (await lookupAbi(ctx, chain, tx.to)); // only custom errors need an ABI
+    lookup = lookup ?? (await lookupAbi(ctx, chain, subject)); // only custom errors need an ABI
     revertReason = decodeRevert(sim.revertData, lookup.resolved?.abi);
   }
   const abiSource = hasCode ? verifiedSource(known, lookup?.resolved ?? null) : null;
-  const warnings = known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? []);
+  const warnings = [
+    ...(delegate ? [delegateWarning(delegate)] : []),
+    ...(known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? [])),
+  ];
   return { hasCode, decodedCall, abiSource, revertReason, warnings };
 }
 
