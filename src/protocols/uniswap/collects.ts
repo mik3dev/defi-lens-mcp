@@ -50,6 +50,15 @@ async function call(target: CollectTarget, data: Hex): Promise<Hex> {
   return returned;
 }
 
+/** Decodes locally: any throw means the data is malformed, reported with the fixed message. */
+function decoded<T>(chain: ChainId, decode: () => T): T {
+  try {
+    return decode();
+  } catch {
+    throw unreadable(chain);
+  }
+}
+
 /** Fees of every position of `tokenIds`, from one call to the position manager's own multicall. */
 async function collectAll(target: CollectTarget, tokenIds: readonly bigint[]): Promise<Fees[]> {
   const calls = tokenIds.map((tokenId) => collectData(target.owner, tokenId));
@@ -57,26 +66,26 @@ async function collectAll(target: CollectTarget, tokenIds: readonly bigint[]): P
     target,
     encodeFunctionData({ abi: positionManagerAbi, functionName: 'multicall', args: [calls] }),
   );
-  const results = decodeFunctionResult({
-    abi: positionManagerAbi,
-    functionName: 'multicall',
-    data: returned,
+  return decoded(target.chain, () => {
+    const results = decodeFunctionResult({
+      abi: positionManagerAbi,
+      functionName: 'multicall',
+      data: returned,
+    });
+    if (results.length !== tokenIds.length) throw unreadable(target.chain);
+    return results.map((r: Hex) =>
+      decodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], r),
+    );
   });
-  if (results.length !== tokenIds.length) throw unreadable(target.chain);
-  return results.map((r: Hex) =>
-    decodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], r),
-  );
 }
 
 /** Fees of one position; null when its own collect reverts. */
 async function collectOne(target: CollectTarget, tokenId: bigint): Promise<Fees> {
   try {
     const returned = await call(target, collectData(target.owner, tokenId));
-    return decodeFunctionResult({
-      abi: positionManagerAbi,
-      functionName: 'collect',
-      data: returned,
-    });
+    return decoded(target.chain, () =>
+      decodeFunctionResult({ abi: positionManagerAbi, functionName: 'collect', data: returned }),
+    );
   } catch (e) {
     if (isExecutionRevert(e)) return null;
     throw toAppError(e);

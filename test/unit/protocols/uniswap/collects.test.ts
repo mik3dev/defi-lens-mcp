@@ -202,6 +202,12 @@ describe('simulateCollects', () => {
   it.each([
     ['empty return data', '0x'],
     ['a result count that does not match', collectMulticallResult(2)],
+    // Phase 3 finding 4: undecodable data surfaced viem's decode message instead of the fixed one.
+    ['return data that does not decode as multicall', '0x1234'],
+    [
+      'a multicall item that does not decode as two amounts',
+      encodeAbiParameters([{ type: 'bytes[]' }], [['0x1234']]),
+    ],
   ] as const)('fails with UPSTREAM_ERROR on %s', async (_, reply) => {
     chain = await startFakeChain({ blockNumber: BLOCK.number, contracts: {}, direct: () => reply });
     const client = getClient(testContext({ ethereum: chain.rpcUrl }), 'ethereum');

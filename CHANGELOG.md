@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `get_uniswap_positions`: malformed fee-simulation data now fails with the fixed "could not be read" message instead of viem's decoder text.
 - `simulate_transaction`: a call to an EIP-7702 delegated account is verified and decoded through its delegate, and a warning names the delegate. Such accounts were always flagged `UNVERIFIED_CONTRACT`.
 - Under load, time spent waiting for an upstream slot no longer counts toward the 15 s RPC timeout, and a request whose tool call was aborted leaves the queue instead of taking a slot later. Calls that queued behind slow requests used to time out and retry.
 - The upstream slot is now held until the response body is read, so `MAX_UPSTREAM_CONCURRENCY` also bounds requests whose bodies are still downloading.
