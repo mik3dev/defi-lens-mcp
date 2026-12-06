@@ -41,12 +41,18 @@ async function readMarket(
   return { pool, dataProvider, oracle };
 }
 
-/** Pool, data provider and oracle of the Aave v3 market on `chain`; cached forever per chain. */
+/**
+ * How long resolved market addresses are reused. Governance can repoint the oracle, pool or data
+ * provider (`setPriceOracle` and the like); an hour bounds how long a running server reads old ones.
+ */
+export const MARKET_TTL_MS = 60 * 60 * 1000;
+
+/** Pool, data provider and oracle of the Aave v3 market on `chain`; cached per chain for MARKET_TTL_MS. */
 export function resolveMarket(
   ctx: AppContext,
   chain: ChainId,
   block: PinnedBlock,
 ): Promise<AaveMarket> {
-  // Market addresses are resolved once per chain at the first caller's pinned block and treated as static.
-  return ctx.cache.wrap(`aave:market:${chain}`, 'forever', () => readMarket(ctx, chain, block));
+  // Resolved at the first caller's pinned block, then reused until the TTL expires.
+  return ctx.cache.wrap(`aave:market:${chain}`, MARKET_TTL_MS, () => readMarket(ctx, chain, block));
 }
