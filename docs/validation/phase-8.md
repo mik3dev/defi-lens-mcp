@@ -131,10 +131,18 @@ Post-release checks (plan step 6), results to be recorded:
 
 | Check | Command | Result |
 |-------|---------|--------|
-| npm, clean machine | `npx -y defi-lens-mcp@0.1.0` lists seven tools (same harness as check 1; also `npx -y defi-lens-mcp` unpinned) | Pending |
-| GHCR | `docker pull ghcr.io/mik3dev/defi-lens-mcp:0.1.0`, run the README "Try it locally" block, `curl http://127.0.0.1:3000/healthz` answers `{"status":"ok"}`, `401` without a token | Pending |
-| GitHub release | The release page shows the changelog | Pending |
-| Dependency graph | `gh api repos/mik3dev/defi-lens-mcp/dependency-graph/sbom` no longer 404; Dependabot accepts the lockfile | Pending |
+| npm, clean machine | `npx -y defi-lens-mcp@0.1.0` lists seven tools (same harness as check 1; also `npx -y defi-lens-mcp` unpinned) | Pass (2026-12-06): fresh `node:22` container, `npx -y defi-lens-mcp@0.1.0` and unpinned `npx -y defi-lens-mcp` both answer `initialize` as `defi-lens-mcp` 0.1.0 with server instructions and list the seven tools. Provenance attestation present (SLSA v1) |
+| GHCR | `docker pull ghcr.io/mik3dev/defi-lens-mcp:0.1.0`, run the README "Try it locally" block, `curl http://127.0.0.1:3000/healthz` answers `{"status":"ok"}`, `401` without a token | Pass with a finding (2026-12-06): the package was already public (anonymous pull token issued; pulled after `docker logout ghcr.io`), so runbook step 5 was not needed. The image is `linux/amd64` only (`platforms: linux/amd64` in `release.yml`): on an arm64 host a plain `docker pull` fails with `no matching manifest for linux/arm64`. With `--platform linux/amd64`: `/healthz` `{"status":"ok"}`, `401` without a token, seven tools with the token, runs as uid 1000. See Release notes |
+| GitHub release | The release page shows the changelog | Pass: https://github.com/mik3dev/defi-lens-mcp/releases/tag/v0.1.0, not draft, not prerelease, body is the 0.1.0 changelog |
+| Dependency graph | `gh api repos/mik3dev/defi-lens-mcp/dependency-graph/sbom` no longer 404; Dependabot accepts the lockfile | Fail: still `404 Not Found` after the release. Carried to the post-release backlog |
+
+Release notes (2026-12-06). `v0.1.0` was pushed on `main` at `06c4ffc` (after `CHANGELOG.md` was dated 2026-12-06 in #17 and private vulnerability reporting was enabled). Release run `47604804108`:
+
+1. Attempt 1: verify jobs passed; `npm publish --provenance` failed with `EOTP` (the account requires 2FA to publish and the `NPM_TOKEN` secret could not bypass it); the GitHub release and the image were skipped, nothing was published. The owner replaced `NPM_TOKEN` with a granular token allowed to bypass 2FA.
+2. Attempt 2 (`gh run rerun --failed`, same tag and commit): npm, GitHub release and GHCR image all succeeded.
+3. The registry also lists `0.0.0-stage` (created 03:56:07 UTC, one second before the job printed `+ defi-lens-mcp@0.1.0`): npm's own "Temporary package placeholder for staged publishing", 2 files, no `bin`, no scripts, no dependencies. Not published by the workflow. `latest` is `0.1.0`.
+
+Post-release backlog proposed (owner to triage): build the image for `linux/arm64` as well, or document `--platform linux/amd64` in the README Docker blocks; move npm publishing to Trusted Publishing (OIDC) now that the package exists, and revoke the bypass-2FA token; deprecate `0.0.0-stage`; the dependency-graph 404; the phase 7 open findings listed above.
 
 ## Owner sign-off
 
