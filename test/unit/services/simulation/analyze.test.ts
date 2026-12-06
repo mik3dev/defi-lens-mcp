@@ -338,7 +338,28 @@ describe('riskFlags', () => {
         ),
       ).toBe(false);
     });
-    it('keeps the literal rule when an outflow has no price (values cannot be compared)', () => {
+    it('compares against the priced outflows when some outflow has no price', () => {
+      // An extra unpriced outflow must not switch the check off and let dust clear a drain.
+      expect(
+        flagged(
+          diffs([
+            [USDC, -100_000n],
+            [NOFEED, -1n],
+            [WETH, 999n],
+          ]),
+        ),
+      ).toBe(true);
+      expect(
+        flagged(
+          diffs([
+            [USDC, -100_000n],
+            [NOFEED, -1n],
+            [WETH, 1000n],
+          ]),
+        ),
+      ).toBe(false);
+    });
+    it('keeps the literal rule when no outflow has a price (values cannot be compared)', () => {
       expect(
         flagged(
           diffs([

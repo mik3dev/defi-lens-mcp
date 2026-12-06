@@ -818,7 +818,7 @@ Response (`structuredContent`):
 | `assetChanges` | array \| null | The sender's net change per token: `{ token, diff, usd }`. Excludes the gas fee. `null` when the backend cannot trace assets. |
 | `transfers[]` | object | Native, ERC-20 and ERC-721 transfers: `standard`, `token`, `from`, `to`, `amount` or `tokenId`. At most 100. Empty for a reverted transaction. |
 | `approvals[]` | object | `standard` (`erc20`, `erc721`, `all`), `token`, `owner`, `spender`, `amount` / `tokenId` / `approved`, `unlimited`. At most 100. |
-| `riskFlags[]` | enum | `REVERTS`, `UNLIMITED_APPROVAL`, `APPROVAL_FOR_ALL`, `NET_OUTFLOW_NO_INFLOW` (the sender loses an asset and receives nothing with a known USD price, or, when every lost asset is priced, receives less than 1 % of its USD value back), `UNVERIFIED_CONTRACT` (the target has code but no verified ABI), `DEGRADED_SIMULATION`. |
+| `riskFlags[]` | enum | `REVERTS`, `UNLIMITED_APPROVAL`, `APPROVAL_FOR_ALL`, `NET_OUTFLOW_NO_INFLOW` (the sender loses an asset and receives nothing with a known USD price, or gets back less than 1 % of the USD value of the priced assets it loses), `UNVERIFIED_CONTRACT` (the target has code but no verified ABI), `DEGRADED_SIMULATION`. |
 
 **Backends.** `rpc` (default) uses `eth_simulateV1` through viem's `simulateCalls`. If the provider does not support `eth_simulateV1`, the tool falls back to `eth_call` plus `eth_estimateGas`: status, revert reason and gas only, `assetChanges: null`, the `DEGRADED_SIMULATION` flag and a warning. `tenderly` uses Tenderly's simulation API; when it fails, the error is returned and there is no silent fallback to `rpc`. Both backends feed the same normalizer, so transfers, approvals and risk flags are derived by the same code.
 

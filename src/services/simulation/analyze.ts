@@ -205,17 +205,18 @@ function hasNetOutflowOnly(sim: NormalizedSim, usdOf?: UsdOf): boolean {
   if (usdOf === undefined) return inflows.length === 0;
   const inflowValues = inflows.map((d) => usdOf(d.token, d.diff)).filter((v) => v !== null);
   if (inflowValues.length === 0) return true;
-  const outflowValues = outflows.map((d) => usdOf(d.token, d.diff));
-  // ponytail: an unpriced outflow cannot be compared, so any priced inflow clears the flag there.
-  if (outflowValues.some((v) => v === null)) return false;
-  return totalUsd(inflowValues) < DUST_INFLOW_FRACTION * totalUsd(outflowValues);
+  // Only the priced part of the outflow is compared, so adding an unpriced outflow cannot switch the
+  // check off. With no priced outflow at all there is nothing to compare: any priced inflow clears.
+  const pricedOutflow = totalUsd(outflows.map((d) => usdOf(d.token, d.diff)));
+  if (pricedOutflow === 0) return false;
+  return totalUsd(inflowValues) < DUST_INFLOW_FRACTION * pricedOutflow;
 }
 
 /**
  * Risk flags for a simulation. NET_OUTFLOW_NO_INFLOW means `from` loses an asset and gets back no
  * asset of real value. With `usdOf`, only inflows with a USD value count, so an airdropped worthless
- * token cannot hide an outflow, and when every outflow is priced the inflow must be worth at least
- * DUST_INFLOW_FRACTION of it, so a drain that returns a few wei of a priced token still flags.
+ * token cannot hide an outflow, and the priced inflow must be worth at least DUST_INFLOW_FRACTION of
+ * the priced outflow, so a drain that returns a few wei of a priced token still flags.
  * Without `usdOf` any positive diff counts as inflow.
  */
 export function riskFlags(
