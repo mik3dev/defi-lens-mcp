@@ -28,6 +28,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -70,6 +71,7 @@ const DESCRIPTION = [
   'counted in a warning. Its native transfers are top-level transactions only, so native value',
   'sent by contracts (for example router payouts) is not included.',
   UNTRUSTED_SYMBOLS_NOTE,
+  REPORTING_NOTE,
 ].join(' ');
 
 // Plain object on purpose: the per-mode and threshold rules are checked in parseMovementQuery,

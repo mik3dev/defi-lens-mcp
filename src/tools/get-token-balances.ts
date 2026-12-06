@@ -17,6 +17,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -40,6 +41,7 @@ const DESCRIPTION = [
   `Rows are sorted native first, then by USD value, then by symbol; at most \`maxTokens\` token rows`,
   `(default ${DEFAULT_MAX_TOKENS}) are returned. totalUsd sums only the priced rows that are returned.`,
   UNTRUSTED_SYMBOLS_NOTE,
+  REPORTING_NOTE,
 ].join(' ');
 
 const NO_DISCOVERY_WARNING =

@@ -21,6 +21,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -46,6 +47,7 @@ const DESCRIPTION = [
   'Reserves are sorted by supplied plus borrowed USD, largest first.',
   "Reserve tokens are the market's governance-listed assets, identified by address; their symbols",
   'are read on-chain.',
+  REPORTING_NOTE,
 ].join(' ');
 
 const inputSchema = z.object({
