@@ -76,6 +76,8 @@ export function sourcifyLookup(
 }
 
 const etherscanBody = z.object({ status: z.string(), result: z.string() });
+/** Etherscan's `result` text for an address without verified source. */
+const NOT_VERIFIED_TEXT = /not verified/i;
 
 async function fetchEtherscan(
   ctx: AppContext,
@@ -94,9 +96,10 @@ async function fetchEtherscan(
   const parsed = etherscanBody.safeParse(body);
   if (status !== 200 || !parsed.success) throw new UnusableResponse('Etherscan response unusable');
   if (parsed.data.status === '0') {
-    // "NOTOK" covers not-verified, rate limits and bad keys alike. All are cached as a short miss
-    // (fail-closed: the contract then reads as unverified) so repeated calls do not re-hit Etherscan.
-    return null;
+    // "NOTOK" covers not-verified, rate limits and bad keys alike. Only not-verified is a miss (cached
+    // briefly); a refusal is a failure, so it is neither cached nor read as "not verified".
+    if (NOT_VERIFIED_TEXT.test(parsed.data.result)) return null;
+    throw new UnusableResponse('Etherscan refused the request');
   }
   let raw: unknown;
   try {

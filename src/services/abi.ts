@@ -50,17 +50,41 @@ async function safeLookup(
   }
 }
 
+export interface AbiLookup {
+  resolved: { abi: Abi; source: AbiSource } | null;
+  /** Sources that failed (outage, refusal, unusable answer) before an ABI was found. */
+  failed: AbiSource[];
+}
+
+/**
+ * ABI of `address` from the first source that has one (built-in, Sourcify, then Etherscan), with
+ * the sources that failed on the way: a null result after a failure is "unknown", not "unverified".
+ */
+export async function lookupAbi(
+  ctx: AppContext,
+  chain: ChainId,
+  address: Address,
+): Promise<AbiLookup> {
+  const failed: AbiSource[] = [];
+  for (const source of [BUILTIN, SOURCIFY, ETHERSCAN]) {
+    try {
+      const hit = await source.lookup(ctx, chain, address);
+      if (hit) return { resolved: { abi: hit.abi, source: source.source }, failed };
+    } catch {
+      ctx.logger.debug('ABI source failed', { source: source.source, chain });
+      failed.push(source.source);
+    }
+  }
+  return { resolved: null, failed };
+}
+
 /** ABI of `address` from the first source that has one: built-in, Sourcify, then Etherscan. */
 export async function resolveAbi(
   ctx: AppContext,
   chain: ChainId,
   address: Address,
 ): Promise<{ abi: Abi; source: AbiSource } | null> {
-  for (const source of [BUILTIN, SOURCIFY, ETHERSCAN]) {
-    const hit = await safeLookup(ctx, chain, address, source);
-    if (hit) return { abi: hit.abi, source: source.source };
-  }
-  return null;
+  return (await lookupAbi(ctx, chain, address)).resolved;
 }
 
 interface Attempt {

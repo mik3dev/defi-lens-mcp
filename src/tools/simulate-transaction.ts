@@ -11,7 +11,7 @@ import {
   type DecodedCall,
   decodeCall,
   isKnownProtocolContract,
-  resolveAbi,
+  lookupAbi,
 } from '../services/abi.js';
 import {
   type ApprovalRecord,
@@ -216,6 +216,25 @@ interface Target {
   /** Provenance of a verified ABI for the target, independent of how the call was decoded. */
   abiSource: AbiSource | null;
   revertReason: string | null;
+  warnings: string[];
+}
+
+const SOURCE_NAMES: Partial<Record<AbiSource, string>> = {
+  sourcify: 'Sourcify',
+  etherscan: 'Etherscan',
+};
+
+/** Warning for an unverified target when an ABI service failed: the flag may be a false alarm. */
+function lookupWarnings(
+  abiSource: AbiSource | null,
+  hasCode: boolean,
+  failed: AbiSource[],
+): string[] {
+  const names = failed.map((s) => SOURCE_NAMES[s] ?? s);
+  if (!hasCode || abiSource !== null || names.length === 0) return [];
+  return [
+    `Could not check whether the target contract is verified: ${names.join(' and ')} failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.`,
+  ];
 }
 
 const VERIFIED_SOURCES: readonly AbiSource[] = ['sourcify', 'etherscan'];
@@ -245,14 +264,15 @@ async function inspectTarget(
   ]);
   const hasCode = code !== undefined && code !== '0x';
   const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
-  let resolved = hasCode && !known ? await resolveAbi(ctx, chain, tx.to) : null;
+  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, tx.to) : null;
   let revertReason = decodeRevert(sim.revertData);
   if (hasCode && revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
-    resolved = resolved ?? (await resolveAbi(ctx, chain, tx.to)); // only custom errors need an ABI
-    revertReason = decodeRevert(sim.revertData, resolved?.abi);
+    lookup = lookup ?? (await lookupAbi(ctx, chain, tx.to)); // only custom errors need an ABI
+    revertReason = decodeRevert(sim.revertData, lookup.resolved?.abi);
   }
-  const abiSource = hasCode ? verifiedSource(known, resolved) : null;
-  return { hasCode, decodedCall, abiSource, revertReason };
+  const abiSource = hasCode ? verifiedSource(known, lookup?.resolved ?? null) : null;
+  const warnings = known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? []);
+  return { hasCode, decodedCall, abiSource, revertReason, warnings };
 }
 
 interface Priced {
@@ -346,7 +366,7 @@ export async function simulateTransaction(
     usd: meta.usd,
     historical: tx.blockNumber !== undefined,
   });
-  return ok(chain, block, mapped.data, [...mapped.warnings, ...meta.warnings]);
+  return ok(chain, block, mapped.data, [...mapped.warnings, ...target.warnings, ...meta.warnings]);
 }
 
 export function register(server: McpServer, ctx: AppContext): void {

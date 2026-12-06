@@ -832,6 +832,7 @@ Response (`structuredContent`):
 - `Simulated against historical block <n>; USD values use current prices.`
 - `Showing the first 100 of <n> transfers.` / `Showing the first 100 of <n> approvals.`
 - `price feed stale: <SYMBOL>`
+- `Could not check whether the target contract is verified: <Sourcify and/or Etherscan> failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.` An outage, a refusal (rate limit, bad key) or an unusable answer is not cached, so the next call asks again; only a definite "not verified" is cached, for 10 minutes.
 
 **Example.** Replay of a mined SwapRouter02 `exactInputSingle` (ETH to USDT) on ethereum at its parent block, `rpc` backend (`docs/validation/phase-6/stdio-swap-rpc.txt`). The receipt of the mined transaction shows the same gas (137 863) and the same 0.638681 USDT received:
 

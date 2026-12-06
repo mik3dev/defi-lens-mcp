@@ -6,7 +6,7 @@ import type { NormalizedSim } from '../../../src/services/simulation/types.js';
 const mocks = vi.hoisted(() => ({
   getCode: vi.fn(),
   decodeCall: vi.fn(),
-  resolveAbi: vi.fn(),
+  lookupAbi: vi.fn(),
   isKnown: vi.fn(),
   simulate: vi.fn(),
 }));
@@ -20,7 +20,7 @@ vi.mock('../../../src/lib/blocks.js', () => ({
 }));
 vi.mock('../../../src/services/abi.js', () => ({
   decodeCall: mocks.decodeCall,
-  resolveAbi: mocks.resolveAbi,
+  lookupAbi: mocks.lookupAbi,
   isKnownProtocolContract: mocks.isKnown,
 }));
 vi.mock('../../../src/services/simulation/index.js', () => ({
@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getCode.mockResolvedValue('0x6000');
   mocks.decodeCall.mockResolvedValue(null);
-  mocks.resolveAbi.mockResolvedValue(null);
+  mocks.lookupAbi.mockResolvedValue({ resolved: null, failed: [] });
   mocks.isKnown.mockResolvedValue(false);
   mocks.simulate.mockResolvedValue(sim());
 });
@@ -104,12 +104,32 @@ describe('simulate_transaction target inspection', () => {
   });
 
   it('empty data to a verified contract is not flagged', async () => {
-    mocks.resolveAbi.mockResolvedValue({ abi: [], source: 'sourcify' });
+    mocks.lookupAbi.mockResolvedValue({ resolved: { abi: [], source: 'sourcify' }, failed: [] });
     expect((await run()).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
   });
 
   it('empty data to a contract without a verified ABI is flagged', async () => {
     expect((await run()).data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+  });
+
+  // Phase 6 finding 1: a failed lookup read as "unverified" with no hint that it failed.
+  it('warns when UNVERIFIED_CONTRACT may come from an ABI service that failed', async () => {
+    mocks.lookupAbi.mockResolvedValue({ resolved: null, failed: ['sourcify', 'etherscan'] });
+    const { data, warnings } = await run();
+    expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+    expect(warnings).toContain(
+      'Could not check whether the target contract is verified: Sourcify and Etherscan failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.',
+    );
+  });
+
+  it('does not warn about failed services when the target is verified or none failed', async () => {
+    mocks.lookupAbi.mockResolvedValue({ resolved: null, failed: [] });
+    expect((await run()).warnings.join(' ')).not.toContain('Could not check');
+    mocks.lookupAbi.mockResolvedValue({
+      resolved: { abi: [], source: 'etherscan' },
+      failed: ['sourcify'],
+    });
+    expect((await run()).warnings.join(' ')).not.toContain('Could not check');
   });
 
   it('a builtin-decoded call to an unverified token keeps abiSource builtin and is flagged', async () => {
@@ -124,12 +144,12 @@ describe('simulate_transaction target inspection', () => {
     mocks.decodeCall.mockResolvedValue(decoded('builtin'));
     const { data } = await run('0xa9059cbb');
     expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
-    expect(mocks.resolveAbi).not.toHaveBeenCalled();
+    expect(mocks.lookupAbi).not.toHaveBeenCalled();
   });
 
   it('a Sourcify-verified token call is not flagged', async () => {
     mocks.decodeCall.mockResolvedValue(decoded('builtin'));
-    mocks.resolveAbi.mockResolvedValue({ abi: [], source: 'sourcify' });
+    mocks.lookupAbi.mockResolvedValue({ resolved: { abi: [], source: 'sourcify' }, failed: [] });
     expect((await run('0xa9059cbb')).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
   });
 
@@ -153,7 +173,7 @@ describe('simulate_transaction target inspection', () => {
     mocks.getCode.mockResolvedValue('0x');
     const { data } = await run();
     expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
-    expect(mocks.resolveAbi).not.toHaveBeenCalled();
+    expect(mocks.lookupAbi).not.toHaveBeenCalled();
   });
 
   it('a revert with a built-in reason does not need the ABI of a known contract', async () => {
@@ -162,7 +182,7 @@ describe('simulate_transaction target inspection', () => {
     mocks.simulate.mockResolvedValue(sim({ status: 'reverted', revertData: revertData as Hex }));
     const { data } = await run('0xa9059cbb');
     expect(data.revertReason).toBe('nope');
-    expect(mocks.resolveAbi).not.toHaveBeenCalled();
+    expect(mocks.lookupAbi).not.toHaveBeenCalled();
   });
 
   it('ignores transfers and approvals of a reverted transaction', async () => {
