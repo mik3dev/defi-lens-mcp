@@ -10,6 +10,7 @@ import { readTokens, type TokenInfo } from '../protocols/erc20/tokens.js';
 import {
   type DecodedCall,
   decodeCall,
+  decodeWithOwnAbi,
   isKnownProtocolContract,
   lookupAbi,
 } from '../services/abi.js';
@@ -261,12 +262,40 @@ export function delegateOf(code: Hex | undefined): Address | undefined {
 }
 
 const delegateWarning = (delegate: Address): string =>
-  `The target is an EIP-7702 delegated account: its code runs the contract at ${delegate}, which is what verification and decoding use.`;
+  `The target is an EIP-7702 delegated account running the code of ${delegate} on its own storage, which any earlier delegation could have written: it stays UNVERIFIED_CONTRACT whatever ${delegate} is. ${delegate}'s ABI is used to decode the call.`;
+
+/** A delegated account: unverified, decoded with the delegate's own ABI first (see inspectTarget). */
+async function inspectDelegated(
+  ctx: AppContext,
+  chain: ChainId,
+  tx: SimTx,
+  sim: NormalizedSim,
+  delegate: Address,
+  ownDecoded: DecodedCall | null,
+): Promise<Target> {
+  const decodedCall = (await decodeWithOwnAbi(ctx, chain, delegate, tx.data)) ?? ownDecoded;
+  let revertReason = decodeRevert(sim.revertData);
+  if (revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
+    const { resolved } = await lookupAbi(ctx, chain, delegate);
+    revertReason = decodeRevert(sim.revertData, resolved?.abi);
+  }
+  return {
+    hasCode: true,
+    decodedCall,
+    abiSource: null,
+    revertReason,
+    warnings: [delegateWarning(delegate)],
+  };
+}
 
 /**
- * Decoded call, code presence (at the simulated block), verification and revert text. For an
- * EIP-7702 delegated account the code that runs is the delegate's, so the delegate is verified and
- * its ABI used; the account's own address only decodes when the delegate gives nothing.
+ * Decoded call, code presence (at the simulated block), verification and revert text.
+ *
+ * An EIP-7702 delegated account is never verified: its delegate's code runs on the account's own
+ * storage (a proxy delegate would take its implementation from there), so neither a verified ABI
+ * nor a known protocol address of the delegate says what runs. The delegate's own ABI, with no proxy
+ * level, only decodes the call and custom errors; the account's decode (whose proxy level reads the
+ * account's storage) is the fallback.
  */
 async function inspectTarget(
   ctx: AppContext,
@@ -280,23 +309,17 @@ async function inspectTarget(
   ]);
   const hasCode = code !== undefined && code !== '0x';
   const delegate = delegateOf(code);
-  const subject = delegate ?? tx.to;
-  const decodedCall = delegate
-    ? ((await decodeCall(ctx, chain, delegate, tx.data, sim.blockNumber)) ?? ownDecoded)
-    : ownDecoded;
-  const known = hasCode && (await isKnownProtocolContract(ctx, chain, subject));
-  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, subject) : null;
+  if (delegate) return inspectDelegated(ctx, chain, tx, sim, delegate, ownDecoded);
+  const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
+  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, tx.to) : null;
   let revertReason = decodeRevert(sim.revertData);
   if (hasCode && revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
-    lookup = lookup ?? (await lookupAbi(ctx, chain, subject)); // only custom errors need an ABI
+    lookup = lookup ?? (await lookupAbi(ctx, chain, tx.to)); // only custom errors need an ABI
     revertReason = decodeRevert(sim.revertData, lookup.resolved?.abi);
   }
   const abiSource = hasCode ? verifiedSource(known, lookup?.resolved ?? null) : null;
-  const warnings = [
-    ...(delegate ? [delegateWarning(delegate)] : []),
-    ...(known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? [])),
-  ];
-  return { hasCode, decodedCall, abiSource, revertReason, warnings };
+  const warnings = known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? []);
+  return { hasCode, decodedCall: ownDecoded, abiSource, revertReason, warnings };
 }
 
 interface Priced {

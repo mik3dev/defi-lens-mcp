@@ -19,6 +19,7 @@ import {
   ABI_FETCH_TIMEOUT_MS,
   ARGS_BYTE_CAP,
   decodeCall,
+  decodeWithOwnAbi,
   formatArg,
   lookupAbi,
   resolveAbi,
@@ -142,6 +143,23 @@ describe('decodeCall preconditions', () => {
     });
     expect(await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN)).toBeNull();
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('decodeWithOwnAbi (EIP-7702 delegate)', () => {
+  it("decodes with the address's own ABI and reads neither code nor any proxy slot", async () => {
+    const client = stubClient();
+    const hit = vi.fn(async (input: Parameters<typeof fetch>[0]) =>
+      String(input).includes('sourcify.dev/server')
+        ? json(200, { abi: erc20CallAbi })
+        : json(404, {}),
+    );
+    const ctx = ctxWith(hit as unknown as typeof fetch, { clients: { ethereum: client } });
+    expect((await decodeWithOwnAbi(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).toBe('sourcify');
+    expect(await decodeWithOwnAbi(ctx, 'ethereum', TARGET, '0x1234')).toBeNull();
+    expect(await decodeWithOwnAbi(ctx, 'ethereum', TARGET, '0x12345678')).toBeNull(); // no sig db
+    expect(client.getCode).not.toHaveBeenCalled();
+    expect(client.getStorageAt).not.toHaveBeenCalled();
   });
 });
 

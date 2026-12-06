@@ -6,6 +6,7 @@ import type { NormalizedSim } from '../../../src/services/simulation/types.js';
 const mocks = vi.hoisted(() => ({
   getCode: vi.fn(),
   decodeCall: vi.fn(),
+  decodeWithOwnAbi: vi.fn(),
   lookupAbi: vi.fn(),
   isKnown: vi.fn(),
   simulate: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('../../../src/lib/blocks.js', () => ({
 }));
 vi.mock('../../../src/services/abi.js', () => ({
   decodeCall: mocks.decodeCall,
+  decodeWithOwnAbi: mocks.decodeWithOwnAbi,
   lookupAbi: mocks.lookupAbi,
   isKnownProtocolContract: mocks.isKnown,
 }));
@@ -79,6 +81,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getCode.mockResolvedValue('0x6000');
   mocks.decodeCall.mockResolvedValue(null);
+  mocks.decodeWithOwnAbi.mockResolvedValue(null);
   mocks.lookupAbi.mockResolvedValue({ resolved: null, failed: [] });
   mocks.isKnown.mockResolvedValue(false);
   mocks.simulate.mockResolvedValue(sim());
@@ -138,7 +141,7 @@ describe('simulate_transaction target inspection', () => {
   describe('EIP-7702 delegated account', () => {
     const DELEGATE: Address = getAddress('0x00000000000000000000000000000000000000d3');
     const designator = `0xef0100${DELEGATE.slice(2).toLowerCase()}`;
-    const delegateNote = `The target is an EIP-7702 delegated account: its code runs the contract at ${DELEGATE}, which is what verification and decoding use.`;
+    const delegateNote = `The target is an EIP-7702 delegated account running the code of ${DELEGATE} on its own storage, which any earlier delegation could have written: it stays UNVERIFIED_CONTRACT whatever ${DELEGATE} is. ${DELEGATE}'s ABI is used to decode the call.`;
 
     it('reads the delegate only from an exact designator', () => {
       expect(delegateOf(designator as Hex)).toBe(DELEGATE);
@@ -149,45 +152,35 @@ describe('simulate_transaction target inspection', () => {
       expect(delegateOf(undefined)).toBeUndefined();
     });
 
-    it('verifies through the delegate and names it in a warning', async () => {
+    // The delegate's code runs on the account's storage: a verified or known delegate (or a proxy
+    // one, whose implementation comes from that storage) says nothing about what runs.
+    it('stays flagged even when the delegate is verified or a known protocol contract', async () => {
       mocks.getCode.mockResolvedValue(designator);
-      mocks.lookupAbi.mockImplementation(async (_c, _ch, address: Address) =>
-        address === DELEGATE
-          ? { resolved: { abi: [], source: 'sourcify' }, failed: [] }
-          : { resolved: null, failed: [] },
-      );
-      const { data, warnings } = await run();
-      expect(mocks.lookupAbi).toHaveBeenCalledWith(ctx, 'ethereum', DELEGATE);
-      expect(data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
-      expect(warnings).toContain(delegateNote);
-    });
-
-    it('is flagged when the delegate is not verified', async () => {
-      mocks.getCode.mockResolvedValue(designator);
+      mocks.lookupAbi.mockResolvedValue({ resolved: { abi: [], source: 'sourcify' }, failed: [] });
+      mocks.isKnown.mockResolvedValue(true);
       const { data, warnings } = await run();
       expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
-      expect(warnings).toContain(delegateNote);
+      expect(warnings).toEqual([delegateNote]);
     });
 
-    it('decodes the call with the delegate when the account itself gives nothing', async () => {
+    it("decodes with the delegate's own ABI, never following a proxy through the delegate", async () => {
       mocks.getCode.mockResolvedValue(designator);
-      mocks.decodeCall.mockImplementation(async (_c, _ch, address: Address) =>
-        address === DELEGATE ? decoded('sourcify') : null,
-      );
+      mocks.decodeWithOwnAbi.mockResolvedValue(decoded('sourcify'));
       expect((await run('0x12345678')).data.decodedCall?.abiSource).toBe('sourcify');
-      expect(mocks.decodeCall).toHaveBeenCalledWith(
+      expect(mocks.decodeWithOwnAbi).toHaveBeenCalledWith(ctx, 'ethereum', DELEGATE, '0x12345678');
+      expect(mocks.decodeCall).not.toHaveBeenCalledWith(
         ctx,
         'ethereum',
         DELEGATE,
-        '0x12345678',
-        SIM_BLOCK,
+        expect.anything(),
+        expect.anything(),
       );
     });
 
-    it('treats a delegate that is a known protocol contract as builtin', async () => {
+    it("falls back to the account's own decode (proxy slot read on the account) otherwise", async () => {
       mocks.getCode.mockResolvedValue(designator);
-      mocks.isKnown.mockImplementation(async (_c, _ch, address: Address) => address === DELEGATE);
-      expect((await run()).data.riskFlags).not.toContain('UNVERIFIED_CONTRACT');
+      mocks.decodeCall.mockResolvedValue(decoded('signature-db'));
+      expect((await run('0x12345678')).data.decodedCall?.abiSource).toBe('signature-db');
     });
   });
 
