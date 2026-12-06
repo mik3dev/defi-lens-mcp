@@ -74,7 +74,7 @@ From phase 0, owned by this phase:
 | CI `cancel-in-progress` also cancels `main` pushes | Done (task 8.4: PRs only) |
 | SHA-pin actions in `release.yml` | Done (task 8.4; the fix wave also removed caches and set `persist-credentials: false`) |
 | `docs/design.md` §7 table lags the `LOGS_MAX_*` decisions | Done (`ddb2e56`: also the phase 7 variables) |
-| pnpm 12 lockfile, Dependabot and dependency graph | Open: the dependency-graph SBOM API (`/dependency-graph/sbom`) still returns 404 on the repository before this branch is pushed. Re-check after the release lands; if Dependabot rejects the two-document lockfile, record it then |
+| pnpm 12 lockfile, Dependabot and dependency graph | Done (2026-12-06): the 404 came from Dependabot alerts being off, not from the lockfile. With alerts enabled the SBOM API answers with 258 packages from the two-document lockfile |
 
 From phases 2–7: the non-security findings and minors assigned to "phase 8 or later" in `phase-7.md` stay open as listed there (open findings 1–5 and 7, and the minors); phase 8 did not touch the affected code. Of the phase 7 items owned by phase 8: finding 6 (five `useLiteralKeys` infos) is still open (cosmetic); design §7 rows done (above); `.env.example` and README now state the `TOOL_TIMEOUT_MS` trade-off with the 60 s client timeout (README configuration table); `test/e2e/index.http.test.ts` still skips silently without `dist/` (CI always builds first).
 
@@ -86,7 +86,7 @@ No defect was found at the gate in `src/`; check 4 found one README defect, fixe
 |---|---------|-----------------------|-------|----------|
 | 1 | **CHANGELOG date must equal the release day** (final review M3) | `CHANGELOG.md` says `0.1.0 - 2026-12-03`. If the tag is pushed on a later day, edit the date in the release pull request before tagging; the tag freezes the notes | Owner, at release | Runbook step 1 |
 | 2 | **Forced-exit fallback exits 0** (fix wave re-review) | After SIGINT or SIGTERM, if closing the transport hangs, the 5 s forced-exit timer ends the process with code 0 and no log line, so an orchestrator cannot tell a clean stop from a forced one. A second signal is ignored until the timer fires | Later | Accepted minor. Fix option: exit 1 and log |
-| 3 | **Dependency graph / Dependabot and the lockfile** | See carried items: SBOM 404 before the push | Owner, post-release | Re-check after release |
+| 3 | **Dependency graph / Dependabot and the lockfile** | See carried items: SBOM 404 before the push | Owner, post-release | Done (2026-12-06): alerts enabled, SBOM served; the three `cross-spawn` alerts it raised (dev-only, via `@modelcontextprotocol/client`) fixed by moving the lockfile to 7.1.2 |
 | 4 | **Items assigned to "phase 7" or "later" in earlier records** | As in `phase-7.md` open findings 1–5 and 7 and its minor list (abort contamination of shared cache entries, queue wait in viem's timeout, Tenderly wrong-key message, limiter release on headers, dust inflow bypassing `NET_OUTFLOW_NO_INFLOW`, Sourcify failures read as unverified, and the rest). None is a vulnerability of the server | Owner to triage | Post-release backlog proposed |
 
 Remaining minors from phase 8 (all "stay deferred" in the reviewers' triage), one line each:
@@ -134,7 +134,7 @@ Post-release checks (plan step 6), results to be recorded:
 | npm, clean machine | `npx -y defi-lens-mcp@0.1.0` lists seven tools (same harness as check 1; also `npx -y defi-lens-mcp` unpinned) | Pass (2026-12-06): fresh `node:22` container, `npx -y defi-lens-mcp@0.1.0` and unpinned `npx -y defi-lens-mcp` both answer `initialize` as `defi-lens-mcp` 0.1.0 with server instructions and list the seven tools. Provenance attestation present (SLSA v1) |
 | GHCR | `docker pull ghcr.io/mik3dev/defi-lens-mcp:0.1.0`, run the README "Try it locally" block, `curl http://127.0.0.1:3000/healthz` answers `{"status":"ok"}`, `401` without a token | Pass with a finding (2026-12-06): the package was already public (anonymous pull token issued; pulled after `docker logout ghcr.io`), so runbook step 5 was not needed. The image is `linux/amd64` only (`platforms: linux/amd64` in `release.yml`): on an arm64 host a plain `docker pull` fails with `no matching manifest for linux/arm64`. With `--platform linux/amd64`: `/healthz` `{"status":"ok"}`, `401` without a token, seven tools with the token, runs as uid 1000. See Release notes |
 | GitHub release | The release page shows the changelog | Pass: https://github.com/mik3dev/defi-lens-mcp/releases/tag/v0.1.0, not draft, not prerelease, body is the 0.1.0 changelog |
-| Dependency graph | `gh api repos/mik3dev/defi-lens-mcp/dependency-graph/sbom` no longer 404; Dependabot accepts the lockfile | Fail: still `404 Not Found` after the release. Carried to the post-release backlog |
+| Dependency graph | `gh api repos/mik3dev/defi-lens-mcp/dependency-graph/sbom` no longer 404; Dependabot accepts the lockfile | Fail: still `404 Not Found` after the release. Carried to the post-release backlog. Resolved 2026-12-06: Dependabot alerts were off; once enabled, `200` with 258 packages |
 
 Release notes (2026-12-06). `v0.1.0` was pushed on `main` at `06c4ffc` (after `CHANGELOG.md` was dated 2026-12-06 in #17 and private vulnerability reporting was enabled). Release run `47604804108`:
 
