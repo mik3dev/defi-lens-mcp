@@ -64,14 +64,23 @@ export const CHAINS: Record<ChainId, ChainMeta> = {
       '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',
     ],
   ),
-  base: meta('base', base, 2, 'ETH', '0x4200000000000000000000000000000000000006', 'base-mainnet', [
-    // USDC: https://developers.circle.com/stablecoins/usdc-contract-addresses
-    '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
-    // Bridged USDT and DAI: Superchain token list https://static.optimism.io/optimism.tokenlist.json
-    '0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2',
-    '0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb',
-    // WBTC omitted: no official source (wbtc.network, BitGo, Superchain list) gives a Base address.
-  ]),
+  // Block time 0.2 s: measured over 100 000 base blocks on 2026-12-06 (was 2, phase 2 finding 3).
+  base: meta(
+    'base',
+    base,
+    0.2,
+    'ETH',
+    '0x4200000000000000000000000000000000000006',
+    'base-mainnet',
+    [
+      // USDC: https://developers.circle.com/stablecoins/usdc-contract-addresses
+      '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+      // Bridged USDT and DAI: Superchain token list https://static.optimism.io/optimism.tokenlist.json
+      '0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2',
+      '0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb',
+      // WBTC omitted: no official source (wbtc.network, BitGo, Superchain list) gives a Base address.
+    ],
+  ),
   arbitrum: meta(
     'arbitrum',
     arbitrum,

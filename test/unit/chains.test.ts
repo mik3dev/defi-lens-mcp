@@ -11,7 +11,7 @@ describe('chains', () => {
   it('keeps metadata consistent with the viem chain and the chain table', () => {
     const expected = {
       ethereum: [1, 12, 'ETH', '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', 'eth-mainnet'],
-      base: [8453, 2, 'ETH', '0x4200000000000000000000000000000000000006', 'base-mainnet'],
+      base: [8453, 0.2, 'ETH', '0x4200000000000000000000000000000000000006', 'base-mainnet'],
       arbitrum: [42161, 0.25, 'ETH', '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', 'arb-mainnet'],
       polygon: [137, 2, 'POL', '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', 'polygon-mainnet'],
     } as const;
