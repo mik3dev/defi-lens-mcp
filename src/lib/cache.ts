@@ -1,3 +1,5 @@
+import { detached } from './scope.js';
+
 interface Entry {
   value: unknown;
   expiresAt: number; // Infinity = never
@@ -61,7 +63,10 @@ export class TtlCache {
     this.totalWeight += weight;
   }
 
-  /** Cached fn result; concurrent callers share one in-flight call. Rejections are not cached. */
+  /**
+   * Cached fn result; concurrent callers share one in-flight call. Rejections are not cached. The
+   * shared call runs without the starting caller's abort signal, so its abort cannot fail the others.
+   */
   wrap<T>(
     key: string,
     ttlMs: number | 'forever',
@@ -72,7 +77,7 @@ export class TtlCache {
     if (hit) return Promise.resolve(hit.value as T);
     const pending = this.inflight.get(key);
     if (pending) return pending as Promise<T>;
-    const promise = fn()
+    const promise = detached(fn)
       .then((value) => {
         this.set(key, value, ttlMs, weigh?.(value));
         return value;

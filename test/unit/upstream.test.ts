@@ -1,9 +1,9 @@
 import { Writable } from 'node:stream';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { encodeAbiParameters, encodeFunctionResult, erc20Abi, multicall3Abi } from 'viem';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getClient } from '../../src/chains.js';
-import { type AppContext, requestScope } from '../../src/context.js';
+import { type AppContext, createClient, requestScope } from '../../src/context.js';
 import { createLogger } from '../../src/lib/logger.js';
 import { ok, runTool } from '../../src/tools/shared.js';
 import { testContext } from '../helpers/context.js';
@@ -66,12 +66,15 @@ describe('upstream concurrency limit', () => {
       method: 'eth_blockNumber',
       params: [],
     });
+    // The slot is held until the body is read, as requestJson always does.
     const viaFetch = () =>
-      ctx.fetch(a.rpcUrl, {
-        method: 'POST',
-        body,
-        headers: { 'content-type': 'application/json' },
-      });
+      ctx
+        .fetch(a.rpcUrl, {
+          method: 'POST',
+          body,
+          headers: { 'content-type': 'application/json' },
+        })
+        .then((r) => r.text());
     const eth = getClient(ctx, 'ethereum');
     const base = getClient(ctx, 'base');
     const requests = Array.from({ length: 20 }, (_, i) => {
@@ -100,6 +103,92 @@ describe('upstream concurrency limit', () => {
     });
     expect(outcome).toBe('blocked');
     expect(hits).toBe(0);
+  });
+});
+
+describe('upstream slots and timeouts (phase 7 findings 1, 2, 4)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('holds the slot until the response body is read, not just its headers', async () => {
+    const bodies: ReadableStreamDefaultController<Uint8Array>[] = [];
+    vi.stubGlobal('fetch', async () => {
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void bodies.push(c) });
+      return new Response(body, { status: 200 });
+    });
+    const ctx = testContext({}, { maxUpstreamConcurrency: 1 });
+    const first = await ctx.fetch('http://upstream.test/a');
+    const second = ctx.fetch('http://upstream.test/b');
+    await sleep(10);
+    expect(bodies.length).toBe(1); // headers of the first are in, its body is not: no second request
+    bodies[0]?.enqueue(new TextEncoder().encode('{}'));
+    bodies[0]?.close();
+    expect(await first.text()).toBe('{}');
+    await second;
+    expect(bodies.length).toBe(2);
+  });
+
+  it('frees the slot when the body is cancelled', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => {
+      calls += 1;
+      return new Response(new ReadableStream<Uint8Array>(), { status: 200 });
+    });
+    const ctx = testContext({}, { maxUpstreamConcurrency: 1 });
+    const first = await ctx.fetch('http://upstream.test/a');
+    await first.body?.cancel();
+    await ctx.fetch('http://upstream.test/b');
+    expect(calls).toBe(2);
+  });
+
+  it('does not count time queued for a slot toward the RPC timeout', async () => {
+    const ep = await serve(async () => {
+      await sleep(120);
+      return { result: '0x10' };
+    });
+    const ctx = testContext({}, { maxUpstreamConcurrency: 1 });
+    const client = createClient('ethereum', ep.rpcUrl, ctx.limitUpstream, 200);
+    const scope = { upstreamRequests: 0 };
+    const results = await requestScope.run(scope, () =>
+      Promise.all([1, 2, 3].map(() => client.request({ method: 'eth_blockNumber' }))),
+    );
+    expect(results).toEqual(['0x10', '0x10', '0x10']);
+    expect(scope.upstreamRequests).toBe(3); // the third waited about 240 ms but was never retried
+  });
+
+  it('still times out a request that is slow once it holds its slot', async () => {
+    const ep = await serve(() => new Promise<never>(() => undefined));
+    const ctx = testContext({}, { maxUpstreamConcurrency: 1 });
+    const client = createClient('ethereum', ep.rpcUrl, ctx.limitUpstream, 100);
+    await expect(client.request({ method: 'eth_blockNumber' })).rejects.toMatchObject({
+      name: 'TimeoutError',
+    });
+  });
+
+  it('a shared cache fetch survives the abort of the call that started it', async () => {
+    let releaseBlocker = (): void => undefined;
+    const ep = await serve(async (req) => {
+      if ((req as { method?: string }).method === 'eth_chainId') {
+        await new Promise<void>((r) => (releaseBlocker = r));
+      }
+      return { result: '0x10' };
+    });
+    const ctx = testContext({ ethereum: ep.rpcUrl }, { maxUpstreamConcurrency: 1 });
+    const client = getClient(ctx, 'ethereum');
+    const blocker = client.request({ method: 'eth_chainId' }); // holds the only slot
+    await sleep(10);
+    const shared = () =>
+      ctx.cache.wrap('shared:block', 60_000, () => client.request({ method: 'eth_blockNumber' }));
+    const creator = new AbortController();
+    const joiner = new AbortController();
+    const first = runToolScope(creator, shared).catch(() => 'creator failed');
+    const second = runToolScope(joiner, shared);
+    creator.abort(new Error('creator timed out'));
+    releaseBlocker();
+    await blocker;
+    await expect(second).resolves.toBe('0x10');
+    await first;
   });
 });
 
