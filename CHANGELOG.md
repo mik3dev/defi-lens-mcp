@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `simulate_transaction`: `NET_OUTFLOW_NO_INFLOW` now also flags a transaction whose priced inflow is worth less than 1 % of a fully priced outflow, so a drain that sends back a few wei of WETH or USDC is no longer cleared.
 - Base block time corrected from 2 s to the measured 0.2 s. It sets the default cache lifetime of the latest block and of prices on base, so responses there could lag the chain head by about ten blocks.
 - Aave market addresses (pool, data provider, oracle) are re-read every hour instead of being cached for the life of the process, so a governance change reaches a running server without a restart.
 

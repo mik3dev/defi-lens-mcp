@@ -36,7 +36,12 @@ import {
   tokenSchema,
   UNTRUSTED_SYMBOLS_NOTE,
 } from './shared.js';
-import { MAX_LISTED, type SimulationData, toSimulationData } from './simulate-transaction-map.js';
+import {
+  MAX_LISTED,
+  type SimulationData,
+  toSimulationData,
+  usdOfDiff,
+} from './simulate-transaction-map.js';
 
 const TOOL_NAME = 'simulate_transaction';
 const MAX_DATA_BYTES = 131_072;
@@ -66,7 +71,8 @@ const DESCRIPTION = [
   'Risk flags: REVERTS (the transaction reverts); UNLIMITED_APPROVAL (the sender approves an ERC-20',
   'spender an effectively unlimited amount); APPROVAL_FOR_ALL (the sender grants an operator control of',
   'a whole NFT collection); NET_OUTFLOW_NO_INFLOW (the sender loses an asset and receives no asset with a',
-  'known USD price back; a swap into a token without a price feed is flagged too);',
+  'known USD price back, or, when every lost asset is priced, less than 1 % of its USD value back; a swap',
+  'into a token without a price feed is flagged too);',
   'UNVERIFIED_CONTRACT (the target has code but no verified ABI was found, so the call is not',
   'reliably decoded); DEGRADED_SIMULATION (the backend could not trace asset changes).',
   'revertReason, decodedCall function and parameter names and argument values come from the contract,',
@@ -252,7 +258,6 @@ async function inspectTarget(
 interface Priced {
   tokens: Map<string, TokenInfo>;
   usd: Map<string, number | null>;
-  valued: Set<string>;
   warnings: string[];
 }
 
@@ -288,11 +293,10 @@ async function readMetadata(
   );
   const priceMap = prices as Map<Address, Price | null>;
   const usd = new Map([...priceMap].map(([a, p]) => [a.toLowerCase(), p?.usd ?? null] as const));
-  const valued = new Set([...usd].filter(([, v]) => v !== null).map(([a]) => a));
   const symbols = new Map(
     [...priceMap.keys()].map((a) => [a, tokens.get(a.toLowerCase())?.symbol ?? a] as const),
   );
-  return { tokens, usd, valued, warnings: staleWarnings(priceMap, symbols) };
+  return { tokens, usd, warnings: staleWarnings(priceMap, symbols) };
 }
 
 export async function simulateTransaction(
@@ -328,7 +332,7 @@ export async function simulateTransaction(
     tx.from,
     approvals,
     { hasCode: target.hasCode, abiSource: target.abiSource },
-    meta.valued,
+    usdOfDiff(meta.tokens, meta.usd),
   );
   const mapped = toSimulationData({
     sim,

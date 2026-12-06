@@ -2,7 +2,12 @@ import { type Address, getAddress } from 'viem';
 import { type Amount, toAmount, usdValue } from '../lib/format.js';
 import { FALLBACK_SYMBOL } from '../lib/sanitize.js';
 import type { TokenInfo } from '../protocols/erc20/tokens.js';
-import type { ApprovalRecord, RiskFlag, TransferRecord } from '../services/simulation/analyze.js';
+import type {
+  ApprovalRecord,
+  RiskFlag,
+  TransferRecord,
+  UsdOf,
+} from '../services/simulation/analyze.js';
 import type { AbiSource, NormalizedSim } from '../services/simulation/types.js';
 
 export const MAX_LISTED = 100;
@@ -81,6 +86,17 @@ function tokenOf(tokens: Map<string, TokenInfo>, address: Address): TokenInfo {
   );
 }
 
+/**
+ * USD value of a balance diff of `token`, or null without a price or without token metadata
+ * (placeholder decimals would give a wrong value). Used for assetChanges and for risk flags.
+ */
+export function usdOfDiff(tokens: Map<string, TokenInfo>, usd: Map<string, number | null>): UsdOf {
+  return (token, diff) => {
+    const info = tokens.get(lower(token));
+    return info === undefined ? null : usdValue(diff, info.decimals, usd.get(lower(token)) ?? null);
+  };
+}
+
 function amountFields(
   info: TokenInfo,
   record: { amount?: bigint; tokenId?: bigint },
@@ -118,14 +134,10 @@ function toApproval(a: ApprovalRecord, tokens: Map<string, TokenInfo>): Approval
 function toAssetChanges(input: MapInput): AssetChange[] | null {
   const { balanceDiffs } = input.sim;
   if (balanceDiffs === null) return null;
+  const usdOf = usdOfDiff(input.tokens, input.usd);
   return balanceDiffs.map((d) => {
     const token = tokenOf(input.tokens, d.token);
-    const known = input.tokens.has(lower(d.token)); // placeholder decimals would give a wrong USD value
-    return {
-      token,
-      diff: toAmount(d.diff, token.decimals),
-      usd: known ? usdValue(d.diff, token.decimals, input.usd.get(lower(d.token)) ?? null) : null,
-    };
+    return { token, diff: toAmount(d.diff, token.decimals), usd: usdOf(d.token, d.diff) };
   });
 }
 

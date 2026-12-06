@@ -286,35 +286,82 @@ describe('riskFlags', () => {
       'NET_OUTFLOW_NO_INFLOW',
     );
   });
-  it('counts only priced inflows when valuedTokens is given', () => {
+  describe('with USD values (usdOf)', () => {
     const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as Address;
     const SPAM = '0x4444444444444444444444444444444444444444' as Address;
     const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as Address;
+    const NOFEED = '0x5555555555555555555555555555555555555555' as Address;
     const diffs = (d: Array<[Address, bigint]>): NormalizedSim =>
       sim({ balanceDiffs: d.map(([token, diff]) => ({ token, diff })) });
-    const spamAirdrop = diffs([
-      [WETH, -5n],
-      [SPAM, 1000n],
-    ]);
-    expect(riskFlags(spamAirdrop, A, [], target, new Set([WETH]))).toContain(
-      'NET_OUTFLOW_NO_INFLOW',
-    );
-    expect(riskFlags(spamAirdrop, A, [], target, new Set([WETH, SPAM]))).not.toContain(
-      'NET_OUTFLOW_NO_INFLOW',
-    );
-    expect(
-      riskFlags(
-        diffs([
-          [WETH, -5n],
-          [USDC, 3n],
-        ]),
-        A,
-        [],
-        target,
-        new Set([WETH, USDC]),
-      ),
-    ).not.toContain('NET_OUTFLOW_NO_INFLOW');
-    expect(riskFlags(spamAirdrop, A, [], target)).not.toContain('NET_OUTFLOW_NO_INFLOW');
+    // 1 unit of diff = $1 for priced tokens; SPAM and NOFEED have no price.
+    const usdOf = (token: Address, diff: bigint): number | null =>
+      token === SPAM || token === NOFEED ? null : Number(diff);
+    const flagged = (s: NormalizedSim): boolean =>
+      riskFlags(s, A, [], target, usdOf).includes('NET_OUTFLOW_NO_INFLOW');
+
+    it('ignores an inflow without a price, so an airdropped token cannot hide an outflow', () => {
+      expect(
+        flagged(
+          diffs([
+            [WETH, -5n],
+            [SPAM, 1000n],
+          ]),
+        ),
+      ).toBe(true);
+    });
+    it('accepts a priced inflow of comparable value (a swap)', () => {
+      expect(
+        flagged(
+          diffs([
+            [WETH, -1000n],
+            [USDC, 990n],
+          ]),
+        ),
+      ).toBe(false);
+    });
+    // Phase 6 finding 2: a drain that sends back a few wei of a priced token was not flagged.
+    it('flags a priced inflow worth less than 1 % of a fully priced outflow (dust)', () => {
+      expect(
+        flagged(
+          diffs([
+            [USDC, -100_000n],
+            [WETH, 999n],
+          ]),
+        ),
+      ).toBe(true);
+      expect(
+        flagged(
+          diffs([
+            [USDC, -100_000n],
+            [WETH, 1000n],
+          ]),
+        ),
+      ).toBe(false);
+    });
+    it('keeps the literal rule when an outflow has no price (values cannot be compared)', () => {
+      expect(
+        flagged(
+          diffs([
+            [NOFEED, -100_000n],
+            [WETH, 1n],
+          ]),
+        ),
+      ).toBe(false);
+      expect(flagged(diffs([[NOFEED, -100_000n]]))).toBe(true);
+    });
+    it('counts any positive diff as inflow without usdOf', () => {
+      expect(
+        riskFlags(
+          diffs([
+            [WETH, -5n],
+            [SPAM, 1000n],
+          ]),
+          A,
+          [],
+          target,
+        ),
+      ).not.toContain('NET_OUTFLOW_NO_INFLOW');
+    });
   });
   it('flags UNVERIFIED_CONTRACT', () => {
     expect(riskFlags(sim(), A, [], { hasCode: true, abiSource: null })).toContain(
