@@ -48,6 +48,35 @@ function exitOf(child: ChildProcess): Promise<{ code: number | null; signal: str
   });
 }
 
+/** Sends initialize over stdin and resolves on the answer (JSON-RPC id 1) on stdout. */
+function initialized(child: ChildProcess): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('server did not answer initialize in time')),
+      STARTUP_TIMEOUT_MS,
+    );
+    let out = '';
+    child.stdout?.on('data', (chunk: Buffer) => {
+      out += chunk.toString();
+      if (out.includes('"id":1')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    const init = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'shutdown-test', version: '0' },
+      },
+    };
+    child.stdin?.write(`${JSON.stringify(init)}\n`);
+  });
+}
+
 const baseEnv = {
   PATH: process.env.PATH,
   RPC_URL_ETHEREUM: 'http://127.0.0.1:1',
@@ -83,10 +112,11 @@ describe.skipIf(!existsSync(ENTRY))('graceful shutdown', () => {
   it('stdio transport exits 0 on SIGTERM while stdin stays open', async () => {
     child = spawn(process.execPath, [ENTRY], {
       env: { ...baseEnv, TRANSPORT: 'stdio' },
-      stdio: ['pipe', 'ignore', 'ignore'],
+      stdio: ['pipe', 'pipe', 'ignore'],
     });
-    // Let startup finish and signal handlers attach.
-    await new Promise((r) => setTimeout(r, 1000));
+    // Signal handlers attach right after the transport connects, before stdin is read, so an
+    // initialize answer proves they are in place. A fixed sleep raced slow CI starts.
+    await initialized(child);
     const exited = exitOf(child);
     child.kill('SIGTERM');
     expect(await exited).toEqual({ code: 0, signal: null });
