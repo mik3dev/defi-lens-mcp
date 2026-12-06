@@ -23,7 +23,7 @@
 | Docs/README gate item (design §10.4) | `README.md`, `SECURITY.md`, `docs/tools.md`, `.env.example`, design §7 | Pass. README written in 8.1 with the final published names, trust-model section, client setup, Docker and configuration table; design §7 aligned with the code (`ddb2e56`); `docs.test.ts` ties README and `.env.example` to the config schema and the error codes |
 | CI green on the phase pull request | Pull request not opened yet | Pending (the branch has not been pushed; push is the owner's step) |
 | Code review of the phase diff | Per-task reviews 8.1–8.4 (all approved); final whole-branch review `d028c8e..e87dcca` (opus): 0 critical, 3 important, 6 minor; fix wave `e87dcca..b1b6ee4` re-reviewed clean; README gap fixes `793327b` | The three importants are closed: I1 SIGINT/SIGTERM handlers with e2e test (`843ac71`, `06b9f47`), I2 README Docker block split into local and behind-proxy (`ef5c66c`), I3 GHCR package visibility (owner action, release runbook below). Fixed with them: M1 image waits for npm, M4 `--env-file` note, M5 LICENSE in the image, plain-semver tag trigger, no caches in the release jobs, `persist-credentials: false` in the `ci.yml` verify job. Remaining under Open findings |
-| Owner sign-off | — | Pending (end of this document) |
+| Owner sign-off | — | Approved by mik3dev on 2026-12-06 (end of this document) |
 
 ## Validation
 
@@ -138,4 +138,4 @@ Post-release checks (plan step 6), results to be recorded:
 
 ## Owner sign-off
 
-- [ ] Approved by ______ on ______
+- [x] Approved by mik3dev on 2026-12-06
