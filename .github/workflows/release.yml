@@ -38,20 +38,22 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
+      # Trusted publishing (OIDC, no npm token) needs npm >= 11.5.1, which Node 24 ships; Node 22 ships npm 10.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
       # Required: `npm publish` runs the prepack script (`pnpm build`).
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Authenticates with the job's OIDC token through the trusted publisher configured on npmjs.com
+      # (repository mik3dev/defi-lens-mcp, workflow release.yml). Provenance is generated automatically.
       - name: Publish
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
 
   publish-image:
     name: Publish container image

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
+### Changed
+
+- npm releases are published through npm trusted publishing (OIDC from the release workflow) instead of a long-lived npm token; provenance is still attached.
+
 ### Fixed
 
 - The container image is now also built for `linux/arm64` (Apple Silicon, ARM servers); 0.1.0 was published for `linux/amd64` only, so a plain `docker pull` failed on arm64 hosts.
@@ -31,5 +37,6 @@ First release.
 - Server instructions and a note in every tool description asking agents to cite each result's block number, repeat warnings and risk flags verbatim, and read `usd` fields as totals.
 - README, tool reference (`docs/tools.md`) and security policy.
 
-[Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mik3dev/defi-lens-mcp/releases/tag/v0.1.0
