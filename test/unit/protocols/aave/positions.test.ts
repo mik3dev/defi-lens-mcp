@@ -12,6 +12,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { AAVE_V3_ADDRESSES_PROVIDER } from '../../../../src/protocols/aave/addresses.js';
 import {
+  type AaveReservePosition,
   baseToUsd,
   bpsToFraction,
   parseHealthFactor,
@@ -68,7 +69,10 @@ const dataAbi = parseAbi([
   'function getAllReservesTokens() view returns (TokenData[])',
   'function getUserReserveData(address asset, address user) view returns (uint256, uint256, uint256, uint256, uint256, uint256, uint256, uint40, bool)',
 ]);
-const oracleAbi = parseAbi(['function getAssetsPrices(address[]) view returns (uint256[])']);
+const oracleAbi = parseAbi([
+  'function getAssetsPrices(address[]) view returns (uint256[])',
+  'function getAssetPrice(address) view returns (uint256)',
+]);
 const LIST_SELECTOR = toFunctionSelector('function getAllReservesTokens()');
 const ACCOUNT_SELECTOR = toFunctionSelector('function getUserAccountData(address)');
 
@@ -127,10 +131,27 @@ function reserveData(rows: Record<Address, ReserveRow>): (data: Hex) => Hex | un
   };
 }
 
-function assetPrices(prices: Record<Address, bigint>, drop = 0): (data: Hex) => Hex {
+/**
+ * Oracle answers. A feed listed in `broken` reverts getAssetPrice for its asset and, like the real
+ * oracle, getAssetsPrices for any batch that includes it; undefined makes the fake chain revert.
+ */
+function assetPrices(
+  prices: Record<Address, bigint>,
+  drop = 0,
+  broken: Address[] = [],
+): (data: Hex) => Hex | undefined {
+  const isBroken = (a: Address): boolean => broken.some((b) => isAddressEqual(a, b));
   return (data) => {
     const call = decodeFunctionData({ abi: oracleAbi, data });
-    const result = call.args[0].map((a) => find(prices, a) ?? 0n).slice(drop);
+    if (call.functionName === 'getAssetPrice') {
+      const [asset] = call.args;
+      if (isBroken(asset)) return undefined;
+      const result = find(prices, asset) ?? 0n;
+      return encodeFunctionResult({ abi: oracleAbi, functionName: 'getAssetPrice', result });
+    }
+    const [assets] = call.args;
+    if (assets.some(isBroken)) return undefined;
+    const result = assets.map((a) => find(prices, a) ?? 0n).slice(drop);
     return encodeFunctionResult({ abi: oracleAbi, functionName: 'getAssetsPrices', result });
   };
 }
@@ -141,6 +162,7 @@ interface Scenario {
   reserves?: Address[];
   rows?: Record<Address, ReserveRow>;
   priceDrop?: number;
+  brokenFeeds?: Address[];
 }
 
 function contracts(s: Scenario = {}): Record<Address, FakeContract> {
@@ -166,7 +188,7 @@ function contracts(s: Scenario = {}): Record<Address, FakeContract> {
       raw: rawCalls(dataAbi, { getAllReservesTokens: reserves }),
       respond: reserveData(s.rows ?? ROWS),
     },
-    [ORACLE]: { raw: {}, respond: assetPrices(PRICES, s.priceDrop) },
+    [ORACLE]: { raw: {}, respond: assetPrices(PRICES, s.priceDrop, s.brokenFeeds) },
     [USDC]: { symbol: 'USDC', decimals: 6 },
     [WETH]: { symbol: 'WETH', decimals: 18 },
     [IDLE]: { symbol: 'IDLE', decimals: 18 },
@@ -338,17 +360,29 @@ describe('readAavePosition (fake chain)', () => {
     });
   });
 
-  it('throws UPSTREAM_ERROR when the oracle returns the wrong number of prices', async () => {
-    const ctx = await setup(contracts({ priceDrop: 1 }));
-    await expect(readAavePosition(ctx, 'ethereum', USER, block)).rejects.toMatchObject({
-      code: 'UPSTREAM_ERROR',
-    });
+  const priceOf = (reserves: AaveReservePosition[], token: Address): number | undefined =>
+    reserves.find((r) => isAddressEqual(r.token.address, token))?.priceUsd;
+
+  // Phase 2 finding 1: one reverting feed failed the whole call and lost a valid health factor.
+  it('keeps the summary and the other prices when one feed reverts (price 0 for that asset)', async () => {
+    const ctx = await setup(contracts({ brokenFeeds: [WETH] }));
+    const { summary, reserves } = await readAavePosition(ctx, 'ethereum', USER, block);
+    expect(summary.healthFactor).toBe(1.5);
+    expect(priceOf(reserves, USDC)).toBe(1);
+    expect(priceOf(reserves, WETH)).toBe(0);
   });
 
-  it('throws UPSTREAM_ERROR when the oracle call fails', async () => {
+  it('falls back to one read per asset when the oracle returns the wrong number of prices', async () => {
+    const ctx = await setup(contracts({ priceDrop: 1 }));
+    const { reserves } = await readAavePosition(ctx, 'ethereum', USER, block);
+    expect(priceOf(reserves, USDC)).toBe(1);
+    expect(priceOf(reserves, WETH)).toBe(2500);
+  });
+
+  it('keeps the summary with every price 0 when the oracle reverts entirely', async () => {
     const ctx = await setup({ ...contracts(), [ORACLE]: { revert: true } });
-    await expect(readAavePosition(ctx, 'ethereum', USER, block)).rejects.toMatchObject({
-      code: 'UPSTREAM_ERROR',
-    });
+    const { summary, reserves } = await readAavePosition(ctx, 'ethereum', USER, block);
+    expect(summary.healthFactor).toBe(1.5);
+    expect(reserves.map((r) => r.priceUsd)).toEqual([0, 0]);
   });
 });
