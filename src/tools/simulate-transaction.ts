@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { type Address, type Hex, InsufficientFundsError } from 'viem';
+import { type Address, getAddress, type Hex, InsufficientFundsError } from 'viem';
 import { z } from 'zod/v4';
 import { type ChainId, getClient } from '../chains.js';
 import type { AppContext } from '../context.js';
@@ -10,6 +10,7 @@ import { readTokens, type TokenInfo } from '../protocols/erc20/tokens.js';
 import {
   type DecodedCall,
   decodeCall,
+  decodeWithOwnAbi,
   isKnownProtocolContract,
   lookupAbi,
 } from '../services/abi.js';
@@ -251,18 +252,64 @@ function verifiedSource(known: boolean, resolved: { source: AbiSource } | null):
   return resolved && VERIFIED_SOURCES.includes(resolved.source) ? resolved.source : null;
 }
 
-/** Decoded call, code presence (at the simulated block), verification and revert text. */
+/** EIP-7702 delegation designator: 0xef0100 followed by the delegate's 20-byte address. */
+const DELEGATION_DESIGNATOR = /^0xef0100([0-9a-f]{40})$/i;
+
+/** The delegate of an EIP-7702 delegated account, from its code; undefined for any other code. */
+export function delegateOf(code: Hex | undefined): Address | undefined {
+  const match = code === undefined ? null : DELEGATION_DESIGNATOR.exec(code);
+  return match ? getAddress(`0x${match[1]}`) : undefined;
+}
+
+const delegateWarning = (delegate: Address): string =>
+  `The target is an EIP-7702 delegated account running the code of ${delegate} on its own storage, which any earlier delegation could have written: it stays UNVERIFIED_CONTRACT whatever ${delegate} is. ${delegate}'s ABI is used to decode the call.`;
+
+/** A delegated account: unverified, decoded with the delegate's own ABI first (see inspectTarget). */
+async function inspectDelegated(
+  ctx: AppContext,
+  chain: ChainId,
+  tx: SimTx,
+  sim: NormalizedSim,
+  delegate: Address,
+  ownDecoded: DecodedCall | null,
+): Promise<Target> {
+  const decodedCall = (await decodeWithOwnAbi(ctx, chain, delegate, tx.data)) ?? ownDecoded;
+  let revertReason = decodeRevert(sim.revertData);
+  if (revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
+    const { resolved } = await lookupAbi(ctx, chain, delegate);
+    revertReason = decodeRevert(sim.revertData, resolved?.abi);
+  }
+  return {
+    hasCode: true,
+    decodedCall,
+    abiSource: null,
+    revertReason,
+    warnings: [delegateWarning(delegate)],
+  };
+}
+
+/**
+ * Decoded call, code presence (at the simulated block), verification and revert text.
+ *
+ * An EIP-7702 delegated account is never verified: its delegate's code runs on the account's own
+ * storage (a proxy delegate would take its implementation from there), so neither a verified ABI
+ * nor a known protocol address of the delegate says what runs. The delegate's own ABI, with no proxy
+ * level, only decodes the call and custom errors; the account's decode (whose proxy level reads the
+ * account's storage) is the fallback.
+ */
 async function inspectTarget(
   ctx: AppContext,
   chain: ChainId,
   tx: SimTx,
   sim: NormalizedSim,
 ): Promise<Target> {
-  const [decodedCall, code] = await Promise.all([
+  const [ownDecoded, code] = await Promise.all([
     decodeCall(ctx, chain, tx.to, tx.data, sim.blockNumber),
     getClient(ctx, chain).getCode({ address: tx.to, blockNumber: sim.blockNumber }),
   ]);
   const hasCode = code !== undefined && code !== '0x';
+  const delegate = delegateOf(code);
+  if (delegate) return inspectDelegated(ctx, chain, tx, sim, delegate, ownDecoded);
   const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
   let lookup = hasCode && !known ? await lookupAbi(ctx, chain, tx.to) : null;
   let revertReason = decodeRevert(sim.revertData);
@@ -272,7 +319,7 @@ async function inspectTarget(
   }
   const abiSource = hasCode ? verifiedSource(known, lookup?.resolved ?? null) : null;
   const warnings = known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? []);
-  return { hasCode, decodedCall, abiSource, revertReason, warnings };
+  return { hasCode, decodedCall: ownDecoded, abiSource, revertReason, warnings };
 }
 
 interface Priced {

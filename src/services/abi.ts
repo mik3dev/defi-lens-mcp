@@ -153,6 +153,22 @@ async function decodeFromSignatureDb(ctx: AppContext, data: Hex): Promise<Decode
 }
 
 /**
+ * Decodes calldata with the ABI of `address` itself (built-in, Sourcify, Etherscan): no proxy
+ * level, no signature database, no code check. For an EIP-7702 delegate, whose storage is not the
+ * one its code runs on, so no implementation slot of it may be followed.
+ */
+export async function decodeWithOwnAbi(
+  ctx: AppContext,
+  chain: ChainId,
+  address: Address,
+  data: Hex,
+): Promise<DecodedCall | null> {
+  if (!isHex(data) || size(data) < SELECTOR_BYTES) return null;
+  return (await decodeFromSources(ctx, chain, address, data, [BUILTIN, SOURCIFY, ETHERSCAN]))
+    .decoded;
+}
+
+/**
  * Decodes calldata for `to`: built-in ABIs, Sourcify, Etherscan (with a key), one proxy level, then
  * the signature database. Code is read at `blockNumber` (latest when omitted). Empty data or a target without code returns null without any lookup.
  */

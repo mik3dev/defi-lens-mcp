@@ -1,4 +1,4 @@
-import { type Address, encodeAbiParameters, type Hex, toEventSelector } from 'viem';
+import { type Address, encodeAbiParameters, getAddress, type Hex, toEventSelector } from 'viem';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DecodedCall } from '../../../src/services/abi.js';
 import type { NormalizedSim } from '../../../src/services/simulation/types.js';
@@ -6,6 +6,7 @@ import type { NormalizedSim } from '../../../src/services/simulation/types.js';
 const mocks = vi.hoisted(() => ({
   getCode: vi.fn(),
   decodeCall: vi.fn(),
+  decodeWithOwnAbi: vi.fn(),
   lookupAbi: vi.fn(),
   isKnown: vi.fn(),
   simulate: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('../../../src/lib/blocks.js', () => ({
 }));
 vi.mock('../../../src/services/abi.js', () => ({
   decodeCall: mocks.decodeCall,
+  decodeWithOwnAbi: mocks.decodeWithOwnAbi,
   lookupAbi: mocks.lookupAbi,
   isKnownProtocolContract: mocks.isKnown,
 }));
@@ -32,7 +34,9 @@ vi.mock('../../../src/protocols/chainlink/prices.js', () => ({
   staleWarnings: () => [],
 }));
 
-const { simulateTransaction } = await import('../../../src/tools/simulate-transaction.js');
+const { delegateOf, simulateTransaction } = await import(
+  '../../../src/tools/simulate-transaction.js'
+);
 const { testContext } = await import('../../helpers/context.js');
 
 const FROM: Address = '0x00000000000000000000000000000000000000a1';
@@ -77,6 +81,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getCode.mockResolvedValue('0x6000');
   mocks.decodeCall.mockResolvedValue(null);
+  mocks.decodeWithOwnAbi.mockResolvedValue(null);
   mocks.lookupAbi.mockResolvedValue({ resolved: null, failed: [] });
   mocks.isKnown.mockResolvedValue(false);
   mocks.simulate.mockResolvedValue(sim());
@@ -130,6 +135,53 @@ describe('simulate_transaction target inspection', () => {
       failed: ['sourcify'],
     });
     expect((await run()).warnings.join(' ')).not.toContain('Could not check');
+  });
+
+  // Phase 6 finding 3: an EIP-7702 delegated EOA has code 0xef0100‖delegate and read as unverified.
+  describe('EIP-7702 delegated account', () => {
+    const DELEGATE: Address = getAddress('0x00000000000000000000000000000000000000d3');
+    const designator = `0xef0100${DELEGATE.slice(2).toLowerCase()}`;
+    const delegateNote = `The target is an EIP-7702 delegated account running the code of ${DELEGATE} on its own storage, which any earlier delegation could have written: it stays UNVERIFIED_CONTRACT whatever ${DELEGATE} is. ${DELEGATE}'s ABI is used to decode the call.`;
+
+    it('reads the delegate only from an exact designator', () => {
+      expect(delegateOf(designator as Hex)).toBe(DELEGATE);
+      expect(delegateOf(designator.toUpperCase().replace('0X', '0x') as Hex)).toBe(DELEGATE);
+      expect(delegateOf(`${designator}00` as Hex)).toBeUndefined();
+      expect(delegateOf(designator.slice(0, -2) as Hex)).toBeUndefined();
+      expect(delegateOf('0x6000' as Hex)).toBeUndefined();
+      expect(delegateOf(undefined)).toBeUndefined();
+    });
+
+    // The delegate's code runs on the account's storage: a verified or known delegate (or a proxy
+    // one, whose implementation comes from that storage) says nothing about what runs.
+    it('stays flagged even when the delegate is verified or a known protocol contract', async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.lookupAbi.mockResolvedValue({ resolved: { abi: [], source: 'sourcify' }, failed: [] });
+      mocks.isKnown.mockResolvedValue(true);
+      const { data, warnings } = await run();
+      expect(data.riskFlags).toContain('UNVERIFIED_CONTRACT');
+      expect(warnings).toEqual([delegateNote]);
+    });
+
+    it("decodes with the delegate's own ABI, never following a proxy through the delegate", async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.decodeWithOwnAbi.mockResolvedValue(decoded('sourcify'));
+      expect((await run('0x12345678')).data.decodedCall?.abiSource).toBe('sourcify');
+      expect(mocks.decodeWithOwnAbi).toHaveBeenCalledWith(ctx, 'ethereum', DELEGATE, '0x12345678');
+      expect(mocks.decodeCall).not.toHaveBeenCalledWith(
+        ctx,
+        'ethereum',
+        DELEGATE,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it("falls back to the account's own decode (proxy slot read on the account) otherwise", async () => {
+      mocks.getCode.mockResolvedValue(designator);
+      mocks.decodeCall.mockResolvedValue(decoded('signature-db'));
+      expect((await run('0x12345678')).data.decodedCall?.abiSource).toBe('signature-db');
+    });
   });
 
   it('a builtin-decoded call to an unverified token keeps abiSource builtin and is flagged', async () => {
