@@ -17,6 +17,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -37,6 +38,7 @@ const DESCRIPTION = [
   "The native token sentinel is not accepted: pass the chain's wrapped native token instead.",
   'Identify the pool either by `pool`, or by `tokenA` + `tokenB` + `feeTier` (in either token order).',
   UNTRUSTED_SYMBOLS_NOTE,
+  REPORTING_NOTE,
 ].join(' ');
 
 // Plain object on purpose: the either/or rule between `pool` and the token triple is checked in

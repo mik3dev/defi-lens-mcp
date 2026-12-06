@@ -21,6 +21,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -57,6 +58,7 @@ export const DESCRIPTION = [
   'when the fees are null), and totalValueUsd sums only the priced positions that are returned',
   '(null when none is priced).',
   SYMBOLS_NOTE,
+  REPORTING_NOTE,
 ].join(' ');
 
 const inputSchema = z.object({

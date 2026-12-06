@@ -2,6 +2,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/
 import type { Address } from 'viem';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHAINS } from '../../src/chains.js';
+import { REPORTING_NOTE } from '../../src/tools/shared.js';
 import { PINNED } from '../fixtures/blocks.js';
 import {
   AAVE_WALLETS,
@@ -139,6 +140,24 @@ describe('every registered tool', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
       expect(tool.inputSchema.type, tool.name).toBe('object');
       expect(tool.outputSchema?.type, tool.name).toBe('object');
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+    }
+  });
+
+  // Check 6 (phase 8): an agent cited one block for all answers and dropped warnings.
+  it('tells the agent how to report results, in the instructions and in every description', async () => {
+    const instructions = session.client.getInstructions() ?? '';
+    for (const phrase of [
+      'blockNumber',
+      'warnings',
+      'riskFlags',
+      'verbatim',
+      'not a per-token price',
+    ]) {
+      expect(instructions, phrase).toContain(phrase);
+    }
+    const { tools } = await session.client.listTools();
+    for (const tool of tools) {
+      expect(tool.description, tool.name).toContain(REPORTING_NOTE);
     }
   });
 });

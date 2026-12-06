@@ -39,6 +39,7 @@ import {
   checksumAddressSchema,
   envelope,
   ok,
+  REPORTING_NOTE,
   runTool,
   type ToolOutput,
   tokenSchema,
@@ -69,6 +70,7 @@ const DESCRIPTION = [
   'feeTier is in hundredths of a basis point (500 = 0.05%).',
   'The quote does not account for fee-on-transfer (taxed) tokens: for those the output is overstated.',
   UNTRUSTED_SYMBOLS_NOTE,
+  REPORTING_NOTE,
 ].join(' ');
 
 const inputSchema = z.object({

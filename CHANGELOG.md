@@ -24,6 +24,7 @@ First release.
 - Two simulation backends selected by `SIMULATION_BACKEND`: `rpc` (`eth_simulateV1`, with a degraded `eth_call` fallback) and `tenderly`.
 - Upstream protection: per-call deadline (`TOOL_TIMEOUT_MS`), process-wide upstream concurrency cap (`MAX_UPSTREAM_CONCURRENCY`), log-scan budget (`LOGS_MAX_BLOCK_RANGE`, `LOGS_MAX_REQUESTS`).
 - Secret redaction in logs and error messages; sanitizing of on-chain text.
+- Server instructions and a note in every tool description asking agents to cite each result's block number, repeat warnings and risk flags verbatim, and read `usd` fields as totals.
 - README, tool reference (`docs/tools.md`) and security policy.
 
 [Unreleased]: https://github.com/mik3dev/defi-lens-mcp/compare/v0.1.0...HEAD
