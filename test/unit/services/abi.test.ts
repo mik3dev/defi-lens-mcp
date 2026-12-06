@@ -14,11 +14,13 @@ import { swapRouter02Abi } from '../../../src/protocols/uniswap/abis.js';
 import { SWAP_ROUTER_02 } from '../../../src/protocols/uniswap/addresses.js';
 import { capArgs } from '../../../src/services/abi/format.js';
 import { isAbiType, parseAbiValue } from '../../../src/services/abi/schema.js';
+import { ETHERSCAN_BACKOFF_MS } from '../../../src/services/abi/sources.js';
 import {
   ABI_FETCH_TIMEOUT_MS,
   ARGS_BYTE_CAP,
   decodeCall,
   formatArg,
+  lookupAbi,
   resolveAbi,
 } from '../../../src/services/abi.js';
 import { testContext } from '../../helpers/context.js';
@@ -313,7 +315,8 @@ describe('Etherscan', () => {
     expect(logged).not.toContain(SECRET);
   });
 
-  it('caches an Etherscan refusal as a miss so repeated calls do not re-hit it', async () => {
+  // Phase 6 finding 4: a refusal (rate limit, bad key) was cached for 10 minutes as "not verified".
+  it('does not cache an Etherscan refusal and reports it as a failed source', async () => {
     let calls = 0;
     const limited = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
       const url = String(input);
@@ -327,9 +330,32 @@ describe('Etherscan', () => {
     const ctx = ctxWith(limited as unknown as typeof fetch, {
       config: { ...testContext({}).config, etherscanApiKey: SECRET },
     });
-    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).not.toBe('etherscan');
-    expect((await decodeCall(ctx, 'ethereum', TARGET, ERC20_FN))?.abiSource).not.toBe('etherscan');
+    const failed = { resolved: null, failed: ['etherscan'] };
+    expect(await lookupAbi(ctx, 'ethereum', TARGET)).toEqual(failed);
+    // Backoff: while Etherscan refuses, later lookups fail fast without asking it again.
+    expect(await lookupAbi(ctx, 'ethereum', TOKEN)).toEqual(failed);
     expect(calls).toBe(1);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + ETHERSCAN_BACKOFF_MS + 1);
+      expect(await lookupAbi(ctx, 'ethereum', TARGET)).toEqual(failed);
+      expect(calls).toBe(2); // not cached as a miss: asked again after the backoff
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reports a Sourcify outage as a failed source, and a definite miss as none', async () => {
+    const down = vi.fn(async () => json(503, {}));
+    expect(await lookupAbi(ctxWith(down as unknown as typeof fetch), 'ethereum', TARGET)).toEqual({
+      resolved: null,
+      failed: ['sourcify'],
+    });
+    const miss = vi.fn(async () => json(404, { match: null }));
+    expect(await lookupAbi(ctxWith(miss as unknown as typeof fetch), 'ethereum', TARGET)).toEqual({
+      resolved: null,
+      failed: [],
+    });
   });
 
   it('caches a not-verified answer as a miss', async () => {

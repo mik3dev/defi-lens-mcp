@@ -187,26 +187,44 @@ export function decodeRevert(revertData: Hex | null, abi?: Abi): string | null {
   return custom ?? `Custom error ${revertData.slice(0, 10)}`;
 }
 
-function hasNetOutflowOnly(sim: NormalizedSim, valuedTokens?: ReadonlySet<string>): boolean {
+/** USD value of a balance diff (sign follows the diff), or null when the token has no usable price. */
+export type UsdOf = (token: Address, diff: bigint) => number | null;
+
+/** A priced inflow below this share of a fully priced outflow is dust: the outflow still flags. */
+export const DUST_INFLOW_FRACTION = 0.01;
+
+const totalUsd = (values: Array<number | null>): number =>
+  values.reduce<number>((sum, v) => sum + Math.abs(v ?? 0), 0);
+
+function hasNetOutflowOnly(sim: NormalizedSim, usdOf?: UsdOf): boolean {
   const diffs = sim.balanceDiffs;
   if (diffs === null) return false;
-  const countsAsInflow = (d: { token: Address; diff: bigint }): boolean =>
-    d.diff > 0n && (valuedTokens === undefined || valuedTokens.has(d.token.toLowerCase()));
-  return diffs.some((d) => d.diff < 0n) && !diffs.some(countsAsInflow);
+  const outflows = diffs.filter((d) => d.diff < 0n);
+  const inflows = diffs.filter((d) => d.diff > 0n);
+  if (outflows.length === 0) return false;
+  if (usdOf === undefined) return inflows.length === 0;
+  const inflowValues = inflows.map((d) => usdOf(d.token, d.diff)).filter((v) => v !== null);
+  if (inflowValues.length === 0) return true;
+  // Only the priced part of the outflow is compared, so adding an unpriced outflow cannot switch the
+  // check off. With no priced outflow at all there is nothing to compare: any priced inflow clears.
+  const pricedOutflow = totalUsd(outflows.map((d) => usdOf(d.token, d.diff)));
+  if (pricedOutflow === 0) return false;
+  return totalUsd(inflowValues) < DUST_INFLOW_FRACTION * pricedOutflow;
 }
 
 /**
- * Risk flags for a simulation. NET_OUTFLOW_NO_INFLOW means `from` loses an asset and no asset
- * with a known USD price comes back: with `valuedTokens` (lowercase addresses, native included)
- * only positive diffs of those tokens count as inflow, so an airdropped worthless token cannot
- * hide an outflow; without it any positive diff counts.
+ * Risk flags for a simulation. NET_OUTFLOW_NO_INFLOW means `from` loses an asset and gets back no
+ * asset of real value. With `usdOf`, only inflows with a USD value count, so an airdropped worthless
+ * token cannot hide an outflow, and the priced inflow must be worth at least DUST_INFLOW_FRACTION of
+ * the priced outflow, so a drain that returns a few wei of a priced token still flags.
+ * Without `usdOf` any positive diff counts as inflow.
  */
 export function riskFlags(
   sim: NormalizedSim,
   from: Address,
   approvals: ApprovalRecord[],
   target: { hasCode: boolean; abiSource: AbiSource | null },
-  valuedTokens?: ReadonlySet<string>,
+  usdOf?: UsdOf,
 ): RiskFlag[] {
   const byFrom = approvals.filter((a) => sameAddress(a.owner, from));
   const flags: Array<[boolean, RiskFlag]> = [
@@ -214,7 +232,7 @@ export function riskFlags(
     [sim.degraded, 'DEGRADED_SIMULATION'],
     [byFrom.some((a) => a.standard === 'erc20' && a.unlimited), 'UNLIMITED_APPROVAL'],
     [byFrom.some((a) => a.standard === 'all' && a.approved === true), 'APPROVAL_FOR_ALL'],
-    [hasNetOutflowOnly(sim, valuedTokens), 'NET_OUTFLOW_NO_INFLOW'],
+    [hasNetOutflowOnly(sim, usdOf), 'NET_OUTFLOW_NO_INFLOW'],
     [
       target.hasCode && (target.abiSource === null || target.abiSource === 'signature-db'),
       'UNVERIFIED_CONTRACT',

@@ -1,6 +1,8 @@
 import {
   BaseError,
   CallExecutionError,
+  ContractFunctionRevertedError,
+  ExecutionRevertedError,
   HttpRequestError,
   RpcError,
   RpcRequestError,
@@ -17,19 +19,39 @@ export interface Outcome {
   error?: unknown;
 }
 
-type ErrorClass = abstract new (...args: never[]) => Error;
+/**
+ * The request itself failed: timeout, HTTP or socket error, or a JSON-RPC answer with a non-2xx
+ * status. The one transport classification, used by `success` and by `isExecutionRevert`.
+ */
+const isTransportFailure = (e: unknown): boolean =>
+  e instanceof TimeoutError ||
+  e instanceof HttpRequestError ||
+  e instanceof WebSocketRequestError ||
+  e instanceof SocketClosedError ||
+  (e instanceof RpcRequestError && e.status !== undefined);
 
-// Errors that only a failed aggregate3 request can carry. viem builds per-call failures locally
-// from each call's returnData, so a single token's revert or bad data never contains these.
-const REQUEST_FAILURES: ErrorClass[] = [
-  CallExecutionError,
-  HttpRequestError,
-  TimeoutError,
-  RpcRequestError,
-  RpcError,
-  WebSocketRequestError,
-  SocketClosedError,
-];
+// Besides transport failures, errors that only a failed aggregate3 request can carry (a JSON-RPC
+// error, or the whole eth_call reverting). viem builds per-call failures locally from each call's
+// returnData, so a single token's revert or bad data never contains these.
+const isRequestFailure = (e: unknown): boolean =>
+  isTransportFailure(e) ||
+  e instanceof CallExecutionError ||
+  e instanceof RpcRequestError ||
+  e instanceof RpcError;
+
+const isRevert = (e: unknown): boolean =>
+  e instanceof ExecutionRevertedError || e instanceof ContractFunctionRevertedError;
+
+/**
+ * True when an eth_call failed because its execution reverted (viem maps JSON-RPC code 3 and
+ * "execution reverted" answers to ExecutionRevertedError), not because the request failed: a
+ * transport failure anywhere in the cause chain wins. Check it before `success` to retry a reverted
+ * chunk instead of failing the call.
+ */
+export function isExecutionRevert(e: unknown): boolean {
+  if (!(e instanceof BaseError)) return false;
+  return e.walk(isTransportFailure) === null && e.walk(isRevert) !== null;
+}
 
 /**
  * Throws the upstream AppError when a failed outcome comes from a failed multicall request rather
@@ -40,7 +62,7 @@ const REQUEST_FAILURES: ErrorClass[] = [
 function assertNotTransportFailure(outcome: Outcome | undefined): void {
   if (outcome?.status !== 'failure' || !(outcome.error instanceof BaseError)) return;
   const { error } = outcome;
-  if (error.walk((e) => REQUEST_FAILURES.some((c) => e instanceof c)) === null) return;
+  if (error.walk(isRequestFailure) === null) return;
   throw toAppError(error);
 }
 

@@ -7,6 +7,10 @@ import { parseAbiValue } from './schema.js';
 import type { AbiHit } from './types.js';
 
 const MISS_TTL_MS = 10 * 60 * 1000;
+/** After an Etherscan refusal (rate limit, bad key), Etherscan is skipped for this long, uncached. */
+export const ETHERSCAN_BACKOFF_MS = 30 * 1000;
+// ponytail: one backoff for the whole key (Etherscan limits per key), not per chain or address.
+const ETHERSCAN_BACKOFF_KEY = 'abi:etherscan:backoff';
 const SOURCIFY_URL = 'https://sourcify.dev/server/v2/contract';
 const ETHERSCAN_URL = 'https://api.etherscan.io/v2/api';
 const SIGNATURE_DB_URL = 'https://api.4byte.sourcify.dev/signature-database/v1/lookup';
@@ -76,6 +80,8 @@ export function sourcifyLookup(
 }
 
 const etherscanBody = z.object({ status: z.string(), result: z.string() });
+/** Etherscan's `result` text for an address without verified source. */
+const NOT_VERIFIED_TEXT = /not verified/i;
 
 async function fetchEtherscan(
   ctx: AppContext,
@@ -94,9 +100,11 @@ async function fetchEtherscan(
   const parsed = etherscanBody.safeParse(body);
   if (status !== 200 || !parsed.success) throw new UnusableResponse('Etherscan response unusable');
   if (parsed.data.status === '0') {
-    // "NOTOK" covers not-verified, rate limits and bad keys alike. All are cached as a short miss
-    // (fail-closed: the contract then reads as unverified) so repeated calls do not re-hit Etherscan.
-    return null;
+    // "NOTOK" covers not-verified, rate limits and bad keys alike. Only not-verified is a miss (cached
+    // briefly); a refusal is a failure, so it is neither cached nor read as "not verified".
+    if (NOT_VERIFIED_TEXT.test(parsed.data.result)) return null;
+    ctx.cache.set(ETHERSCAN_BACKOFF_KEY, true, ETHERSCAN_BACKOFF_MS);
+    throw new UnusableResponse('Etherscan refused the request');
   }
   let raw: unknown;
   try {
@@ -117,6 +125,9 @@ export function etherscanLookup(
 ): Promise<AbiHit | null> {
   const apiKey = ctx.config.etherscanApiKey;
   if (!apiKey) return Promise.resolve(null);
+  if (ctx.cache.has(ETHERSCAN_BACKOFF_KEY)) {
+    return Promise.reject(new UnusableResponse('Etherscan backing off after a refusal'));
+  }
   const key = `abi:etherscan:${chain}:${address.toLowerCase()}`;
   return cachedLookup(ctx, key, () => fetchEtherscan(ctx, chain, address, apiKey));
 }

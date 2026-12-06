@@ -9,17 +9,18 @@ import {
   HttpRequestError,
   type PublicClient,
   RpcRequestError,
+  SocketClosedError,
   TimeoutError,
 } from 'viem';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getClient } from '../../../../src/chains.js';
 import type { PinnedBlock } from '../../../../src/lib/blocks.js';
 import { AppError } from '../../../../src/lib/errors.js';
+import { isExecutionRevert } from '../../../../src/lib/multicall.js';
 import { positionManagerAbi } from '../../../../src/protocols/uniswap/abis.js';
 import { UNISWAP_V3 } from '../../../../src/protocols/uniswap/addresses.js';
 import {
   COLLECT_CHUNK_SIZE,
-  isExecutionRevert,
   simulateCollects,
 } from '../../../../src/protocols/uniswap/collects.js';
 import { testContext } from '../../../helpers/context.js';
@@ -118,6 +119,9 @@ describe('isExecutionRevert', () => {
       url: URL,
     });
     expect(isExecutionRevert(new ExecutionRevertedError({ cause: status }))).toBe(false);
+    // Phase 4 finding 4: the one transport set success() also uses, so a socket failure counts too.
+    const socket = new SocketClosedError({ url: URL });
+    expect(isExecutionRevert(new ExecutionRevertedError({ cause: socket }))).toBe(false);
   });
 
   it('is false for errors that are not viem errors', () => {

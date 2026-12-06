@@ -14,7 +14,7 @@ import { NATIVE_ADDRESS } from '../../../src/chains.js';
 import { FEEDS } from '../../../src/protocols/chainlink/feeds.js';
 import { uniswapV3FactoryAbi } from '../../../src/protocols/uniswap/abis.js';
 import { UNISWAP_V3 } from '../../../src/protocols/uniswap/addresses.js';
-import type { PathQuote } from '../../../src/protocols/uniswap/quoter.js';
+import { MIN_SQRT_RATIO, type PathQuote } from '../../../src/protocols/uniswap/quoter.js';
 import {
   getSwapQuote,
   minAmountOut,
@@ -36,6 +36,7 @@ const quote = (amountOut: bigint, hops: number, gas: bigint): PathQuote => ({
   },
   amountOut,
   gasEstimate: gas,
+  partialFill: false,
 });
 
 describe('minAmountOut', () => {
@@ -167,13 +168,14 @@ describe('getSwapQuote against a fake chain', () => {
     fees: number[],
     out: (fee: number) => bigint | undefined,
     extra: Record<Address, FakeContract> = {},
+    sqrtAfter = 1n,
   ) {
     const quoter: FakeContract = {
       respond: (data) => {
         const { args } = decodeFunctionData({ abi: quoterAbi, data });
         const amountOut = out(feeOfPath(args[0]));
         if (amountOut === undefined) return undefined;
-        return encodeAbiParameters(quoterOutputs, [amountOut, [1n], [2], 90_000n]);
+        return encodeAbiParameters(quoterOutputs, [amountOut, [sqrtAfter], [2], 90_000n]);
       },
     };
     const factory: FakeContract = {
@@ -217,6 +219,14 @@ describe('getSwapQuote against a fake chain', () => {
     expect(result.data.best.priceImpactPct).toBe(19.96);
     expect(result.data.best.executionPrice).toBe('2000'); // 2 000 000 000 raw USDC / 1 WETH
     expect(result.warnings).toEqual(['High price impact: 19.96%.']);
+  });
+
+  it('warns that the pool cannot absorb amountIn when the quote stops at the price limit', async () => {
+    const ctx = await start([500], () => 1_000_000n, {}, MIN_SQRT_RATIO + 1n);
+    const result = await getSwapQuote(ctx, input());
+    expect(result.warnings).toContain(
+      'Partial fill: the best route runs out of liquidity before swapping all of amountIn. amountOut is for the part swapped; the full amount cannot be filled at any price on this route.',
+    );
   });
 
   it('adds no impact warning at or below 5% and none without a stale feed', async () => {

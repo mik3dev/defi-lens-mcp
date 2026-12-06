@@ -22,6 +22,7 @@ export const aaveDataProviderAbi = parseAbi([
 export const aaveOracleAbi = parseAbi([
   'function BASE_CURRENCY_UNIT() view returns (uint256)',
   'function getAssetsPrices(address[] assets) view returns (uint256[])',
+  'function getAssetPrice(address asset) view returns (uint256)',
 ]);
 
 /** Aave v3 Pool user actions, for decoding calldata (not for calls). */

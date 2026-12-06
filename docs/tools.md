@@ -507,6 +507,7 @@ Candidate paths are the direct pair at fee tiers 100, 500, 3000 and 10000, plus 
 
 **Warnings**
 
+- `Partial fill: the best route runs out of liquidity before swapping all of amountIn. amountOut is for the part swapped; the full amount cannot be filled at any price on this route.` (a hop of the best route ends at QuoterV2's price limit)
 - `High price impact: <pct>%.` (above 5 %)
 - `<failed> of <routesEvaluated> candidate routes could not be quoted for this amount and were skipped.`
 - `price feed stale: <SYMBOL>`
@@ -818,7 +819,7 @@ Response (`structuredContent`):
 | `assetChanges` | array \| null | The sender's net change per token: `{ token, diff, usd }`. Excludes the gas fee. `null` when the backend cannot trace assets. |
 | `transfers[]` | object | Native, ERC-20 and ERC-721 transfers: `standard`, `token`, `from`, `to`, `amount` or `tokenId`. At most 100. Empty for a reverted transaction. |
 | `approvals[]` | object | `standard` (`erc20`, `erc721`, `all`), `token`, `owner`, `spender`, `amount` / `tokenId` / `approved`, `unlimited`. At most 100. |
-| `riskFlags[]` | enum | `REVERTS`, `UNLIMITED_APPROVAL`, `APPROVAL_FOR_ALL`, `NET_OUTFLOW_NO_INFLOW` (the sender loses an asset and receives nothing with a known USD price), `UNVERIFIED_CONTRACT` (the target has code but no verified ABI), `DEGRADED_SIMULATION`. |
+| `riskFlags[]` | enum | `REVERTS`, `UNLIMITED_APPROVAL`, `APPROVAL_FOR_ALL`, `NET_OUTFLOW_NO_INFLOW` (the sender loses an asset and receives nothing with a known USD price, or gets back less than 1 % of the USD value of the priced assets it loses), `UNVERIFIED_CONTRACT` (the target has code but no verified ABI), `DEGRADED_SIMULATION`. |
 
 **Backends.** `rpc` (default) uses `eth_simulateV1` through viem's `simulateCalls`. If the provider does not support `eth_simulateV1`, the tool falls back to `eth_call` plus `eth_estimateGas`: status, revert reason and gas only, `assetChanges: null`, the `DEGRADED_SIMULATION` flag and a warning. `tenderly` uses Tenderly's simulation API; when it fails, the error is returned and there is no silent fallback to `rpc`. Both backends feed the same normalizer, so transfers, approvals and risk flags are derived by the same code.
 
@@ -832,6 +833,7 @@ Response (`structuredContent`):
 - `Simulated against historical block <n>; USD values use current prices.`
 - `Showing the first 100 of <n> transfers.` / `Showing the first 100 of <n> approvals.`
 - `price feed stale: <SYMBOL>`
+- `Could not check whether the target contract is verified: <Sourcify and/or Etherscan> failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.` An outage, a refusal (rate limit, bad key) or an unusable answer is not cached, so a later call asks again (after a refusal, Etherscan is skipped for 30 s); only a definite "not verified" is cached, for 10 minutes.
 
 **Example.** Replay of a mined SwapRouter02 `exactInputSingle` (ETH to USDT) on ethereum at its parent block, `rpc` backend (`docs/validation/phase-6/stdio-swap-rpc.txt`). The receipt of the mined transaction shows the same gas (137 863) and the same 0.638681 USDT received:
 

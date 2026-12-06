@@ -11,7 +11,7 @@ import {
   type DecodedCall,
   decodeCall,
   isKnownProtocolContract,
-  resolveAbi,
+  lookupAbi,
 } from '../services/abi.js';
 import {
   type ApprovalRecord,
@@ -36,7 +36,12 @@ import {
   tokenSchema,
   UNTRUSTED_SYMBOLS_NOTE,
 } from './shared.js';
-import { MAX_LISTED, type SimulationData, toSimulationData } from './simulate-transaction-map.js';
+import {
+  MAX_LISTED,
+  type SimulationData,
+  toSimulationData,
+  usdOfDiff,
+} from './simulate-transaction-map.js';
 
 const TOOL_NAME = 'simulate_transaction';
 const MAX_DATA_BYTES = 131_072;
@@ -66,7 +71,8 @@ const DESCRIPTION = [
   'Risk flags: REVERTS (the transaction reverts); UNLIMITED_APPROVAL (the sender approves an ERC-20',
   'spender an effectively unlimited amount); APPROVAL_FOR_ALL (the sender grants an operator control of',
   'a whole NFT collection); NET_OUTFLOW_NO_INFLOW (the sender loses an asset and receives no asset with a',
-  'known USD price back; a swap into a token without a price feed is flagged too);',
+  'known USD price back, or gets back less than 1 % of the USD value of the priced assets it loses; a',
+  'swap into a token without a price feed is flagged too);',
   'UNVERIFIED_CONTRACT (the target has code but no verified ABI was found, so the call is not',
   'reliably decoded); DEGRADED_SIMULATION (the backend could not trace asset changes).',
   'revertReason, decodedCall function and parameter names and argument values come from the contract,',
@@ -210,6 +216,25 @@ interface Target {
   /** Provenance of a verified ABI for the target, independent of how the call was decoded. */
   abiSource: AbiSource | null;
   revertReason: string | null;
+  warnings: string[];
+}
+
+const SOURCE_NAMES: Partial<Record<AbiSource, string>> = {
+  sourcify: 'Sourcify',
+  etherscan: 'Etherscan',
+};
+
+/** Warning for an unverified target when an ABI service failed: the flag may be a false alarm. */
+function lookupWarnings(
+  abiSource: AbiSource | null,
+  hasCode: boolean,
+  failed: AbiSource[],
+): string[] {
+  const names = failed.map((s) => SOURCE_NAMES[s] ?? s);
+  if (!hasCode || abiSource !== null || names.length === 0) return [];
+  return [
+    `Could not check whether the target contract is verified: ${names.join(' and ')} failed to answer. UNVERIFIED_CONTRACT may be a false alarm; retry later.`,
+  ];
 }
 
 const VERIFIED_SOURCES: readonly AbiSource[] = ['sourcify', 'etherscan'];
@@ -239,20 +264,20 @@ async function inspectTarget(
   ]);
   const hasCode = code !== undefined && code !== '0x';
   const known = hasCode && (await isKnownProtocolContract(ctx, chain, tx.to));
-  let resolved = hasCode && !known ? await resolveAbi(ctx, chain, tx.to) : null;
+  let lookup = hasCode && !known ? await lookupAbi(ctx, chain, tx.to) : null;
   let revertReason = decodeRevert(sim.revertData);
   if (hasCode && revertReason?.startsWith(CUSTOM_ERROR_PREFIX)) {
-    resolved = resolved ?? (await resolveAbi(ctx, chain, tx.to)); // only custom errors need an ABI
-    revertReason = decodeRevert(sim.revertData, resolved?.abi);
+    lookup = lookup ?? (await lookupAbi(ctx, chain, tx.to)); // only custom errors need an ABI
+    revertReason = decodeRevert(sim.revertData, lookup.resolved?.abi);
   }
-  const abiSource = hasCode ? verifiedSource(known, resolved) : null;
-  return { hasCode, decodedCall, abiSource, revertReason };
+  const abiSource = hasCode ? verifiedSource(known, lookup?.resolved ?? null) : null;
+  const warnings = known ? [] : lookupWarnings(abiSource, hasCode, lookup?.failed ?? []);
+  return { hasCode, decodedCall, abiSource, revertReason, warnings };
 }
 
 interface Priced {
   tokens: Map<string, TokenInfo>;
   usd: Map<string, number | null>;
-  valued: Set<string>;
   warnings: string[];
 }
 
@@ -288,11 +313,10 @@ async function readMetadata(
   );
   const priceMap = prices as Map<Address, Price | null>;
   const usd = new Map([...priceMap].map(([a, p]) => [a.toLowerCase(), p?.usd ?? null] as const));
-  const valued = new Set([...usd].filter(([, v]) => v !== null).map(([a]) => a));
   const symbols = new Map(
     [...priceMap.keys()].map((a) => [a, tokens.get(a.toLowerCase())?.symbol ?? a] as const),
   );
-  return { tokens, usd, valued, warnings: staleWarnings(priceMap, symbols) };
+  return { tokens, usd, warnings: staleWarnings(priceMap, symbols) };
 }
 
 export async function simulateTransaction(
@@ -328,7 +352,7 @@ export async function simulateTransaction(
     tx.from,
     approvals,
     { hasCode: target.hasCode, abiSource: target.abiSource },
-    meta.valued,
+    usdOfDiff(meta.tokens, meta.usd),
   );
   const mapped = toSimulationData({
     sim,
@@ -342,7 +366,7 @@ export async function simulateTransaction(
     usd: meta.usd,
     historical: tx.blockNumber !== undefined,
   });
-  return ok(chain, block, mapped.data, [...mapped.warnings, ...meta.warnings]);
+  return ok(chain, block, mapped.data, [...mapped.warnings, ...target.warnings, ...meta.warnings]);
 }
 
 export function register(server: McpServer, ctx: AppContext): void {

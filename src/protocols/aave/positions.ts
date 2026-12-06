@@ -181,14 +181,19 @@ async function readHeldReserves(
   return rows.filter((r) => r.supplied > 0n || r.stableDebt > 0n || r.variableDebt > 0n);
 }
 
+/**
+ * Oracle price of each asset, in base-currency units. One batched getAssetsPrices call; if it
+ * fails (it reverts when any one feed reverts) or answers the wrong count, each asset is read on its
+ * own and an asset whose read fails gets 0, which the tool reports as "no price". One broken feed
+ * so costs only that asset's USD values, never the account summary.
+ */
 async function readPrices(
   client: PublicClient,
-  chain: ChainId,
   market: AaveMarket,
   assets: Address[],
   block: PinnedBlock,
 ): Promise<readonly bigint[]> {
-  const [outcome] = (await client.multicall({
+  const [batch] = (await client.multicall({
     allowFailure: true,
     blockNumber: block.number,
     contracts: [
@@ -200,9 +205,19 @@ async function readPrices(
       },
     ],
   })) as readonly Outcome[];
-  const prices = success(outcome, isBigintArray);
-  if (!prices || prices.length !== assets.length) throw unreadable(chain, 'oracle prices');
-  return prices;
+  const prices = success(batch, isBigintArray);
+  if (prices && prices.length === assets.length) return prices;
+  const each = (await client.multicall({
+    allowFailure: true,
+    blockNumber: block.number,
+    contracts: assets.map((asset) => ({
+      address: market.oracle,
+      abi: aaveOracleAbi,
+      functionName: 'getAssetPrice' as const,
+      args: [asset] as const,
+    })),
+  })) as readonly Outcome[];
+  return each.map((o) => success(o, isBigint) ?? 0n);
 }
 
 /** Token metadata and oracle price of each held reserve; an unreadable token fails the read. */
@@ -216,7 +231,7 @@ async function describeReserves(
   if (held.length === 0) return [];
   const assets = held.map((h) => h.asset);
   const [prices, tokens] = await Promise.all([
-    readPrices(getClient(ctx, chain), chain, market, assets, block),
+    readPrices(getClient(ctx, chain), market, assets, block),
     readTokens(ctx, chain, assets, block),
   ]);
   return held.map(({ asset, ...amounts }, i) => {

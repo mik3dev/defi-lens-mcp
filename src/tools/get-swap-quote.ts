@@ -337,8 +337,12 @@ async function livePaths(
   return { paths, live };
 }
 
+const PARTIAL_FILL_WARNING =
+  'Partial fill: the best route runs out of liquidity before swapping all of amountIn. amountOut is for the part swapped; the full amount cannot be filled at any price on this route.';
+
 function warningsOf(
   best: Route,
+  partialFill: boolean,
   prices: Map<Address, Price | null>,
   sel: Selection,
   unquoted: string[],
@@ -349,7 +353,8 @@ function warningsOf(
   ]);
   const impact =
     best.priceImpactPct > HIGH_IMPACT_PCT ? [`High price impact: ${best.priceImpactPct}%.`] : [];
-  return [...impact, ...unquoted, ...staleWarnings(prices, symbols)];
+  const partial = partialFill ? [PARTIAL_FILL_WARNING] : [];
+  return [...partial, ...impact, ...unquoted, ...staleWarnings(prices, symbols)];
 }
 
 export async function getSwapQuote(
@@ -405,7 +410,8 @@ export async function getSwapQuote(
           `${failed} of ${paths.length} candidate routes could not be quoted for this amount and were skipped.`,
         ]
       : [];
-  return ok(chain, block, data, warningsOf(best, prices, sel, unquoted));
+  const partialFill = shown[0]?.partialFill ?? false;
+  return ok(chain, block, data, warningsOf(best, partialFill, prices, sel, unquoted));
 }
 
 export function register(server: McpServer, ctx: AppContext): void {
