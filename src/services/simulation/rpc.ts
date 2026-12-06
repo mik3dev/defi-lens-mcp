@@ -48,8 +48,8 @@ function anyNode(e: unknown, test: (node: Node) => boolean): boolean {
 }
 
 function isUnsupportedNode(node: Node): boolean {
-  if (node['code'] === METHOD_NOT_FOUND) return true;
-  return node['code'] === INVALID_REQUEST && UNSUPPORTED_TEXT.test(textOf(node));
+  if (node.code === METHOD_NOT_FOUND) return true;
+  return node.code === INVALID_REQUEST && UNSUPPORTED_TEXT.test(textOf(node));
 }
 
 /**
@@ -148,8 +148,8 @@ async function simulatePrimary(
 function revertDataOf(e: unknown): Hex | null {
   if (!(e instanceof BaseError)) return null;
   const inner = asNode(e.walk());
-  const raw = asNode(inner?.['data']) ?? inner;
-  const data = raw?.['data'];
+  const raw = asNode(inner?.data) ?? inner;
+  const data = raw?.data;
   return isHex(data) && data !== '0x' ? data : null;
 }
 

@@ -62,7 +62,7 @@ function isRangeNode(e: unknown): boolean {
   const node = asRecord(e);
   if (node === undefined) return false;
   const text = textOf(node);
-  if (node['code'] === INVALID_REQUEST_CODE && ALCHEMY_RANGE_TEXT.test(text)) return true;
+  if (node.code === INVALID_REQUEST_CODE && ALCHEMY_RANGE_TEXT.test(text)) return true;
   return PROVIDER_RANGE_TEXTS.some((re) => re.test(text));
 }
 
