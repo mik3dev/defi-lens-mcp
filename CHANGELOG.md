@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `get_swap_quote`: a quote whose best route runs out of liquidity before swapping all of `amountIn` now carries a `Partial fill` warning, instead of only `High price impact`.
-- `simulate_transaction`: when Sourcify or Etherscan fails to answer and the target reads as unverified, a warning now says `UNVERIFIED_CONTRACT` may be a false alarm. An Etherscan refusal (rate limit, bad key) is no longer cached for 10 minutes as "not verified"; only a definite not-verified answer is.
+- `simulate_transaction`: when Sourcify or Etherscan fails to answer and the target reads as unverified, a warning now says `UNVERIFIED_CONTRACT` may be a false alarm. An Etherscan refusal (rate limit, bad key) is no longer cached for 10 minutes as "not verified": Etherscan is skipped for 30 s instead and the lookup counts as failed. Only a definite not-verified answer is cached.
 - `get_aave_positions`: one reverting oracle feed no longer fails the whole call. The other reserves keep their prices, the account summary (health factor included) is returned, and the affected token gets null USD values with the existing "no price" warning.
 - `simulate_transaction`: `NET_OUTFLOW_NO_INFLOW` now also flags a transaction whose priced inflow is worth less than 1 % of its priced outflow, so a drain that sends back a few wei of WETH or USDC is no longer cleared.
 - Base block time corrected from 2 s to the measured 0.2 s. It sets the default cache lifetime of the latest block and of prices on base, so responses there could lag the chain head by about ten blocks.
